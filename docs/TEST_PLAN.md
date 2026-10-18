@@ -184,3 +184,20 @@ Slices add rows as they are built.
 | S12-AC2 | `tests/unit/test_s12_observability.py::test_s12_ac2_every_platform_service_logs_json_with_correlation_ids_and_redacts` (api, worker, gateway, tools, ingress; app and uvicorn loggers; API key, bot-token URL, card number, registered secret, Bearer header, secret in a traceback), `::test_s12_ac2_stand_in_services_log_json_and_redact` (routing, provider-sandbox via `services/log_config.json`), `::test_s12_ac2_log_lines_carry_the_active_span_trace_id`; `tests/unit/test_iss100_bearer_redaction.py`; `tests/unit/test_s12_redaction_parity.py` (stand-in and platform redaction give the same output; same pattern list); the AC1 integration test shows the correlation fields reach the Event Log | unit, integration | passing |
 | S12-AC3 | `tests/integration/test_s12_observability.py::test_s12_ac3_metrics_health_and_readiness` (api and gateway `/metrics` parse as Prometheus text and list the named series; `/healthz`; `/readyz` checks), `::test_s12_ac3_ops_summary_shows_queue_approvals_spend_and_mode`; Ops page checked by `tsc -b` and `vite build` | integration | passing |
 | S12-AC4 | `make bench` (`evals/bench.py`, 20 clients, 30 s, report in `evals/reports/bench.md`, with a no-DB `/healthz` baseline row). **AC4 is claimed only from a quiet-host `make bench` run**, where the baseline is far below the target; a run whose baseline is itself near 500 ms measures the host, not the platform. `tests/integration/test_s12_observability.py::test_s12_ac4_bench_status_endpoints_p95_below_500ms` (`@pytest.mark.bench`) runs the bench inside `make test` only with `YUNO_BENCH=1` | performance | pending a quiet-host run (the shared build host was saturated; see the S12 hand-back) |
+
+## Known coverage gaps
+
+From the story audit of 2026-10-18 (every PRD user story traced to a criterion and a test). These are accepted, not
+open work:
+- **No acceptance criterion, but tested:** stories 18, 21 (edge order, end statuses; `test_s6_validation.py`), 82,
+  83 (untrusted text, injection flag; `test_s1_two_agents.py`), 88 (retry and fallback model; `test_iss076`), 97
+  (re-record is `make eval-record`).
+- **Documentation-checked only:** stories 104, 105, 107 (template, channel adapter, runbook); the S11-AC4 test checks
+  the README sections and that the named paths exist.
+- **No browser tests:** stories 16, 17, 19, 27, 67, 75 (canvas, memory editor, schedule controls, live view). The
+  web UI is checked by `tsc -b`; the API behind every page is tested.
+- **Story 39:** cross-service traces in Jaeger need `make run-obs`; `make run` stores and shows the trace ID only.
+- **Story 47:** proposal expiry is `APPROVAL_TTL_HOURS`, platform-wide, with no UI.
+- **Story 63:** there is no approve path from chat (the processor points to the web UI), but no negative test.
+- **Story 96:** the Evals page shows the committed model-result reports (ISS-124); it fills when the recordings
+  are committed.
