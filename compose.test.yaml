@@ -18,6 +18,9 @@ services:
     environment: *test-telegram
   worker:
     environment: *test-telegram
+  gateway:
+    environment:
+      TEST_CAPTURE_PROMPTS: "true"  # scripted_prompt events for S8 tests; never set outside tests
   telegram-stub:
     build: { context: ., dockerfile: Dockerfile }
     image: yuno-platform:${YUNO_IMAGE_TAG:-local}

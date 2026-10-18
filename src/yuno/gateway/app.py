@@ -215,7 +215,8 @@ async def messages(request: Request) -> Response:
     if mode == "scripted":
         script_key, turns = await _script_for(step_id, agent, run_id)
         index = scripted.assistant_turns(body)
-        if index == 0 and run_id:  # S8: tests assert what reached the prompt; scripted mode only, redacted
+        capture = scripted.capture_enabled(mode, settings.eval_mode, settings.test_capture_prompts)
+        if capture and index == 0 and run_id:  # S8: tests assert what reached the prompt; redacted
             async with session_scope() as s:
                 await emit(s, run_id, "scripted_prompt", scripted.prompt_capture(body), step_id=step_id)
         turn = scripted.pick_turn(turns, index)

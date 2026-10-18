@@ -67,6 +67,8 @@ class Settings(BaseSettings):
 
     # Deterministic eval mode: seeded IDs and a frozen clock.
     eval_mode: bool = False
+    # Test only: in scripted gateway mode, record each Step's prompt as a scripted_prompt event (S8).
+    test_capture_prompts: bool = False
     frozen_clock: str = "2026-10-15T14:30:00+00:00"
 
     @property
