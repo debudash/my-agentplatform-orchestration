@@ -72,23 +72,18 @@ async def agent_id_for(session: AsyncSession, run: Run, agent_name: str) -> uuid
     return version.agent_id if version else None
 
 
-async def prune(now: datetime | None = None) -> dict[str, int]:
-    """Retention tick: delete expired facts, conversation older than its window, and Run-scoped rows of old Runs.
+async def prune(now: datetime | None = None) -> int:
+    """Retention tick: delete Agent Memory facts past their expires_at. Returns how many went.
 
-    Run Memory in runs.state is kept as long as the Run itself; only `memories` rows with scope run go here.
+    ISS-041: the tick also deleted channel_messages older than the conversation window, but message history
+    must stay persisted and visible in the UI. Root cause: Conversation Memory retention was treated as data
+    retention. Its retention is now only the read-time window in conversation(); chat history is never
+    deleted here, and Run Memory lives as long as its Run (runs.state).
     """
-    settings = get_settings()
     now = now or engine.now()
-    chat_cutoff = now - timedelta(hours=settings.conversation_retention_hours)
-    run_cutoff = now - timedelta(days=settings.run_memory_retention_days)
     async with session_scope() as s:
-        facts = await s.execute(delete(Memory).where(Memory.expires_at.is_not(None), Memory.expires_at <= now))
-        convo = await s.execute(delete(Memory).where(Memory.scope == MemoryScope.conversation,
-                                                     Memory.created_at <= chat_cutoff))
-        chats = await s.execute(delete(ChannelMessage).where(ChannelMessage.created_at <= chat_cutoff))
-        old_runs = select(Run.id).where(Run.ended_at.is_not(None), Run.ended_at <= run_cutoff)
-        runs = await s.execute(delete(Memory).where(Memory.scope == MemoryScope.run, Memory.run_id.in_(old_runs)))
-    return {"facts": facts.rowcount, "conversation": convo.rowcount + chats.rowcount, "run": runs.rowcount}
+        result = await s.execute(delete(Memory).where(Memory.expires_at.is_not(None), Memory.expires_at <= now))
+    return result.rowcount
 
 
 async def retention_tick() -> None:
