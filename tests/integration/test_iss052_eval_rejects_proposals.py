@@ -24,7 +24,7 @@ async def test_iss052_runner_rejects_the_proposal_and_still_grades_it(api: httpx
     assert graded["termination"]["passed"], graded["termination"]
     # The outcome evaluator finds the expected action whatever its status.
     assert graded["outcome"]["passed"], graded["outcome"]
-    assert "PRV_B->* found" in graded["outcome"]["details"]
+    assert "M-02 PRV_B->PRV_A ok" in graded["outcome"]["details"]  # ISS-111: the exact action, checked
 
     actions = (await api.get("/proposed-actions", params={"run_id": case["run_id"], "status": "all"})).json()
     assert actions and {a["status"] for a in actions} == {"rejected"}
