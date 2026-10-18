@@ -54,7 +54,21 @@ Slices add rows as they are built.
 
 | Criterion | Test / eval | Layer | Status |
 |---|---|---|---|
-| S0-AC1 | `make smoke`, `tests/integration/test_s0_tracer.py::test_s0_ac1_stack_ready` | integration | pending |
+| S0-AC1 | `make smoke`, `tests/integration/test_s0_tracer.py::test_s0_ac1_stack_ready` | integration | done |
+| S0-AC2 | `tests/integration/test_s0_tracer.py::test_s0_ac2_single_agent_run_completes` | integration | done |
+| S0-AC3 | `tests/integration/test_s0_tracer.py::test_s0_ac3_status_streams_over_sse` | integration | done |
+| S0-AC4 | `make test`, `tests/integration/test_s0_tracer.py::test_s0_ac4_openapi_contract_is_exported` | integration | done |
+| S0-AC5 | `make clean-clone` (`scripts/clean_clone.sh`) | portability | done |
+| S1-AC1 | `tests/integration/test_s1_two_agents.py::test_s1_ac1_analyst_then_reviewer_on_seeded_data`, `::test_s1_ac1_seeded_decline_triage_workflow_is_valid`, `tests/unit/test_s1_units.py::test_s1_seeded_decline_triage_workflow_validates` | integration, unit | passing |
+| S1-AC2 | `tests/integration/test_s1_two_agents.py::test_s1_ac2_invalid_handoff_is_returned_then_accepted`, `::test_s1_ac2_step_fails_after_handoff_retry_limit` | integration (adversarial) | passing |
+| S1-AC3 | `tests/integration/test_s1_two_agents.py::test_s1_ac3_handoff_citing_unknown_evidence_is_rejected`, `::test_s1_ac3_missing_evidence_and_unknown_ids_in_text_are_rejected`, `::test_s1_ac3_evidence_from_another_run_is_rejected`, `tests/unit/test_s1_units.py::test_s1_evidence_mentions_in_handoff_text` | integration (adversarial) | passing |
+| S1-AC4 | `tests/integration/test_s1_two_agents.py::test_s1_ac4_tokens_and_cost_per_step_and_run` | integration | passing |
+| S1-AC5 | `tests/integration/test_s1_two_agents.py::test_s1_ac5_gateway_rejects_thinking_summaries`, `::test_s1_ac5_narration_is_never_stored`, `tests/unit/test_core_logic.py::test_gateway_rejects_visible_reasoning` | integration, unit | passing |
+| S1 (loop) | `tests/integration/test_s1_two_agents.py::test_s1_review_rejection_loops_back_with_feedback` | integration | passing |
+| S1 (untrusted status) | `tests/integration/test_s1_two_agents.py::test_s1_get_provider_status_wraps_incident_notes`, `tests/unit/test_s1_units.py::test_s1_provider_status_titles_and_notes_are_untrusted`, `::test_s1_provider_sandbox_serves_seeded_and_planted_status` | integration, unit | passing |
+| ISS-020 | `tests/integration/test_iss_020_handoff_retries.py` (retry limit, two submissions in one turn, no Handoff on an exhausted Step) | integration (adversarial) | passing |
+| ISS-021 | `tests/integration/test_iss_021_tool_call_redaction.py` | integration | passing |
+| ISS-022 | `tests/integration/test_iss_022_run_started_event.py` | integration | passing |
 | S9-AC1 | `tests/unit/test_s9_next_fire.py::test_s9_ac1_*` (interval, cron with timezone and DST, once/delay); `tests/integration/test_s9_schedules.py::test_s9_ac1_interval_schedule_starts_runs_on_time`, `::test_s9_ac1_once_after_delay_fires_exactly_once_and_disables`, `::test_s9_ac1_cron_schedule_starts_a_workflow_run`, `::test_s9_ac1_a_broken_schedule_does_not_stall_the_others`, `::test_s9_ac1_a_deleted_target_disables_the_schedule` | unit, integration | passing |
 | S9-AC2 | `tests/integration/test_s9_schedules.py::test_s9_ac2_concurrent_ticks_and_a_replay_never_duplicate_a_fire` (three concurrent ticks plus the worker's, then the same fire time replayed) | integration | passing |
 | S9-AC3 | `tests/unit/test_s9_next_fire.py::test_s9_ac3_due_fires_finds_the_latest_missed_fire`; `tests/integration/test_s9_schedules.py::test_s9_ac3_missed_fires_are_caught_up_once`, `::test_s9_ac3_missed_fires_are_skipped_when_configured`, `::test_s9_ac3_skip_never_drops_a_fire_that_is_only_late` | unit, integration | passing |
