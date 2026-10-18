@@ -306,20 +306,33 @@ class EvalCaseResultOut(BaseModel):
 class EvalRunOut(EvalRunSummaryOut):
     evaluators: dict[str, float]
     results: list[EvalCaseResultOut]
+
+
 # ---------------------------------------------------------------- ops (S12)
+
 class ReadyOut(BaseModel):
+    status: str
     model_mode: str
     checks: dict[str, str]
+
+
 class Termination(BaseModel):
     run_id: uuid.UUID
     workflow: str
+    status: str
     reason: str | None
     ended_at: datetime | None
+
+
 class NextFire(BaseModel):
     schedule_id: uuid.UUID
+    name: str
     next_fire_at: datetime
+
+
 class OpsSummary(BaseModel):
     """What an operator watches: work waiting, decisions waiting, money spent, and how models are answered."""
+
     queue_depth: int = Field(description="Queued Steps of Runs that can still run")
     runs_queued: int
     runs_running: int

@@ -28,7 +28,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Readyz */
+        /**
+         * Readyz
+         * @description Ready when the database answers and the model gateway is reachable (Runs cannot progress without it).
+         */
         get: operations["readyz_readyz_get"];
         put?: never;
         post?: never;
@@ -724,6 +727,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Prometheus metrics (text exposition format) */
+        get: operations["metrics_metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ops Summary */
+        get: operations["ops_summary_ops_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1391,6 +1428,21 @@ export interface components {
             /** Models */
             models: components["schemas"]["ModelInfo"][];
         };
+        /** NextFire */
+        NextFire: {
+            /**
+             * Schedule Id
+             * Format: uuid
+             */
+            schedule_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Next Fire At
+             * Format: date-time
+             */
+            next_fire_at: string;
+        };
         /** Node */
         Node: {
             /** Id */
@@ -1422,6 +1474,62 @@ export interface components {
          * @enum {string}
          */
         Op: "==" | "!=" | "<" | "<=" | ">" | ">=" | "in" | "is_empty" | "not_empty";
+        /**
+         * OpsSummary
+         * @description What an operator watches: work waiting, decisions waiting, money spent, and how models are answered.
+         */
+        OpsSummary: {
+            /**
+             * Queue Depth
+             * @description Queued Steps of Runs that can still run
+             */
+            queue_depth: number;
+            /** Runs Queued */
+            runs_queued: number;
+            /** Runs Running */
+            runs_running: number;
+            /** Runs Awaiting Approval */
+            runs_awaiting_approval: number;
+            /** Pending Approvals */
+            pending_approvals: number;
+            /** Pending Memories */
+            pending_memories: number;
+            /**
+             * Spend Today Usd
+             * @description Live model spend since 00:00 UTC, the amount the daily budget caps
+             */
+            spend_today_usd: number;
+            /**
+             * Metered Today Usd
+             * @description Cost of every model call today, replayed and scripted costed as live
+             */
+            metered_today_usd: number;
+            /** Daily Budget Usd */
+            daily_budget_usd: number;
+            /**
+             * Model Mode
+             * @description The gateway's mode (live, replay, scripted), or 'unreachable'
+             */
+            model_mode: string;
+            /**
+             * Recent Terminations
+             * @description The last Runs stopped by a limit, the watchdog or a failure
+             */
+            recent_terminations: components["schemas"]["Termination"][];
+            /** Next Schedules */
+            next_schedules: components["schemas"]["NextFire"][];
+            telegram: components["schemas"]["TelegramStatus"];
+            /**
+             * Jaeger Url
+             * @description Jaeger UI base URL when tracing export is configured
+             */
+            jaeger_url: string | null;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+        };
         /**
          * OutputContract
          * @description The typed shape of the Handoff an Agent must submit to finish its Step.
@@ -1554,6 +1662,17 @@ export interface components {
             result: {
                 [key: string]: unknown;
             } | null;
+        };
+        /** ReadyOut */
+        ReadyOut: {
+            /** Status */
+            status: string;
+            /** Model Mode */
+            model_mode: string;
+            /** Checks */
+            checks: {
+                [key: string]: string;
+            };
         };
         /**
          * Role
@@ -1916,6 +2035,22 @@ export interface components {
              */
             agent: string | null;
         };
+        /** Termination */
+        Termination: {
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Workflow */
+            workflow: string;
+            /** Status */
+            status: string;
+            /** Reason */
+            reason: string | null;
+            /** Ended At */
+            ended_at: string | null;
+        };
         /** ToolCallOut */
         ToolCallOut: {
             /**
@@ -2102,9 +2237,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["ReadyOut"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadyOut"];
                 };
             };
         };
@@ -3759,6 +3901,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    metrics_metrics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "text/plain": unknown;
+                };
+            };
+        };
+    };
+    ops_summary_ops_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsSummary"];
                 };
             };
         };
