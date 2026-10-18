@@ -32,6 +32,7 @@ from yuno.gateway.anthropic_wire import (
     message_sse,
     parse_json_usage,
     parse_sse_usage,
+    sse_message,
 )
 from yuno.gateway.cassettes import CassetteStore, cassette_key
 from yuno.gateway.pricing import cost_usd, worst_case_usd
@@ -264,7 +265,10 @@ async def messages(request: Request) -> Response:
                       error=f"http {status}")
         return Response(text, status_code=status, media_type=ctype or "application/json")
     usage = _usage(text, streamed)
-    message = None if streamed else json.loads(text)
+    # ISS-050: a streamed call was recorded with message=None, so replaying it to a non-streamed request
+    # answered "{}". Root cause: only JSON responses were parsed into a message. The SSE events are now
+    # assembled into the same message, so replay can render either shape from any recording.
+    message = sse_message(text) if streamed else json.loads(text)
     store.put(key, {"key": key, "model": model, "requested_model": requested, "streamed": streamed,
                     "fell_back": fell_back, "recorded_at": datetime.now(UTC).isoformat(),
                     "response": text, "message": message})

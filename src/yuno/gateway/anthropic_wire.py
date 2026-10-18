@@ -82,6 +82,43 @@ def parse_sse_usage(raw: str) -> Usage:
     return usage
 
 
+def sse_message(raw: str) -> dict[str, Any]:
+    """Assemble the complete message a streamed response describes (text and tool_use blocks)."""
+    message: dict[str, Any] = {}
+    blocks: dict[int, dict[str, Any]] = {}
+    partial: dict[int, str] = {}
+    for line in raw.splitlines():
+        if not line.startswith("data:"):
+            continue
+        try:
+            data = json.loads(line[5:].strip())
+        except json.JSONDecodeError:
+            continue
+        kind, index = data.get("type"), data.get("index", 0)
+        if kind == "message_start":
+            message = dict(data.get("message", {}))
+            message["usage"] = dict(message.get("usage", {}))
+        elif kind == "content_block_start":
+            blocks[index] = dict(data.get("content_block", {}))
+        elif kind == "content_block_delta":
+            delta = data.get("delta", {})
+            if delta.get("type") == "text_delta":
+                blocks[index]["text"] = blocks[index].get("text", "") + delta.get("text", "")
+            elif delta.get("type") == "input_json_delta":
+                partial[index] = partial.get(index, "") + delta.get("partial_json", "")
+            elif delta.get("type") == "thinking_delta":
+                blocks[index]["thinking"] = blocks[index].get("thinking", "") + delta.get("thinking", "")
+            elif delta.get("type") == "signature_delta":
+                blocks[index]["signature"] = delta.get("signature", "")
+        elif kind == "message_delta":
+            message.update({k: v for k, v in data.get("delta", {}).items() if k in ("stop_reason", "stop_sequence")})
+            message.setdefault("usage", {}).update(data.get("usage", {}))
+    for index, text in partial.items():
+        blocks[index]["input"] = json.loads(text) if text else {}
+    message["content"] = [blocks[i] for i in sorted(blocks)]
+    return message
+
+
 def parse_json_usage(message: dict[str, Any]) -> Usage:
     u = message.get("usage", {})
     return Usage(input_tokens=u.get("input_tokens", 0), output_tokens=u.get("output_tokens", 0),
