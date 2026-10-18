@@ -21,5 +21,5 @@ register_tick("memory_retention", 300.0, retention_tick)  # S8
 worker.memory_section_for = memory_section  # S8
 worker.step_input_extra_for = conversation_input  # S8 (ISS-042)
 worker.skills_for = skills_for  # S10: attached Skills, versions pinned per Run
-register_tick("runtime_slots", 60.0, dispose_idle)  # S3 (ISS-070): dispose idle warm runtime instances
+register_tick("runtime_slots", 15.0, dispose_idle)  # S3 (ISS-070): dispose idle warm runtime instances
 register_tick("watchdog", watchdog.TICK_SECONDS, watchdog.tick)  # S3: lapsed leases and wall-clock limits

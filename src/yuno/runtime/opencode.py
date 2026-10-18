@@ -201,6 +201,7 @@ class OpenCodeRuntime:
                 ok = not (r.json().get("info") or {}).get("error")
             async with session_scope() as s:
                 await emit(s, None, "runtime_warmup", {"runtime": self.base_url, "ok": ok})
+            await self.dispose(WARMUP_DIR)  # the provider stays loaded in the process; the instance isn't needed
             if ok:
                 _warm.add(self.base_url)
 
@@ -321,6 +322,7 @@ async def abort_step(step_id: uuid.UUID, session_id: str | None) -> None:
 
 async def dispose_idle() -> None:
     """Worker tick: dispose the instances of slots nobody has used for a while (including replaced configs)."""
-    for slot in await slots.take_idle(get_settings().runtime_slot_idle_seconds):
+    settings = get_settings()
+    for slot in await slots.take_idle(settings.runtime_slot_idle_seconds, settings.runtime_slots_kept_idle):
         await OpenCodeRuntime(slot.base_url).dispose(Path(slot.directory))
         log.info("runtime slot disposed", extra=log_fields(config=slot.config_hash[:12], slot=slot.slot))

@@ -93,13 +93,17 @@ async def for_step(step_id: uuid.UUID) -> Slot | None:
         return _slot(row) if row else None
 
 
-async def take_idle(idle_seconds: int) -> list[Slot]:
-    """Remove and return the slots nobody has used for `idle_seconds` (their instances get disposed)."""
+async def take_idle(idle_seconds: int, keep: int) -> list[Slot]:
+    """Remove and return the free slots to dispose: unused for `idle_seconds`, or beyond the `keep` most recent.
+
+    Every idle slot is a live OpenCode instance (config, MCP connection, file watcher), so only a few stay warm.
+    """
     async with session_scope() as s:
-        rows = (await s.execute(select(RuntimeSlot).where(
-            RuntimeSlot.step_id.is_(None), RuntimeSlot.last_used_at < now() - timedelta(seconds=idle_seconds))
-            .with_for_update(skip_locked=True))).scalars().all()
-        idle = [_slot(r) for r in rows]
+        free = (await s.execute(select(RuntimeSlot).where(RuntimeSlot.step_id.is_(None))
+                                .order_by(RuntimeSlot.last_used_at.desc())
+                                .with_for_update(skip_locked=True))).scalars().all()
+        cutoff = now() - timedelta(seconds=idle_seconds)
+        idle = [_slot(r) for n, r in enumerate(free) if n >= keep or r.last_used_at < cutoff]
         if idle:
             await s.execute(delete(RuntimeSlot).where(RuntimeSlot.token.in_([sl.token for sl in idle])))
         return idle
