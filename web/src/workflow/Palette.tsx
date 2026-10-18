@@ -1,8 +1,7 @@
 // Agents and end nodes to drag onto the canvas (or click to add at a free spot).
 import type { DragEvent } from "react";
 import type { Schemas } from "../api/client";
-import { DRAG_TYPE } from "./Canvas";
-import type { EndStatus } from "./graph";
+import { DRAG_TYPE, EndStatus } from "./graph";
 
 interface Props {
   agents: Schemas["AgentOut"][];

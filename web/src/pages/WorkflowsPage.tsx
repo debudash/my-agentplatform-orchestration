@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, Schemas } from "../api/client";
+import { startWorkflowRun } from "../workflow/run";
 
 export default function WorkflowsPage() {
   const [workflows, setWorkflows] = useState<Schemas["WorkflowOut"][]>([]);
@@ -8,10 +9,7 @@ export default function WorkflowsPage() {
   const load = () => api.GET("/workflows").then(({ data }) => setWorkflows(data ?? []));
   useEffect(() => { load(); }, []);
 
-  async function run(id: string) {
-    const { data, error } = await api.POST("/runs", { body: { workflow_id: id, input: {} } });
-    if (error) alert(JSON.stringify(error)); else nav(`/runs/${data!.id}`);
-  }
+  const run = (id: string) => startWorkflowRun(id).then((runId) => nav(`/runs/${runId}`), (e: Error) => alert(e.message));
   async function remove(w: Schemas["WorkflowOut"]) {
     if (!confirm(`Delete Workflow ${w.name}?`)) return;
     const { error } = await api.DELETE("/workflows/{workflow_id}", { params: { path: { workflow_id: w.id } } });

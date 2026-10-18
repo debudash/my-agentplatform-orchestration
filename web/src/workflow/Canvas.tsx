@@ -7,11 +7,11 @@ import {
 import "@xyflow/react/dist/style.css";
 import type { Schemas } from "../api/client";
 import { describeCondition } from "./conditions";
-import { addAgentNode, addEndNode, connect, EndStatus, removeEdges, removeNodes, WorkflowSpec } from "./graph";
-import { nodeTitle } from "./Panels";
+import {
+  addAgentNode, addEndNode, connect, DRAG_TYPE, elementId, EndStatus, nodeTitle, removeEdges, removeNodes, WorkflowSpec,
+} from "./graph";
 
 export type Selection = { kind: "node" | "edge"; id: string } | null;
-export const DRAG_TYPE = "application/x-yuno-node"; // payload: {"agent": name} or {"end": status}
 
 interface Props {
   spec: WorkflowSpec;
@@ -52,7 +52,7 @@ export default function Canvas({ spec, agents, problems, selection, onSelect, on
   }, [count, measured, flow]);
 
   const nodes: Node[] = useMemo(() => spec.nodes.map((n) => {
-    const errors = problems.get(`node:${n.id}`);
+    const errors = problems.get(elementId.node(n.id));
     const contract = agents.get(n.agent ?? "")?.spec.output_contract?.name;
     return {
       ...view[n.id], id: n.id, position: { x: n.position?.x ?? 0, y: n.position?.y ?? 0 },
@@ -72,7 +72,7 @@ export default function Canvas({ spec, agents, problems, selection, onSelect, on
   }), [spec, agents, problems, selection, view]);
 
   const edges: Edge[] = useMemo(() => (spec.edges ?? []).flatMap((e) => {
-    const errors = problems.get(`edge:${e.id}`);
+    const errors = problems.get(elementId.edge(e.id));
     const x = (id: string) => spec.nodes.find((n) => n.id === id)?.position?.x ?? 0;
     const shape = (target: string) => (x(target) <= x(e.source) ? "back" : "default");
     const selected = selection?.kind === "edge" && selection.id === e.id;

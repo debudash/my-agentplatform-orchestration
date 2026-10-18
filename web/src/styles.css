@@ -52,3 +52,4 @@ button { cursor: pointer; }
 .problems { color: #b42318; margin: 0; padding-left: 1rem; font-size: .85rem; }
 .versions { margin: 0; padding-left: 1rem; font-size: .85rem; }
 button.link { background: none; border: none; color: var(--accent); padding: 0; text-decoration: underline; }
+.panel textarea { width: 100%; font-family: monospace; }

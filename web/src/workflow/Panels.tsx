@@ -1,8 +1,8 @@
 // Side panels of the Workflow editor: the selected edge, the selected node, and Workflow-level limits.
 import type { Schemas } from "../api/client";
 import ConditionBuilder from "./ConditionBuilder";
-import { fieldOptions } from "./conditions";
-import { closesLoop, WfEdge, WfNode, WorkflowSpec } from "./graph";
+import { describeCondition, fieldOptions, OperatorTable } from "./conditions";
+import { backEdgeIds, nodeTitle, WfEdge, WfNode, WorkflowSpec } from "./graph";
 
 type Agent = Schemas["AgentOut"];
 
@@ -12,15 +12,20 @@ function Problems({ messages }: { messages?: string[] }) {
 }
 
 interface EdgeProps {
-  spec: WorkflowSpec; edge: WfEdge; agents: Map<string, Agent>; problems?: string[];
+  spec: WorkflowSpec; edge: WfEdge; agents: Map<string, Agent>; operators: OperatorTable; problems?: string[];
   onChange: (patch: Partial<WfEdge>) => void; onDelete: () => void;
 }
 
-export function EdgePanel({ spec, edge, agents, problems, onChange, onDelete }: EdgeProps) {
+export function EdgePanel({ spec, edge, agents, operators, problems, onChange, onDelete }: EdgeProps) {
   const source = spec.nodes.find((n) => n.id === edge.source);
   const contract = agents.get(source?.agent ?? "")?.spec.output_contract;
-  const loop = closesLoop(spec, edge);
+  const loop = backEdgeIds(spec).has(edge.id);  // the edge the server asks to limit
   const limited = edge.max_traversals != null;
+  const setDefault = (on: boolean) => {
+    if (!on) return onChange({ is_default: false });
+    if (edge.condition && !confirm(`A default edge has no condition. Discard "${describeCondition(edge.condition)}"?`)) return;
+    onChange({ is_default: true, condition: null });
+  };
   return (
     <div className="panel">
       <h4>Edge {edge.source} → {edge.target}</h4>
@@ -29,12 +34,12 @@ export function EdgePanel({ spec, edge, agents, problems, onChange, onDelete }: 
       <label>Order <input type="number" min={0} value={edge.order}
         onChange={(e) => onChange({ order: Number(e.target.value) })} /> <span className="meta">checked lowest first</span></label>
       <label><input type="checkbox" checked={edge.is_default}
-        onChange={(e) => onChange(e.target.checked ? { is_default: true, condition: null } : { is_default: false })} /> default (else)</label>
+        onChange={(e) => setDefault(e.target.checked)} /> default (else)</label>
       <p className="meta">The default edge is taken when no other edge matches; every Agent node needs one.</p>
       {!edge.is_default && (
         <fieldset>
           <legend>Condition on {source?.agent ?? source?.id}'s {contract?.name ?? "output"}</legend>
-          <ConditionBuilder condition={edge.condition} options={fieldOptions(contract)}
+          <ConditionBuilder condition={edge.condition} options={fieldOptions(contract)} operators={operators}
             onChange={(condition) => onChange({ condition })} />
         </fieldset>
       )}
@@ -57,10 +62,6 @@ export function EdgePanel({ spec, edge, agents, problems, onChange, onDelete }: 
       <button type="button" onClick={onDelete}>Delete edge</button>
     </div>
   );
-}
-
-export function nodeTitle(n: WfNode): string {
-  return n.label || (n.kind === "end" ? `end: ${n.end_status}` : n.agent ?? n.id);
 }
 
 interface NodeProps {

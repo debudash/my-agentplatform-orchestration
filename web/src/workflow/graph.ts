@@ -7,6 +7,22 @@ export type WfEdge = Schemas["Edge"];
 export type Problem = Schemas["ValidationProblem"];
 export type EndStatus = Schemas["EndStatus"];
 
+export const DRAG_TYPE = "application/x-yuno-node"; // palette drag payload: {"agent": name} or {"end": status}
+
+/** Problem elements are "node:<id>", "edge:<id>" or "workflow". */
+export const elementId = {
+  node: (id: string) => `node:${id}`,
+  edge: (id: string) => `edge:${id}`,
+  parse(element: string): { kind: "node" | "edge"; id: string } | null {
+    const [kind, ...rest] = element.split(":");
+    return kind === "node" || kind === "edge" ? { kind, id: rest.join(":") } : null;
+  },
+};
+
+export function nodeTitle(n: WfNode): string {
+  return n.label || (n.kind === "end" ? `end: ${n.end_status}` : n.agent ?? n.id);
+}
+
 export function emptySpec(): WorkflowSpec {
   return { name: "", description: "", nodes: [], edges: [], start: "", limits: {} };
 }
@@ -63,18 +79,27 @@ export function removeEdges(spec: WorkflowSpec, ids: string[]): WorkflowSpec {
   return { ...spec, edges: (spec.edges ?? []).filter((e) => !gone.has(e.id)) };
 }
 
-/** True when the edge closes a cycle: its target can walk back to its source. Such an edge needs a limit. */
-export function closesLoop(spec: WorkflowSpec, edge: WfEdge): boolean {
-  const seen = new Set<string>();
-  const stack = [edge.target];
-  while (stack.length) {
-    const cur = stack.pop()!;
-    if (cur === edge.source) return true;
-    if (seen.has(cur)) continue;
-    seen.add(cur);
-    for (const e of spec.edges ?? []) if (e.source === cur) stack.push(e.target);
-  }
-  return false;
+/**
+ * The edges that close a loop, by the server's rule (ISS-014): walking depth-first from the start node,
+ * then from any node not yet walked, an edge back to a node still on the walk's path closes a loop.
+ */
+export function backEdgeIds(spec: WorkflowSpec): Set<string> {
+  const edges = spec.edges ?? [];
+  const onPath = new Set<string>();
+  const done = new Set<string>();
+  const found = new Set<string>();
+  const walk = (node: string) => {
+    onPath.add(node);
+    for (const e of edges) {
+      if (e.source !== node) continue;
+      if (onPath.has(e.target)) found.add(e.id);
+      else if (!done.has(e.target)) walk(e.target);
+    }
+    onPath.delete(node);
+    done.add(node);
+  };
+  for (const root of [spec.start, ...spec.nodes.map((n) => n.id)]) if (root && !done.has(root)) walk(root);
+  return found;
 }
 
 /** Problems grouped by element ("node:<id>", "edge:<id>", "workflow"). */
@@ -93,7 +118,7 @@ export function requestErrorProblems(detail: unknown, spec: WorkflowSpec): Probl
     const [, list, index, ...rest] = d.loc ?? [];
     const item = list === "nodes" ? spec.nodes[Number(index)] : list === "edges" ? spec.edges?.[Number(index)] : undefined;
     const where = rest.length ? `${rest.join(".")}: ` : "";
-    if (item) return { element: `${list === "nodes" ? "node" : "edge"}:${item.id}`, message: `${where}${d.msg}` };
+    if (item) return { element: (list === "nodes" ? elementId.node : elementId.edge)(item.id), message: `${where}${d.msg}` };
     return { element: "workflow", message: `${(d.loc ?? []).slice(1).join(".")}: ${d.msg}` };
   });
 }
