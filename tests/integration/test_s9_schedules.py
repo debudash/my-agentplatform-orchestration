@@ -1,7 +1,7 @@
 """S9: schedules start Runs on time, exactly once per fire time, catch up once or skip, and are manageable.
 
 The worker container runs the same scheduler tick against this database, so these tests count Runs per
-schedule id and never assume theirs was the only tick.
+schedule id and never assume theirs was the only tick. Every schedule a test creates is deleted afterwards.
 """
 
 import asyncio
@@ -10,14 +10,25 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
+import pytest
 from sqlalchemy import func, select, update
 
-from tests.conftest import create_agent, set_script, unique, wait_for_run
+from tests.conftest import API, create_agent, set_script, unique, wait_for_run
 from yuno.db.models import Event, Run, Schedule
 from yuno.db.session import session_scope
 from yuno.scheduler.firing import tick
 
+CREATED: list[str] = []
 DONE = [{"tool": "submit_handoff", "input": {"payload": {"result": "ok"}}}, {"text": "done"}]
+
+
+@pytest.fixture(autouse=True)
+async def delete_created_schedules():
+    yield
+    async with httpx.AsyncClient(base_url=API, headers={"X-User": "ana"}) as client:
+        for schedule_id in CREATED:
+            await client.delete(f"/schedules/{schedule_id}")
+    CREATED.clear()
 
 
 def utcnow() -> datetime:
@@ -35,6 +46,7 @@ async def create_schedule(api: httpx.AsyncClient, target: dict[str, Any], **spec
     spec.setdefault("target_kind", "agent")
     r = await api.post("/schedules", json={"target_id": target["id"], **spec})
     assert r.status_code == 201, r.text
+    CREATED.append(r.json()["id"])
     return r.json()
 
 
@@ -185,7 +197,7 @@ async def test_s9_ac4_api_describes_and_manages_schedules(api: httpx.AsyncClient
     assert timedelta(minutes=14) < eta <= timedelta(minutes=15)
 
     cron = await create_schedule(api, agent, kind="cron", expr="0 9 * * MON-FRI", timezone="Europe/London")
-    assert cron["description"] == "cron 0 9 * * MON-FRI (Europe/London)"
+    assert cron["description"] == "weekdays at 09:00 (Europe/London)"
     assert any(s["id"] == cron["id"] for s in (await api.get("/schedules")).json())
 
     off = (await api.post(f"/schedules/{sched['id']}/disable")).json()
@@ -222,3 +234,66 @@ async def test_s9_ac4_invalid_schedules_are_rejected_clearly(api: httpx.AsyncCli
     assert missing.status_code == 422 and "unknown Agent" in missing.json()["detail"]
     approver = await api.post("/schedules", headers={"X-User": "ben"}, json={**base, "kind": "interval", "expr": "60"})
     assert approver.status_code == 403
+
+
+async def test_s9_ac3_skip_never_drops_a_fire_that_is_only_late(api: httpx.AsyncClient) -> None:
+    # A 2 s interval with a 2 s tick is routinely one fire behind; that is lag, not downtime.
+    agent = await scripted_agent(api)
+    sched = await create_schedule(api, agent, kind="interval", expr="2", catch_up="skip")
+    await asyncio.sleep(10)
+    await api.post(f"/schedules/{sched['id']}/disable")
+    assert len(await runs_for(sched["id"])) >= 3
+    assert [e for e in await schedule_events(sched["id"], "schedule_skipped") if e.data["reason"] == "missed"] == []
+
+
+async def test_s9_ac1_a_broken_schedule_does_not_stall_the_others(api: httpx.AsyncClient) -> None:
+    agent = await scripted_agent(api)
+    good = await create_schedule(api, agent, kind="interval", expr="3600")
+    due = (utcnow() - timedelta(seconds=5)).replace(microsecond=0)
+    async with session_scope() as s:
+        broken = Schedule(name=unique("s9-broken"), kind="interval", expr="3600", timezone="UTC",
+                          target_kind="nonsense", target_id=uuid.uuid4(), next_fire_at=due)
+        s.add(broken)
+        await s.flush()
+        broken_id = str(broken.id)
+    CREATED.append(broken_id)
+    await set_next_fire(good["id"], due)
+    await tick()
+
+    runs = await wait_until(lambda: runs_for(good["id"]))
+    assert [r.fire_time for r in runs] == [due]
+    failed = await wait_until(lambda: schedule_events(broken_id, "schedule_failed"))
+    assert failed[0].data["action"] == "advanced"
+    row = await schedule_row(broken_id)
+    assert row.enabled and row.next_fire_at > utcnow()
+
+
+async def test_s9_ac1_a_deleted_target_disables_the_schedule(api: httpx.AsyncClient) -> None:
+    agent = await scripted_agent(api)
+    sched = await create_schedule(api, agent, kind="interval", expr="3600")
+    assert (await api.delete(f"/agents/{agent['id']}")).status_code == 204
+    await set_next_fire(sched["id"], (utcnow() - timedelta(seconds=5)).replace(microsecond=0))
+    await tick()
+
+    async def disabled() -> bool:
+        return not (await schedule_row(sched["id"])).enabled
+
+    await wait_until(disabled)
+    failed = await schedule_events(sched["id"], "schedule_failed")
+    assert failed and "unknown Agent" in failed[0].data["reason"] and failed[0].data["action"] == "disabled"
+    assert await runs_for(sched["id"]) == []
+    listed = next(s for s in (await api.get("/schedules")).json() if s["id"] == sched["id"])
+    assert listed["enabled"] is False and listed["target_name"] is None
+
+
+async def test_s9_ac4_editing_without_changing_timing_keeps_the_next_fire(api: httpx.AsyncClient) -> None:
+    agent = await scripted_agent(api)
+    sched = await create_schedule(api, agent, kind="interval", expr="900")
+    body = {"kind": "interval", "expr": "900", "target_kind": "agent", "target_id": agent["id"],
+            "input": {"question": "status?"}}
+    await asyncio.sleep(1.1)
+    renamed = (await api.put(f"/schedules/{sched['id']}", json={**body, "name": unique("s9-renamed")})).json()
+    assert renamed["next_fire_at"] == sched["next_fire_at"] and renamed["input"] == {"question": "status?"}
+    retimed = (await api.put(f"/schedules/{sched['id']}", json={**body, "name": "x", "expr": "600"})).json()
+    assert retimed["next_fire_at"] != sched["next_fire_at"] and retimed["description"] == "every 10 min"
+    assert (await api.get(f"/schedules/{uuid.uuid4()}")).json()["detail"] == "unknown Schedule"
