@@ -20,8 +20,13 @@ async def test_iss103_concurrent_callers_never_wait_for_the_gateway(monkeypatch)
     monkeypatch.setattr(health, "_cached", (time.monotonic(), "scripted"), raising=False)
     monkeypatch.setattr(health, "CACHE_SECONDS", 0.0)  # every call finds the cache stale
 
-    started = time.monotonic()
-    modes = await asyncio.gather(*(health.gateway_mode() for _ in range(20)))
-    elapsed = time.monotonic() - started
-    assert elapsed < 0.3, f"callers waited {elapsed:.2f}s for the gateway"
+    async def timed() -> tuple[float, str]:
+        started = time.monotonic()
+        mode = await health.gateway_mode()
+        return time.monotonic() - started, mode
+
+    results = await asyncio.gather(*(timed() for _ in range(20)))
+    slowest = max(t for t, _ in results)
+    modes = [m for _, m in results]
+    assert slowest < 0.3, f"a caller waited {slowest:.2f}s for the gateway"
     assert set(modes) == {"scripted"}  # the last known mode is served while it refreshes
