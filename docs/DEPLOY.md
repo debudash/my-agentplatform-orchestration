@@ -10,6 +10,7 @@ make run          # creates .env from .env.example if missing, builds, migrates,
 # UI:  http://127.0.0.1:8780      API docs: http://127.0.0.1:8700/docs
 make test         # unit + integration, in containers
 make eval         # offline eval from committed cassettes
+make eval-scripted  # offline smoke of the eval runner (no key, no cassettes)
 make down         # stop everything
 ```
 
@@ -19,6 +20,7 @@ make down         # stop everything
 |---|---|
 | No keys (the default) | The gateway is in **replay** mode: Runs answer from the committed cassettes. The Telegram channel is replaced by the **channel simulator** in the UI. |
 | `ANTHROPIC_API_KEY` | **Live** model calls through the gateway, recorded as cassettes. |
+| `GATEWAY_MODE=replay\|live\|scripted` | Overrides the choice above (`auto`, the default, is live with a key and replay without). `make eval` forces replay, `make eval-record` live, `make test` and `make eval-scripted` scripted, all inside the isolated test project. |
 | `TELEGRAM_BOT_TOKEN` + `TELEGRAM_ALLOWED_CHAT_IDS` | `make tunnel` starts cloudflared and registers the webhook. Telegram then works. |
 
 **Connecting Telegram (`make tunnel`)**
@@ -26,6 +28,8 @@ make down         # stop everything
 2. Put your numeric chat ID in `TELEGRAM_ALLOWED_CHAT_IDS` (comma-separated). If you don't know your ID, message the bot once: ingress logs the `chat_key` it refused.
 3. Set `TELEGRAM_WEBHOOK_SECRET`. If it's empty, `make tunnel` prints a fresh one to paste in and stops.
 4. Run `make run` (or `docker compose up -d ingress worker` after editing `.env`), then `make tunnel`. It starts cloudflared against `127.0.0.1:${INGRESS_PORT:-8500}`, which is ingress only, never the API or UI, and registers the webhook with the secret. Keep it running. The URL changes every time, so rerun it after a restart.
+
+In replay mode a Run whose requests were never recorded fails with a `cassette_miss` event naming the request; `make eval-record` (with a key) records the Eval Cases and the demo Runs. See RUNBOOK, "Model gateway and evals".
 
 Without a token, use the simulator on the Channels page. It goes through the same inbox and Agent.
 
