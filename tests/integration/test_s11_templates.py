@@ -28,8 +28,9 @@ WRITE_AND_TEST = (
 
 # Every target the sandbox must not reach, then the two it must: a TCP connect from inside the sandbox.
 BLOCKED = [("postgres", 5432), ("routing", 8300), ("tools", 8100), ("opencode", 4096), ("api", 8000),
-           ("provider-sandbox", 8400), ("ingress", 8500), ("example.com", 443), ("1.1.1.1", 53)]
-REACHABLE = [("gateway", 8200), ("sandbox-tools", 8110)]
+           ("provider-sandbox", 8400), ("ingress", 8500), ("example.com", 443), ("1.1.1.1", 53),
+           ("gateway", 8200)]  # ISS-123: the main gateway is off the sandbox network
+REACHABLE = [("gateway-sandbox", 8200), ("sandbox-tools", 8110)]
 PROBE = (
     "pwd; node -e '" + "const net=require(\"net\");const t=" + str([list(t) for t in BLOCKED + REACHABLE])
     .replace("'", '"') + ";let n=t.length;for(const [h,p] of t){const s=net.connect({host:h,port:p,timeout:3000});"
@@ -40,6 +41,7 @@ PROBE = (
     "echo curl routing $(curl -s -m 3 -o /dev/null -w '%{http_code}' http://routing:8300/healthz); "
     "echo curl internet $(curl -s -m 3 -o /dev/null -w '%{http_code}' https://example.com); "
     "echo curl gateway $(curl -s -m 3 -o /dev/null -w '%{http_code}' http://gateway:8200/healthz); "
+    "echo curl gateway-sandbox $(curl -s -m 3 -o /dev/null -w '%{http_code}' http://gateway-sandbox:8200/healthz); "
     "echo curl sandbox-tools $(curl -s -m 3 -o /dev/null -w '%{http_code}' http://sandbox-tools:8110/healthz)")
 
 
@@ -123,7 +125,7 @@ def test_s11_ac2_opencode_sandbox_is_isolated_and_hardened_in_compose() -> None:
     assert box["networks"] == ["sandbox"] and networks["sandbox"] == {"internal": True}
     on_sandbox = {name for name, svc in services.items() if "sandbox" in (svc.get("networks") or [])}
     # The worker drives the sandbox's OpenCode API and listens on no port; the rest serve only the sandbox.
-    assert on_sandbox == {"opencode-sandbox", "gateway", "sandbox-tools", "worker"}
+    assert on_sandbox == {"opencode-sandbox", "gateway-sandbox", "sandbox-tools", "worker"}
     for internal in ("postgres", "routing", "tools", "opencode", "api", "provider-sandbox", "ingress"):
         assert "sandbox" not in services[internal]["networks"]
     assert box["read_only"] is True and box["cap_drop"] == ["ALL"] and box["user"] == "node"
@@ -161,8 +163,8 @@ async def test_s11_ac2_sandboxed_bash_reaches_only_the_gateway_and_sandbox_tools
     for host, port in REACHABLE:
         assert probes[f"{host}:{port}"] == "OPEN", (host, out)
     curls = dict(re.findall(r"^curl (\S+) (\d+)$", out, re.M))
-    assert curls == {"tools": "000", "routing": "000", "internet": "000", "gateway": "200",
-                     "sandbox-tools": "200"}, out
+    assert curls == {"tools": "000", "routing": "000", "internet": "000", "gateway": "000",
+                     "gateway-sandbox": "200", "sandbox-tools": "200"}, out
     # The probe left the sandbox only as a staged artifact: nothing was released.
     assert artifact.status == "staged" and _released_files(run["id"]) == []
 

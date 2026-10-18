@@ -15,7 +15,6 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
-from urllib.parse import urlparse
 
 import httpx
 from fastapi import FastAPI, Request
@@ -27,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from yuno.db.events import emit
 from yuno.db.models import AgentVersion, GatewayScript, ModelCall, Run, Step
 from yuno.db.session import session_scope
-from yuno.domain.models import AgentSpec, GatewayErrorCode, GatewayLimit, Limits
+from yuno.domain.models import AgentSpec, GatewayErrorCode, GatewayLimit, Limits, RuntimeProfile, StepStatus
 from yuno.gateway import scripted
 from yuno.gateway.anthropic_wire import (
     Usage,
@@ -136,22 +135,33 @@ async def _attribution(request: Request) -> Attribution:
                            agent_limits=agent.limits if agent else None)
 
 
-# ISS-121: model-written bash in opencode-sandbox could call /v1/messages with no Run or Step headers. Such a call is
-# checked against the daily budget only, so a sandboxed Run's own cost and rate limits didn't bound it. A call from
-# the sandbox's address must now be attributed to a Step (OpenCode's session header does that for the runtime's own
-# calls), so whatever the sandbox spends is metered against a Run; only the canned warm-up stays unattributed.
-_SANDBOX_HOST = urlparse(settings.opencode_sandbox_url).hostname
+# ISS-121: model-written bash in opencode-sandbox could call /v1/messages with no Run or Step headers, so no Run's
+# limits metered it. ISS-123: the fix decided "is this the sandbox?" from the caller's IP (failing open when the lookup
+# failed) and still trusted a forged x-yuno-step, so sandboxed code could bill another Run's Step. Root cause: one
+# gateway served both trusted callers and the sandbox, and told them apart by network address. The sandbox now has
+# its own gateway instance (GATEWAY_SANDBOX_ONLY=true, the only gateway on the sandbox network): it ignores every
+# x-yuno-* header and attributes a call only through OpenCode's session header, to a Step that is running and
+# belongs to a sandboxed Agent. Anything else is refused, so the check fails closed.
+async def _sandbox_attribution(request: Request) -> Attribution | None:
+    session_id = request.headers.get("x-opencode-session-id")
+    if not session_id:
+        return None
+    async with session_scope() as s:
+        step = (await s.execute(select(Step).where(Step.session_id == session_id))).scalar_one_or_none()
+        if step is None or step.status != StepStatus.running:
+            return None
+        version = await s.get(AgentVersion, step.agent_version_id)
+        agent = AgentSpec.model_validate(version.spec) if version else None
+        if agent is None or agent.runtime_profile != RuntimeProfile.sandboxed:
+            return None
+        return Attribution(run_id=step.run_id, step_id=step.id, purpose="agent", agent=agent.name,
+                           agent_id=version.agent_id, agent_limits=agent.limits)
 
 
-async def _from_sandbox(request: Request) -> bool:
-    peer = request.client.host if request.client else None
-    if not peer or not _SANDBOX_HOST:
-        return False
-    try:
-        found = await asyncio.get_running_loop().getaddrinfo(_SANDBOX_HOST, None)
-    except OSError:  # no sandbox on this gateway's networks
-        return False
-    return peer in {info[4][0] for info in found}
+def _sandbox_refusal() -> JSONResponse:
+    log.warning("sandbox gateway refused a call that belongs to no running sandboxed Step")
+    return JSONResponse(error_body("permission_error", "calls from the sandbox must belong to a running sandboxed Step",
+                                   GatewayErrorCode.policy), status_code=403)
 
 
 def _budget_refusal(message: str, limit: GatewayLimit) -> GatewayRefusal:
@@ -368,7 +378,13 @@ async def messages(request: Request) -> Response:
     body: dict[str, Any] = await request.json()
     streamed = bool(body.get("stream"))
     requested = body.get("model", settings.default_agent_model)
-    who = await _attribution(request)
+    if settings.gateway_sandbox_only:
+        sandboxed = await _sandbox_attribution(request)
+        if sandboxed is None and request.headers.get("x-yuno-purpose") != WARMUP_PURPOSE:
+            return _sandbox_refusal()
+        who = sandboxed or Attribution(purpose=WARMUP_PURPOSE)
+    else:
+        who = await _attribution(request)
     # ISS-080: the runtime's warm-up prompt gets a canned answer, with no model call and no metering.
     # ISS-086: any request with the warm-up header got it, even one attributed to a Run or Step, so an Agent's calls
     # could skip budgets and metering. Only a call that belongs to no Run and no Step is a warm-up now.
@@ -376,10 +392,6 @@ async def messages(request: Request) -> Response:
         message = message_json(requested, [{"type": "text", "text": "ok"}], "end_turn", 1, 1)
         return Response(message_sse(message) if streamed else json.dumps(message),
                         media_type="text/event-stream" if streamed else "application/json")
-    if who.step_id is None and await _from_sandbox(request):
-        log.warning("unattributed call from the sandbox refused")
-        return JSONResponse(error_body("permission_error", "calls from the sandbox must belong to a running Step",
-                                       GatewayErrorCode.policy), status_code=403)
     mode = settings.effective_gateway_mode
     key = cassette_key(body)
     try:

@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     # Service locations inside the compose network.
     api_url: str = "http://api:8000"
     gateway_url: str = "http://gateway:8200"
+    # ISS-123: the sandbox talks to its own gateway instance, which only accepts calls of running sandboxed Steps.
+    sandbox_gateway_url: str = "http://gateway-sandbox:8200"
+    gateway_sandbox_only: bool = False
     tools_url: str = "http://tools:8100"
     opencode_url: str = "http://opencode:4096"
     opencode_sandbox_url: str = "http://opencode-sandbox:4096"

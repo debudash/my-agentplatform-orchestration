@@ -84,9 +84,11 @@ def tool_map(agent: AgentSpec) -> dict[str, bool]:
     return tools
 
 
-def _base_config(model: str, headers: dict[str, str] | None = None) -> dict[str, Any]:
+def _base_config(model: str, headers: dict[str, str] | None = None, sandboxed: bool = False) -> dict[str, Any]:
     """What every workspace config shares: OpenCode extras off, and the gateway as the only model provider."""
-    options: dict[str, Any] = {"baseURL": f"{get_settings().gateway_url}/v1", "apiKey": "yuno-internal"}
+    s = get_settings()
+    gateway = s.sandbox_gateway_url if sandboxed else s.gateway_url  # ISS-123: the sandbox has its own gateway
+    options: dict[str, Any] = {"baseURL": f"{gateway}/v1", "apiKey": "yuno-internal"}
     if headers:
         options["headers"] = headers
     return {
@@ -109,7 +111,7 @@ def build_config(spec: StepSpec, slot_token: str = "") -> dict[str, Any]:
     # S11 (A26): the sandbox reaches no tools server but its own, sandbox-tools; the gateway is on its network too.
     tools_url = s.sandbox_tools_url if spec.agent.runtime_profile == RuntimeProfile.sandboxed else s.tools_url
     return {
-        **_base_config(model),
+        **_base_config(model, sandboxed=spec.agent.runtime_profile == RuntimeProfile.sandboxed),
         "mcp": {MCP_NAME: {"type": "remote", "url": f"{tools_url}/mcp", "enabled": True, "oauth": False,
                            "headers": {"X-Yuno-Step": slot_token},
                            # a held tool call (A24) may wait most of the Step; the Step timeout still bounds it
@@ -179,11 +181,11 @@ _warm_lock = asyncio.Lock()
 _disposals: set[asyncio.Task] = set()  # retired slots being disposed in the background
 
 
-def warmup_config() -> dict[str, Any]:
+def warmup_config(sandboxed: bool = False) -> dict[str, Any]:
     """A config whose model calls the gateway answers itself (x-yuno-purpose: warmup), with no tools."""
     model = get_settings().default_agent_model
     return {
-        **_base_config(model, {"x-yuno-purpose": "warmup"}),
+        **_base_config(model, {"x-yuno-purpose": "warmup"}, sandboxed=sandboxed),
         "tools": {name: False for name in BUILTIN_TOOLS},
         "agent": {AGENT_KEY: {"mode": "primary", "model": f"{PROVIDER}/{model}", "prompt": "Reply ok.",
                               "tools": {name: False for name in BUILTIN_TOOLS}, "steps": 1}},
@@ -210,7 +212,7 @@ class OpenCodeRuntime:
                 return
             warmup_dir = self.root / "warmup"
             warmup_dir.mkdir(parents=True, exist_ok=True)
-            (warmup_dir / "opencode.json").write_text(json.dumps(warmup_config(), indent=1), encoding="utf-8")
+            (warmup_dir / "opencode.json").write_text(json.dumps(warmup_config(sandboxed=self.root == slots.SANDBOX_SLOT_ROOT), indent=1), encoding="utf-8")
             params = {"directory": str(warmup_dir)}
             async with self._client(120.0) as c:
                 r = await c.post("/session", params=params, json={"title": "warm-up"})

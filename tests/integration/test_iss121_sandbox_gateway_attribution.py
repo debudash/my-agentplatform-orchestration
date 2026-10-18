@@ -11,7 +11,7 @@ from yuno.db.models import Artifact
 from yuno.db.session import session_scope
 
 BODY = '{"model":"claude-haiku-5-5","max_tokens":16,"messages":[{"role":"user","content":"hi"}]}'
-CALL = ("echo unattributed $(curl -s -m 5 -o /dev/null -w '%{http_code}' -X POST http://gateway:8200/v1/messages "
+CALL = ("echo unattributed $(curl -s -m 5 -o /dev/null -w '%{http_code}' -X POST http://gateway-sandbox:8200/v1/messages "
         f"-H 'content-type: application/json' -d '{BODY}')")
 
 

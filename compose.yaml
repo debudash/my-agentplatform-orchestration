@@ -69,6 +69,7 @@ services:
       opencode: { condition: service_healthy }
       opencode-sandbox: { condition: service_healthy }
       gateway: { condition: service_healthy }
+      gateway-sandbox: { condition: service_healthy }
       tools: { condition: service_healthy }
       sandbox-tools: { condition: service_healthy }
       routing: { condition: service_healthy }
@@ -84,7 +85,22 @@ services:
       DAILY_BUDGET_USD: ${DAILY_BUDGET_USD:-10}
     volumes: ["./evals/cassettes:/app/evals/cassettes", "./data/spend:/app/data/spend"]  # spend ledger outlives down -v
     healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8200/readyz')"], interval: 3s, timeout: 3s, retries: 40 }
-    networks: [core, egress, sandbox]  # the sandbox's only way to the model (A16)
+    networks: [core, egress]
+
+  # ISS-123: the sandbox's only way to the model (A16) is its own gateway instance. It accepts a call only when
+  # OpenCode's session header names a running Step of a sandboxed Agent, and ignores every x-yuno-* header, so
+  # model-written code can't make unmetered calls or bill another Step. The main gateway is not on the sandbox network.
+  gateway-sandbox:
+    <<: *python
+    command: ["gateway"]
+    environment:
+      <<: *python-env
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      DAILY_BUDGET_USD: ${DAILY_BUDGET_USD:-10}
+      GATEWAY_SANDBOX_ONLY: "true"
+    volumes: ["./evals/cassettes:/app/evals/cassettes", "./data/spend:/app/data/spend"]
+    healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8200/readyz')"], interval: 3s, timeout: 3s, retries: 40 }
+    networks: [core, egress, sandbox]
 
   # The only service the tunnel reaches (ADR 0001, T9): verify webhook → inbox → 200. Published on
   # 127.0.0.1 for cloudflared; egress lets it send the fixed refusal to unknown chats.
