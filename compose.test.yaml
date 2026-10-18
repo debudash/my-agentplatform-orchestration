@@ -26,6 +26,14 @@ services:
   gateway:
     environment:
       TEST_CAPTURE_PROMPTS: "true"  # scripted_prompt events for S8 tests; never set outside tests
+      # S13: `make eval-roundtrip` records through anthropic-stub with a fake key into the scratch volume, so
+      # it never touches evals/cassettes or the real spend ledger. Unset, these keep the compose.yaml defaults.
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-https://api.anthropic.com}
+      SPEND_LEDGER_DIR: ${SPEND_LEDGER_DIR:-/app/data/spend}
+    volumes: [workspace:/workspace]
+  provider-sandbox:
+    environment:
+      PROVIDER_SANDBOX_FIXTURES: "true"  # S13: Eval Cases plant their own status incidents (PUT /_fixture)
   telegram-stub:
     build: { context: ., dockerfile: Dockerfile }
     image: yuno-platform:${YUNO_IMAGE_TAG:-local}
