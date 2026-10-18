@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { api, Schemas, streamUrl, TERMINAL } from "../api/client";
+import ApprovalsPanel from "../components/ApprovalsPanel";
 
 type Ev = Schemas["EventOut"];
 
@@ -9,6 +10,7 @@ export const EVENT_TYPES = [
   "handoff_reminder", "routed", "step_finished", "run_finished", "awaiting_approval", "limit_hit",
   "loop_exhausted", "cancel_requested", "budget_exceeded", "cassette_miss", "action_proposed",
   "action_approved", "action_rejected", "action_executed", "action_expired", "skill_loaded", "watchdog",
+  "guardrail_blocked", "action_failed", "action_retry", "approval_resolved",
 ];
 
 export default function RunPage() {
@@ -47,6 +49,7 @@ export default function RunPage() {
             <td>{s.tool_calls}</td><td>{s.tokens_in + s.tokens_out}</td><td>${s.cost_usd.toFixed(4)}</td></tr>))}
         </tbody>
       </table>
+      <ApprovalsPanel runId={id!} version={events.length} />
       <h3>Event Log <small>(live)</small></h3>
       <ol className="events">{events.map((e) => (
         <li key={e.id}><code>{new Date(e.created_at).toLocaleTimeString()}</code> <b>{e.type}</b> <span>{summarise(e)}</span></li>))}
