@@ -1,5 +1,6 @@
 """Deterministic demo data: transactions with a Planted Fault, plus the seed Agents and Workflows."""
 
+import json
 import random
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -8,10 +9,10 @@ from typing import Any
 
 import asyncpg
 import yaml
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from yuno import catalog
-from yuno.db.models import Agent, Skill, Workflow
+from yuno.db.models import Agent, EvalRun, Skill, Workflow
 from yuno.db.session import session_scope
 from yuno.domain.models import AgentSpec, SkillSpec, WorkflowSpec
 from yuno.settings import get_settings
@@ -21,6 +22,7 @@ PROVIDERS = ["PRV_A", "PRV_B", "PRV_C", "PRV_D"]
 MERCHANTS = [f"M-{i:02d}" for i in range(1, 16)]
 CODES = ["do_not_honor", "insufficient_funds", "expired_card", "suspected_fraud", "issuer_unavailable"]
 SEEDS_DIR = Path(__file__).resolve().parents[2] / "seeds"
+REPORTS_DIR = Path(__file__).resolve().parents[2] / "evals" / "reports"
 
 
 @dataclass
@@ -104,6 +106,31 @@ async def seed_catalog() -> None:
                     await catalog.save_workflow(s, spec, "seed", template=template)
 
 
+def committed_eval_reports(folder: Path = REPORTS_DIR) -> list[EvalRun]:
+    """The model-result reports committed in evals/reports/, as eval_runs rows (scripted smoke reports never)."""
+    # ISS-124: the Evals page of `make run` was always empty. Root cause: the eval runner stores eval_runs only in
+    # the test project's platform_test database, which `down -v` drops after every run, and nothing carried the
+    # committed reports into the platform database the page reads. `yuno seed` now loads every committed
+    # model-result report, replacing rows with the same label, so the page shows exactly what evals/reports holds.
+    rows = []
+    for path in sorted(folder.glob("*.json")):
+        report = json.loads(path.read_text(encoding="utf-8"))
+        summary = report.get("summary") or {}
+        if not summary.get("is_model_result"):
+            continue
+        rows.append(EvalRun(label=report["label"], split=summary.get("split", "all"), mode=report["mode"],
+                            summary=summary, results=report.get("cases") or []))
+    return rows
+
+
+async def seed_eval_reports() -> None:
+    reports = committed_eval_reports()
+    async with session_scope() as s:
+        for row in reports:
+            await s.execute(delete(EvalRun).where(EvalRun.label == row.label))
+            s.add(row)
+
+
 async def main(reset: bool = False) -> None:
     settings = get_settings()
     as_of = datetime.fromisoformat(settings.frozen_clock).astimezone(UTC)
@@ -118,4 +145,5 @@ async def main(reset: bool = False) -> None:
                              "then approve it yourself."])
         await load_transactions(settings.database_url, generate(seed=42, as_of=as_of, fault=fault))
     await seed_catalog()
+    await seed_eval_reports()
     print("seeded")
