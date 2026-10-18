@@ -7,7 +7,7 @@ from typing import Any
 import httpx
 
 from yuno.channels.base import chat_id, chat_key
-from yuno.domain.models import InboundMessage
+from yuno.domain.models import ChannelName, InboundMessage
 from yuno.observability.logging import get_logger, log_fields, redact, register_secret
 from yuno.settings import Settings, get_settings
 
@@ -21,7 +21,7 @@ class TelegramError(Exception):
 
 
 class TelegramAdapter:
-    name = "telegram"
+    name: ChannelName = "telegram"
 
     def __init__(self, settings: Settings | None = None, transport: httpx.AsyncBaseTransport | None = None):
         self.settings = settings or get_settings()
@@ -40,7 +40,7 @@ class TelegramAdapter:
     def allowlist_size(self) -> int:
         return len(self._allowed)
 
-    def verify(self, headers: Mapping[str, str], body: bytes = b"") -> bool:
+    def verify(self, headers: Mapping[str, str]) -> bool:
         given = {k.lower(): v for k, v in headers.items()}.get(SECRET_HEADER, "")
         if not self._secret or not given:
             return False

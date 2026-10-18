@@ -9,6 +9,7 @@ from yuno.channels.telegram import TelegramAdapter
 
 @cache
 def adapter_for(channel: str) -> ChannelAdapter:
+    """The adapter for a CHANNEL_NAMES value."""
     match channel:
         case "telegram":
             return TelegramAdapter()

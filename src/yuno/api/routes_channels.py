@@ -1,6 +1,6 @@
 """Channels API: the simulator (same inbox path as Telegram), conversation history and channel status."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -9,7 +9,7 @@ from yuno.api.identity import current_principal, require
 from yuno.channels.adapters import adapter_for
 from yuno.channels.inbox import accept_inbound
 from yuno.channels.processor import channel_agent
-from yuno.channels.simulator import SimulatorAdapter
+from yuno.channels.simulator import simulator_payload
 from yuno.db.models import ChannelMessage, Event
 from yuno.domain.models import (
     ChannelMessageOut,
@@ -28,11 +28,16 @@ router = APIRouter(prefix="/channels", tags=["channels"])
 @router.post("/simulator/messages", status_code=202)
 async def simulator_message(body: SimulatorMessage, session: AsyncSession = Depends(db),
                             principal: Principal = Depends(current_principal)) -> InboxAccepted:
-    """Send a message as a chat. It goes through the same inbox and processor as a Telegram webhook."""
+    """Send a message as a chat. It goes through the same inbox and processor as a Telegram webhook.
+
+    Only operators may use it. The identity header is trusted because the API listens on 127.0.0.1 only.
+    """
     require(principal, Role.operator)
-    adapter: SimulatorAdapter = adapter_for("simulator")  # type: ignore[assignment]
-    payload = adapter.payload(body, principal.user)
-    result = await accept_inbound(session, adapter.parse(payload), payload)
+    payload = simulator_payload(body, principal.user)
+    message = adapter_for("simulator").parse(payload)
+    if message is None:
+        raise HTTPException(422, "empty message")
+    result = await accept_inbound(session, message, payload)
     await session.commit()  # stored before acknowledged, like ingress
     return result
 

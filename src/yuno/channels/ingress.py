@@ -15,8 +15,8 @@ from fastapi import BackgroundTasks, FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from yuno.channels.adapters import adapter_for
+from yuno.channels.base import ChannelAdapter
 from yuno.channels.inbox import accept_inbound
-from yuno.channels.telegram import TelegramAdapter
 from yuno.db.session import session_scope
 from yuno.observability.logging import get_logger, log_fields, setup_logging
 
@@ -50,7 +50,7 @@ def _refusal_due(chat_key: str) -> bool:
     return True
 
 
-async def _refuse(adapter: TelegramAdapter, chat_key: str) -> None:
+async def _refuse(adapter: ChannelAdapter, chat_key: str) -> None:
     try:
         await adapter.send(chat_key, REFUSAL)
     except Exception as exc:  # noqa: BLE001 - a failed refusal is logged, never retried
@@ -64,14 +64,13 @@ async def healthz() -> dict[str, str]:
 
 @app.post("/telegram/webhook")
 async def telegram_webhook(request: Request, background: BackgroundTasks) -> JSONResponse:
-    adapter: TelegramAdapter = adapter_for("telegram")  # type: ignore[assignment]
-    body = await request.body()
-    if not adapter.verify(request.headers, body):
+    adapter = adapter_for("telegram")
+    if not adapter.verify(request.headers):
         log.warning("webhook rejected: bad secret", extra=log_fields(client=request.client.host if request.client
                                                                        else None))
         return JSONResponse({"ok": False}, status_code=401)
     try:
-        payload = json.loads(body)
+        payload = json.loads(await request.body())
     except ValueError:
         return JSONResponse({"ok": True, "ignored": "not json"})
     message = adapter.parse(payload) if isinstance(payload, dict) else None
