@@ -28,6 +28,14 @@ class WorkflowOut(BaseModel):
     updated_at: datetime
 
 
+class WorkflowVersionOut(BaseModel):
+    id: uuid.UUID
+    version: int
+    created_by: str
+    created_at: datetime
+    spec: WorkflowSpec
+
+
 class ValidationProblem(BaseModel):
     element: str
     message: str

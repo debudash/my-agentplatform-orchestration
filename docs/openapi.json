@@ -1929,6 +1929,78 @@
      }
     }
    }
+  },
+  "/contracts": {
+   "get": {
+    "tags": [
+     "workflows"
+    ],
+    "summary": "Built-in Output Contracts",
+    "operationId": "list_contracts_contracts_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/OutputContract"
+         },
+         "type": "array",
+         "title": "Response List Contracts Contracts Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/workflows/{workflow_id}/versions": {
+   "get": {
+    "tags": [
+     "workflows"
+    ],
+    "summary": "Workflow Versions",
+    "operationId": "workflow_versions_workflows__workflow_id__versions_get",
+    "parameters": [
+     {
+      "name": "workflow_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Workflow Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/WorkflowVersionOut"
+         },
+         "title": "Response Workflow Versions Workflows  Workflow Id  Versions Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -3736,6 +3808,40 @@
      "start"
     ],
     "title": "WorkflowSpec"
+   },
+   "WorkflowVersionOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "created_by": {
+      "type": "string",
+      "title": "Created By"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "spec": {
+      "$ref": "#/components/schemas/WorkflowSpec"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "version",
+     "created_by",
+     "created_at",
+     "spec"
+    ],
+    "title": "WorkflowVersionOut"
    }
   }
  }
