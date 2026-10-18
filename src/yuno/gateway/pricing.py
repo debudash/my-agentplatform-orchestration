@@ -19,6 +19,8 @@ PRICES: dict[str, Price] = {
     "claude-opus-5-5": Price(4.00, 20.00, 0.20, 5.00),
     "claude-sonnet-5": Price(2.00, 10.00, 0.20, 2.50),
 }
+# The models an Agent may choose (decision K7). Other priced models only cost old Runs.
+SELECTABLE_MODELS: tuple[str, ...] = ("claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5")
 _UNKNOWN = Price(4.00, 20.00, 0.40, 5.00)  # unknown models are costed pessimistically
 
 
