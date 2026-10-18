@@ -349,7 +349,10 @@ async def messages(request: Request) -> Response:
     streamed = bool(body.get("stream"))
     requested = body.get("model", settings.default_agent_model)
     who = await _attribution(request)
-    if who.purpose == WARMUP_PURPOSE:  # ISS-080: the runtime's warm-up prompt; canned, no model call, not metered
+    # ISS-080: the runtime's warm-up prompt gets a canned answer, with no model call and no metering.
+    # ISS-086: any request with the warm-up header got it, even one attributed to a Run or Step, so an Agent's calls
+    # could skip budgets and metering. Only a call that belongs to no Run and no Step is a warm-up now.
+    if who.purpose == WARMUP_PURPOSE and who.run_id is None and who.step_id is None:
         message = message_json(requested, [{"type": "text", "text": "ok"}], "end_turn", 1, 1)
         return Response(message_sse(message) if streamed else json.dumps(message),
                         media_type="text/event-stream" if streamed else "application/json")
