@@ -35,3 +35,21 @@ button { cursor: pointer; }
 .simulator { margin-top: .75rem; display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 .simulator h3 { margin: 0 .5rem 0 0; font-size: 1rem; }
 .simulator .draft { flex: 1; min-width: 16rem; }
+.wf-toolbar { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin-bottom: .5rem; }
+.wf-toolbar .grow { flex: 1; min-width: 12rem; }
+.wf-body { display: grid; grid-template-columns: 11rem 1fr 22rem; gap: .75rem; height: 72vh; }
+.palette, .wf-side { overflow-y: auto; display: flex; flex-direction: column; gap: .35rem; }
+.palette button { text-align: left; cursor: grab; }
+.canvas { background: #fff; border: 1px solid var(--line); }
+.wf-node.has-problem { border: 2px solid #d92d20 !important; }
+.wf-end-completed { background: #dff5e3 !important; } .wf-end-failed, .wf-end-rejected { background: #fde2e2 !important; }
+.node-error { color: #b42318; font-size: .7rem; }
+.panel { background: #fff; border: 1px solid var(--line); padding: .5rem .75rem; display: flex; flex-direction: column; gap: .4rem; }
+.panel h4 { margin: .2rem 0; } .panel label { display: flex; gap: .35rem; align-items: center; flex-wrap: wrap; }
+.panel fieldset { border: 1px solid var(--line); display: flex; flex-direction: column; gap: .4rem; }
+.predicate { display: flex; gap: .25rem; align-items: center; flex-wrap: wrap; }
+.predicate input { width: 6rem; } .enum-set { display: flex; flex-wrap: wrap; gap: .3rem; }
+.problems { color: #b42318; margin: 0; padding-left: 1rem; font-size: .85rem; }
+.versions { margin: 0; padding-left: 1rem; font-size: .85rem; }
+button.link { background: none; border: none; color: var(--accent); padding: 0; text-decoration: underline; }
+.panel textarea { width: 100%; font-family: monospace; }

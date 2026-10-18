@@ -1,10 +1,19 @@
 """Workflow validation at save time: a broken Workflow can never be saved, so it can never run."""
 
 from dataclasses import dataclass
+from typing import Any
 
-from yuno.domain.models import AgentSpec, FieldType, Op, WorkflowSpec
+from yuno.domain.models import AgentSpec, Edge, FieldType, Op, Predicate, WorkflowSpec
 
-_NUMERIC_OPS = {Op.lt, Op.le, Op.gt, Op.ge}
+_ANY_VALUE = [Op.is_empty, Op.not_empty]
+# Which operators a condition may use on each field type. The editor reads this table from GET /contracts.
+OPERATORS_BY_TYPE: dict[FieldType, list[Op]] = {
+    FieldType.number: [Op.eq, Op.ne, Op.lt, Op.le, Op.gt, Op.ge, Op.in_, *_ANY_VALUE],
+    FieldType.enum: [Op.eq, Op.ne, Op.in_, *_ANY_VALUE],
+    FieldType.text: [Op.eq, Op.ne, Op.in_, *_ANY_VALUE],
+    FieldType.boolean: [Op.eq, Op.ne, *_ANY_VALUE],
+    FieldType.list: _ANY_VALUE,
+}
 
 
 @dataclass
@@ -13,16 +22,81 @@ class Problem:
     message: str
 
 
-def _contract_field_type(agent: AgentSpec, path: str) -> FieldType | str | None:
+def _contract_field_type(agent: AgentSpec, path: str) -> FieldType | None:
+    """The type a condition sees at `path`; `<list>.length` is a number."""
     head = path.split(".")[0]
-    if head == "evidence_ids":
-        return FieldType.list
-    f = agent.output_contract.field(head)
-    if f is None:
+    # ISS-013: evidence_ids returned `list` before the `.length` check, so `evidence_ids.length > 1` was refused
+    # as "needs a number field" although the editor offers it and the interpreter evaluates it. Every Handoff
+    # carries evidence_ids, so it is resolved like a contract list field and `.length` applies to it too.
+    f_type = FieldType.list if head == "evidence_ids" else getattr(agent.output_contract.field(head), "type", None)
+    if f_type is None:
         return None
     if path.endswith(".length"):
-        return "length"
-    return f.type
+        return FieldType.number if f_type == FieldType.list else None
+    return f_type
+
+
+def _scalar_fits(ftype: FieldType, value: Any) -> bool:
+    if ftype == FieldType.number:
+        return isinstance(value, int | float) and not isinstance(value, bool)
+    if ftype == FieldType.boolean:
+        return isinstance(value, bool)
+    if ftype == FieldType.text:
+        return isinstance(value, str)
+    return True
+
+
+def _value_fits(ftype: FieldType, p: Predicate) -> bool:
+    if p.op in (Op.is_empty, Op.not_empty):
+        return True
+    if p.op == Op.in_:
+        return isinstance(p.value, list) and bool(p.value) and all(_scalar_fits(ftype, v) for v in p.value)
+    return _scalar_fits(ftype, p.value)
+
+
+def _predicate_problems(agent: AgentSpec, p: Predicate) -> list[str]:
+    ftype = _contract_field_type(agent, p.field)
+    if ftype is None:
+        return [f"field {p.field!r} is not in {agent.output_contract.name} (Agent {agent.name})"]
+    if p.op not in OPERATORS_BY_TYPE[ftype]:
+        need = "needs a number field" if p.op in (Op.lt, Op.le, Op.gt, Op.ge) else f"does not apply to a {ftype} field"
+        return [f"operator {p.op.value} {need}"]
+    if ftype == FieldType.enum and p.op in (Op.eq, Op.ne, Op.in_):
+        allowed = agent.output_contract.field(p.field).enum_values  # type: ignore[union-attr]
+        if p.op != Op.in_:
+            return [] if p.value in allowed else [f"{p.value!r} is not one of {allowed}"]
+        # ISS-010: `in` on an enum field saved with values outside enum_values, so the edge could
+        # silently never match. Only == and != were checked. Every listed value must be allowed.
+        if not isinstance(p.value, list) or not p.value:
+            return ["operator in needs a list of values"]
+        return [f"{bad!r} is not one of {allowed}" for bad in p.value if bad not in allowed]
+    # ISS-011: a value of the wrong type (`confidence < "high"`, `proposed == "yes"`) saved, and the
+    # interpreter then quietly never matched. Values were never checked against the field type.
+    if not _value_fits(ftype, p):
+        return [f"value {p.value!r} does not fit {ftype} field {p.field!r}"]
+    return []
+
+
+def back_edges(roots: list[str], outgoing: dict[str, list[Edge]]) -> list[Edge]:
+    """Depth-first from each root in turn: an edge to a node still on the walk's path closes a loop."""
+    on_path: set[str] = set()
+    done: set[str] = set()
+    found: list[Edge] = []
+
+    def walk(node: str) -> None:
+        on_path.add(node)
+        for e in outgoing.get(node, ()):
+            if e.target in on_path:
+                found.append(e)
+            elif e.target not in done:
+                walk(e.target)
+        on_path.discard(node)
+        done.add(node)
+
+    for root in roots:
+        if root not in done:
+            walk(root)
+    return found
 
 
 def validate_workflow(spec: WorkflowSpec, agents: dict[str, AgentSpec]) -> list[Problem]:
@@ -30,7 +104,9 @@ def validate_workflow(spec: WorkflowSpec, agents: dict[str, AgentSpec]) -> list[
     nodes = {n.id: n for n in spec.nodes}
     if len(nodes) != len(spec.nodes):
         problems.append(Problem("workflow", "node ids must be unique"))
-    if spec.start not in nodes:
+    if not spec.start:
+        problems.append(Problem("workflow", "mark one Agent node as the start"))
+    elif spec.start not in nodes:
         problems.append(Problem("workflow", f"start node {spec.start!r} does not exist"))
     elif nodes[spec.start].kind != "agent":
         problems.append(Problem(f"node:{spec.start}", "start node must be an Agent"))
@@ -61,16 +137,7 @@ def validate_workflow(spec: WorkflowSpec, agents: dict[str, AgentSpec]) -> list[
         source_agent = agents.get(nodes[e.source].agent or "")
         if e.condition and source_agent:
             for p in e.condition.predicates:
-                ftype = _contract_field_type(source_agent, p.field)
-                if ftype is None:
-                    problems.append(Problem(f"edge:{e.id}", f"field {p.field!r} is not in "
-                                            f"{source_agent.output_contract.name} (Agent {source_agent.name})"))
-                elif p.op in _NUMERIC_OPS and ftype not in (FieldType.number, "length"):
-                    problems.append(Problem(f"edge:{e.id}", f"operator {p.op.value} needs a number field"))
-                elif ftype == FieldType.enum and p.op in (Op.eq, Op.ne):
-                    allowed = source_agent.output_contract.field(p.field.split(".")[0]).enum_values  # type: ignore[union-attr]
-                    if p.value not in allowed:
-                        problems.append(Problem(f"edge:{e.id}", f"{p.value!r} is not one of {allowed}"))
+                problems.extend(Problem(f"edge:{e.id}", m) for m in _predicate_problems(source_agent, p))
 
     for node_id, edges in outgoing.items():
         if nodes[node_id].kind != "agent":
@@ -103,14 +170,22 @@ def validate_workflow(spec: WorkflowSpec, agents: dict[str, AgentSpec]) -> list[
                 stack.extend(x.target for x in unlimited.get(cur, ()))
         return False
 
-    for e in spec.edges:
-        if e.max_traversals is None and e.source in nodes and e.target in nodes \
-                and reaches_unlimited(e.target, e.source) and nodes[e.target].kind == "agent":
-            if spec.nodes.index(nodes[e.target]) <= spec.nodes.index(nodes[e.source]):
-                problems.append(Problem(f"edge:{e.id}", "this edge closes a loop with no limit; set max_traversals"))
+    # ISS-014: the edge blamed was the one whose target came earlier in `nodes[]`, i.e. canvas drop order, so
+    # with the Reviewer dropped first the forward Analyst -> Reviewer edge was flagged. The edge to limit is the
+    # back edge in graph order: walking from the start, the edge that returns to a node still being walked.
+    order = [spec.start] if spec.start in nodes else []
+    for e in back_edges(order + [n.id for n in spec.nodes], unlimited):
+        problems.append(Problem(f"edge:{e.id}", "this edge closes a loop with no limit; set max_traversals"))
     for e in spec.edges:
         if e.max_traversals is not None and e.on_exhausted is None:
             problems.append(Problem(f"edge:{e.id}", "loop edge needs an on_exhausted target"))
+        # ISS-012: on_exhausted could point back into the loop (e.g. at the loop edge's own target), so an
+        # exhausted loop kept going until the Run hit max_steps. If on_exhausted can reach the edge's source
+        # again without passing another limited edge, the limit bounds nothing, so it is refused.
+        elif e.max_traversals is not None and e.on_exhausted in nodes and e.source in nodes \
+                and reaches_unlimited(e.on_exhausted, e.source):
+            problems.append(Problem(f"edge:{e.id}", "on_exhausted leads back into the loop; send it to a node "
+                                                    "outside the loop, such as a failed end node"))
 
     if spec.start in nodes:
         reachable, stack = set(), [spec.start]
