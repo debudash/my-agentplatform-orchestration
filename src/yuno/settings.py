@@ -45,11 +45,6 @@ class Settings(BaseSettings):
     channel_agent: str = ""
     channel_rate_per_minute: int = Field(default=10, ge=1)
     channel_history_messages: int = Field(default=10, ge=0, le=50)
-    # Channels. channel_agent names the Agent that answers chats; empty means the most recently saved
-    # Agent with "telegram" in its channels.
-    channel_agent: str = ""
-    channel_rate_per_minute: int = Field(default=10, ge=1)
-    channel_history_messages: int = Field(default=10, ge=0, le=50)
 
     # Platform-wide hard ceilings. The UI cannot raise limits above these.
     ceiling_max_steps: int = Field(default=30, ge=1)
