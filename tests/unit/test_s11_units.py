@@ -67,7 +67,8 @@ def test_s11_registry_is_exactly_the_tools_of_both_mcp_servers() -> None:
 @pytest.mark.parametrize(("name", "content"), [
     ("../escape.py", "x"), ("dir/file.py", "x"), (".hidden", "x"), ("a" * 101, "x"), ("ok.py", ""),
     ("ok.py", "a\x00b"), ("ok.py", "x" * (artifacts.MAX_ARTIFACT_BYTES + 1)), ("ok.py", "\x1b[31mred"),
-])
+    ("add.mjs.sha256", "x"),
+], ids=["parent", "subdir", "dotfile", "long-name", "empty", "nul", "oversized", "escape-code", "sha-name"])
 def test_s11_ac3_stage_refuses_paths_binary_and_oversized_content(name: str, content: str) -> None:
     assert artifacts.stage_problem(name, content) is not None
 
@@ -89,8 +90,9 @@ def test_s11_scripted_turns_can_use_earlier_tool_result_data_and_text() -> None:
             {"type": "tool_result", "content": [{"type": "text", "text": "probe gateway:8200 OPEN\n"}]},
             {"type": "tool_result", "content": json.dumps({"ok": True, "data": {"artifact_id": "A1"}})},
             {"type": "tool_result", "content": json.dumps({"ok": True, "data": {"proposed_action_id": "P1"}})}]}]}
-    turn = {"tool": "x", "input": {"id": "$data[-2].artifact_id", "ids": ["$data[-1].proposed_action_id"],
-                                   "note": "see $data[1].artifact_id", "out": "$tool_text[0]",
+    # $data[i].field counts only the results whose data has that field.
+    turn = {"tool": "x", "input": {"id": "$data[-1].artifact_id", "ids": ["$data[-1].proposed_action_id"],
+                                   "note": "see $data[0].artifact_id", "out": "$tool_text[0]",
                                    "missing": "$data[5].x"}}
     assert scripted.resolve_placeholders(turn, body)["input"] == {
         "id": "A1", "ids": ["P1"], "note": "see A1", "out": "probe gateway:8200 OPEN\n", "missing": "$data[5].x"}

@@ -208,7 +208,7 @@ async def _dev_pipeline(api: httpx.AsyncClient, *, review: bool = True, deployer
     spec = wf["spec"]
     spec["nodes"] = [{**n, "agent": names[n["agent"]]} if n.get("agent") else n for n in spec["nodes"]]
     if not review:  # changed: Coder straight to Deployer, nobody reviews the artifact
-        spec["nodes"] = [n for n in spec["nodes"] if n["id"] != "review"]
+        spec["nodes"] = [n for n in spec["nodes"] if n["id"] not in ("review", "failed")]
         spec["edges"] = [e for e in spec["edges"] if "review" not in (e["source"], e["target"])]
         spec["edges"].append({"id": "to_deploy", "source": "coder", "target": "deploy", "is_default": True})
     r = await api.put(f"/workflows/{wf['id']}", json=spec)
