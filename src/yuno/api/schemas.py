@@ -254,3 +254,54 @@ class SkillOut(BaseModel):
 class SkillCheck(BaseModel):
     tools_mentioned: list[str]
     problems: list[ValidationProblem]
+
+
+class EvalRunSummaryOut(BaseModel):
+    """One stored eval run (model results only: scripted smoke runs are never stored)."""
+
+    id: uuid.UUID
+    label: str
+    split: str
+    mode: str
+    dataset_version: str | None
+    prompts: str | None
+    model_override: str | None
+    models: list[str]
+    cases: int
+    deterministic_pass_rate: float
+    e2e_success: float
+    test_deterministic_pass_rate: float | None
+    test_e2e_success: float | None
+    cost_per_completed_task_usd: float | None
+    total_cost_usd: float
+    rubric_mean: float | None
+    judge_agreement_exact: float | None
+    judge_agreement_within_one: float | None
+    cassette_misses: int
+    created_at: datetime
+
+
+class EvalScoreOut(BaseModel):
+    name: str
+    passed: bool
+    score: float
+    details: str
+
+
+class EvalCaseResultOut(BaseModel):
+    id: str
+    split: str
+    category: str
+    status: str
+    run_id: uuid.UUID | None
+    cost_usd: float
+    tokens: int
+    wall_seconds: float | None
+    evaluators: list[EvalScoreOut]
+    judge_scores: dict[str, int]
+    judge_error: str | None
+
+
+class EvalRunOut(EvalRunSummaryOut):
+    evaluators: dict[str, float]
+    results: list[EvalCaseResultOut]

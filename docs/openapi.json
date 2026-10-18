@@ -3048,6 +3048,74 @@
      }
     }
    }
+  },
+  "/evals": {
+   "get": {
+    "tags": [
+     "evals"
+    ],
+    "summary": "Stored eval runs, newest first",
+    "operationId": "list_eval_runs_evals_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/EvalRunSummaryOut"
+         },
+         "type": "array",
+         "title": "Response List Eval Runs Evals Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/evals/{eval_run_id}": {
+   "get": {
+    "tags": [
+     "evals"
+    ],
+    "summary": "One eval run with its per-case, per-evaluator scores",
+    "operationId": "get_eval_run_evals__eval_run_id__get",
+    "parameters": [
+     {
+      "name": "eval_run_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Eval Run Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EvalRunOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -3672,6 +3740,494 @@
      "rejected"
     ],
     "title": "EndStatus"
+   },
+   "EvalCaseResultOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "split": {
+      "type": "string",
+      "title": "Split"
+     },
+     "category": {
+      "type": "string",
+      "title": "Category"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Id"
+     },
+     "cost_usd": {
+      "type": "number",
+      "title": "Cost Usd"
+     },
+     "tokens": {
+      "type": "integer",
+      "title": "Tokens"
+     },
+     "wall_seconds": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wall Seconds"
+     },
+     "evaluators": {
+      "items": {
+       "$ref": "#/components/schemas/EvalScoreOut"
+      },
+      "type": "array",
+      "title": "Evaluators"
+     },
+     "judge_scores": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Judge Scores"
+     },
+     "judge_error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Judge Error"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "split",
+     "category",
+     "status",
+     "run_id",
+     "cost_usd",
+     "tokens",
+     "wall_seconds",
+     "evaluators",
+     "judge_scores",
+     "judge_error"
+    ],
+    "title": "EvalCaseResultOut"
+   },
+   "EvalRunOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "split": {
+      "type": "string",
+      "title": "Split"
+     },
+     "mode": {
+      "type": "string",
+      "title": "Mode"
+     },
+     "dataset_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dataset Version"
+     },
+     "prompts": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prompts"
+     },
+     "model_override": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model Override"
+     },
+     "models": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Models"
+     },
+     "cases": {
+      "type": "integer",
+      "title": "Cases"
+     },
+     "deterministic_pass_rate": {
+      "type": "number",
+      "title": "Deterministic Pass Rate"
+     },
+     "e2e_success": {
+      "type": "number",
+      "title": "E2E Success"
+     },
+     "test_deterministic_pass_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Test Deterministic Pass Rate"
+     },
+     "test_e2e_success": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Test E2E Success"
+     },
+     "cost_per_completed_task_usd": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cost Per Completed Task Usd"
+     },
+     "total_cost_usd": {
+      "type": "number",
+      "title": "Total Cost Usd"
+     },
+     "rubric_mean": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rubric Mean"
+     },
+     "judge_agreement_exact": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Judge Agreement Exact"
+     },
+     "judge_agreement_within_one": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Judge Agreement Within One"
+     },
+     "cassette_misses": {
+      "type": "integer",
+      "title": "Cassette Misses"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "evaluators": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object",
+      "title": "Evaluators"
+     },
+     "results": {
+      "items": {
+       "$ref": "#/components/schemas/EvalCaseResultOut"
+      },
+      "type": "array",
+      "title": "Results"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "label",
+     "split",
+     "mode",
+     "dataset_version",
+     "prompts",
+     "model_override",
+     "models",
+     "cases",
+     "deterministic_pass_rate",
+     "e2e_success",
+     "test_deterministic_pass_rate",
+     "test_e2e_success",
+     "cost_per_completed_task_usd",
+     "total_cost_usd",
+     "rubric_mean",
+     "judge_agreement_exact",
+     "judge_agreement_within_one",
+     "cassette_misses",
+     "created_at",
+     "evaluators",
+     "results"
+    ],
+    "title": "EvalRunOut"
+   },
+   "EvalRunSummaryOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "split": {
+      "type": "string",
+      "title": "Split"
+     },
+     "mode": {
+      "type": "string",
+      "title": "Mode"
+     },
+     "dataset_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dataset Version"
+     },
+     "prompts": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prompts"
+     },
+     "model_override": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model Override"
+     },
+     "models": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Models"
+     },
+     "cases": {
+      "type": "integer",
+      "title": "Cases"
+     },
+     "deterministic_pass_rate": {
+      "type": "number",
+      "title": "Deterministic Pass Rate"
+     },
+     "e2e_success": {
+      "type": "number",
+      "title": "E2E Success"
+     },
+     "test_deterministic_pass_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Test Deterministic Pass Rate"
+     },
+     "test_e2e_success": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Test E2E Success"
+     },
+     "cost_per_completed_task_usd": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cost Per Completed Task Usd"
+     },
+     "total_cost_usd": {
+      "type": "number",
+      "title": "Total Cost Usd"
+     },
+     "rubric_mean": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rubric Mean"
+     },
+     "judge_agreement_exact": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Judge Agreement Exact"
+     },
+     "judge_agreement_within_one": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Judge Agreement Within One"
+     },
+     "cassette_misses": {
+      "type": "integer",
+      "title": "Cassette Misses"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "label",
+     "split",
+     "mode",
+     "dataset_version",
+     "prompts",
+     "model_override",
+     "models",
+     "cases",
+     "deterministic_pass_rate",
+     "e2e_success",
+     "test_deterministic_pass_rate",
+     "test_e2e_success",
+     "cost_per_completed_task_usd",
+     "total_cost_usd",
+     "rubric_mean",
+     "judge_agreement_exact",
+     "judge_agreement_within_one",
+     "cassette_misses",
+     "created_at"
+    ],
+    "title": "EvalRunSummaryOut",
+    "description": "One stored eval run (model results only: scripted smoke runs are never stored)."
+   },
+   "EvalScoreOut": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "passed": {
+      "type": "boolean",
+      "title": "Passed"
+     },
+     "score": {
+      "type": "number",
+      "title": "Score"
+     },
+     "details": {
+      "type": "string",
+      "title": "Details"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "passed",
+     "score",
+     "details"
+    ],
+    "title": "EvalScoreOut"
    },
    "EventOut": {
     "properties": {
