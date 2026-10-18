@@ -215,3 +215,15 @@ An append-only record of every AI agent action in this repository. Hooks append 
 | 2026-10-18 | summary | Claude Code (Opus 5.5), S8 builder sub-agent | S8 | Addressed the S8 /code-review. Rebased on main (S6) and resolved App.tsx. Fixed ISS-040 (approvals bound to the fact's hash; edits re-attribute; pending facts not editable), ISS-041 (retention tick no longer deletes chat history) and ISS-042 (chat history moved to the Step input, both sides wrapped, wrapper markers neutralised), red tests first. Design changes: per-Agent conversation retention on AgentSpec, A15 self-approval for memories (A15a), prompt capture fenced by TEST_CAPTURE_PROMPTS, run_id instead of source parsing, shared length constants, StepContext.agent_id, an `expired` flag on GET /memories, and more role and expiry tests | eed250b..HEAD |
 | 2026-10-18 11:23 | auto | commit | main | Record hook-written AI log entries (1 files) | a420995 |
 | 2026-10-18 11:24 | auto | commit | main | Merge slice S8: memory (reviewed) (21 files) | b7f22e3 |
+| 2026-10-18 11:25 | auto | commit | main | Log the missing Agent editor slice as an AI planning gap (2 files) | bb7f90b |
+| 2026-10-18 11:29 | auto | commit | main | Log the missing Agent editor slice as an AI planning gap (2 files) | bb7f90b |
+| 2026-10-18 11:42 | auto | commit | main | Log the missing Agent editor slice as an AI planning gap (2 files) | bb7f90b |
+| 2026-10-18 11:53 | auto | commit | main | Log the missing Agent editor slice as an AI planning gap (2 files) | bb7f90b |
+| 2026-10-18 12:04 | auto | commit | main | Log the missing Agent editor slice as an AI planning gap (2 files) | bb7f90b |
+| 2026-10-18 12:11 | auto | commit | main | Log the missing Agent editor slice as an AI planning gap (2 files) | bb7f90b |
+| 2026-10-18 12:35 | auto | commit | main | Log the missing Agent editor slice as an AI planning gap (2 files) | bb7f90b |
+| 2026-10-18 12:47 | auto | commit | main | Log the missing Agent editor slice as an AI planning gap (2 files) | bb7f90b |
+| 2026-10-18 12:47 | auto | commit | main | Log the missing Agent editor slice as an AI planning gap (2 files) | bb7f90b |
+| 2026-10-18 12:58 | auto | commit | main | Log the missing Agent editor slice as an AI planning gap (2 files) | bb7f90b |
+| 2026-10-18 13:01 | auto | commit | main | Log the missing Agent editor slice as an AI planning gap (2 files) | bb7f90b |
+| 2026-10-18 13:02 | auto | general-purpose | main | sub-agent finished | a22a1506333295e9b |
