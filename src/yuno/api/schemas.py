@@ -115,3 +115,22 @@ class RunDetail(RunSummary):
 class RunCreated(BaseModel):
     id: uuid.UUID
     status: str
+
+
+class ScheduleOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    kind: str
+    expr: str
+    timezone: str
+    target_kind: str
+    target_id: uuid.UUID
+    target_name: str | None
+    input: dict[str, Any]
+    catch_up: str
+    enabled: bool
+    system: bool
+    description: str
+    next_fire_at: datetime | None
+    last_fired_at: datetime | None
+    created_at: datetime
