@@ -98,6 +98,22 @@ def test_s11_scripted_turns_can_use_earlier_tool_result_data_and_text() -> None:
         "id": "A1", "ids": ["P1"], "note": "see A1", "out": "probe gateway:8200 OPEN\n", "missing": "$data[5].x"}
 
 
+# ISS-120 (found by: S11 check of the sandbox volume after the tests) every sandboxed Step left an empty
+# slots/<config hash> directory behind, because each one has a config key of its own (ISS-084).
+def test_iss120_disposing_a_slot_removes_its_empty_config_directory(tmp_path: Path) -> None:
+    from yuno.runtime.opencode import OpenCodeRuntime
+
+    shared = tmp_path / "slots" / "cafe" / "0-aaaa"
+    alone = tmp_path / "slots" / "beef" / "0-bbbb"
+    for d in (shared, shared.parent / "1-cccc", alone):
+        d.mkdir(parents=True)
+    runtime = OpenCodeRuntime("http://127.0.0.1:9", tmp_path / "slots")  # nothing listens: dispose goes on
+    asyncio.run(runtime.dispose(alone))
+    asyncio.run(runtime.dispose(shared))
+    assert not alone.parent.exists()  # its config had no other slot
+    assert not shared.exists() and (shared.parent / "1-cccc").is_dir()  # another slot of the config stays
+
+
 def test_s11_sandbox_volume_is_owned_by_the_runtime_user_in_both_images() -> None:
     repo = Path(__file__).resolve().parents[2]
     for dockerfile in (repo / "Dockerfile", repo / "runtime" / "opencode" / "Dockerfile"):
