@@ -10,7 +10,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
-from sqlalchemy import desc, select, text
+from sqlalchemy import desc, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sse_starlette.sse import EventSourceResponse
 
@@ -252,11 +252,17 @@ async def start_run(body: StartRun, session: AsyncSession = Depends(db, scope="f
 
 @app.get("/runs", tags=["runs"])
 async def list_runs(status: str | None = None, workflow: str | None = None, trigger: str | None = None,
-                    agent: str | None = Query(None, description="Only Runs that pinned a version of this Agent"),
+                    agent_id: uuid.UUID | None = Query(None, description="Only Runs that pinned a version of this Agent"),
                     limit: int = Query(50, le=200), session: AsyncSession = Depends(db, scope="function")) -> list[schemas.RunSummary]:
     q = select(Run).order_by(desc(Run.created_at)).limit(limit)
-    if agent:
-        q = q.where(Run.agent_versions.has_key(agent))
+    if agent_id:
+        versions = (await session.execute(select(AgentVersion.id, AgentVersion.spec["name"].astext)
+                                          .where(AgentVersion.agent_id == agent_id))).all()
+        if not versions:
+            return []
+        # Runs pin {Agent name: AgentVersion id}; match this Agent's own version ids, never just its name.
+        q = q.where(or_(Run.agent_version_id.in_([v for v, _ in versions]),
+                        *[Run.agent_versions.contains({name: str(v)}) for v, name in versions]))
     if status:
         q = q.where(Run.status == status)
     if workflow:

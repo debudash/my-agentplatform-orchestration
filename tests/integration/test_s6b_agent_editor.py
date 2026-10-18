@@ -191,7 +191,7 @@ async def test_s6b_ac4_version_history_and_the_version_each_run_used(api: httpx.
     assert [v["spec"]["role"] for v in versions] == ["v2", "v1"]
     assert all(v["created_by"] == "ana" for v in versions)
 
-    runs = (await api.get("/runs", params={"agent": name})).json()
+    runs = (await api.get("/runs", params={"agent_id": agent["id"]})).json()
     assert [r["id"] for r in runs] == [second, first]
     by_id = {v["id"]: v["version"] for v in versions}
     assert [by_id[r["agent_versions"][name]] for r in runs] == [2, 1]

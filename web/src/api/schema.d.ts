@@ -680,7 +680,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Models an Agent may use, with prices from the versioned price table */
+        /** Models an Agent may choose (decision K7), with prices from the versioned table */
         get: operations["list_models_models_get"];
         put?: never;
         post?: never;
@@ -789,7 +789,18 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
-            spec: components["schemas"]["AgentSpec"];
+            /**
+             * Spec
+             * @description As stored; an AgentSpec when `valid`
+             */
+            spec: {
+                [key: string]: unknown;
+            };
+            /**
+             * Valid
+             * @description The stored spec still validates as today's AgentSpec
+             */
+            valid: boolean;
         };
         /** ApprovalOut */
         ApprovalOut: {
@@ -2376,7 +2387,7 @@ export interface operations {
                 workflow?: string | null;
                 trigger?: string | null;
                 /** @description Only Runs that pinned a version of this Agent */
-                agent?: string | null;
+                agent_id?: string | null;
                 limit?: number;
             };
             header?: never;

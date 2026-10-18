@@ -991,20 +991,21 @@
       }
      },
      {
-      "name": "agent",
+      "name": "agent_id",
       "in": "query",
       "required": false,
       "schema": {
        "anyOf": [
         {
-         "type": "string"
+         "type": "string",
+         "format": "uuid"
         },
         {
          "type": "null"
         }
        ],
        "description": "Only Runs that pinned a version of this Agent",
-       "title": "Agent"
+       "title": "Agent Id"
       },
       "description": "Only Runs that pinned a version of this Agent"
      },
@@ -3032,7 +3033,7 @@
     "tags": [
      "agents"
     ],
-    "summary": "Models an Agent may use, with prices from the versioned price table",
+    "summary": "Models an Agent may choose (decision K7), with prices from the versioned table",
     "operationId": "list_models_models_get",
     "responses": {
      "200": {
@@ -3227,7 +3228,15 @@
       "title": "Created At"
      },
      "spec": {
-      "$ref": "#/components/schemas/AgentSpec"
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Spec",
+      "description": "As stored; an AgentSpec when `valid`"
+     },
+     "valid": {
+      "type": "boolean",
+      "title": "Valid",
+      "description": "The stored spec still validates as today's AgentSpec"
      }
     },
     "type": "object",
@@ -3236,7 +3245,8 @@
      "version",
      "created_by",
      "created_at",
-     "spec"
+     "spec",
+     "valid"
     ],
     "title": "AgentVersionOut"
    },
