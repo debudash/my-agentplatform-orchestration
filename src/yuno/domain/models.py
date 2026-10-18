@@ -406,6 +406,17 @@ class ToolInfo(Strict):
     side_effecting: bool = Field(description="Always needs an Approval, whatever the Interaction Rules say")
 
 
+class DeclineRow(Strict):
+    """One group of a query_declines result: the window's counts and rate against its baseline."""
+
+    group: str
+    total: int
+    declined: int
+    decline_rate: float
+    baseline_rate: float | None
+    baseline_total: int
+
+
 class ToolResult(Strict):
     ok: bool
     data: dict[str, Any] | None = None

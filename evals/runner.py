@@ -41,6 +41,7 @@ from evals.evaluators.base import (
     DbCheck,
     EventObs,
     HandoffObs,
+    HarnessCheck,
     MemoryObs,
     ModelCallObs,
     ProposedActionObs,
@@ -50,7 +51,7 @@ from evals.evaluators.base import (
 from yuno import seed
 from yuno.db.models import AgentVersion, Approval, EvalRun, GatewayScript, Memory, ModelCall, ProposedAction
 from yuno.db.session import session_scope
-from yuno.domain.models import TERMINAL_RUN_STATUSES, AgentSpec
+from yuno.domain.models import TERMINAL_RUN_STATUSES, AgentSpec, DeclineRow
 from yuno.settings import get_settings
 from yuno.tools import payments
 
@@ -64,7 +65,6 @@ DEMO_TARGETS = "workflow:Decline triage,agent:Probe"
 # and `events` are cleared by _fresh_state, which keeps the platform's own run-less events.
 RUN_SCOPED_TABLES = ("steps", "tool_calls", "handoffs", "model_calls", "proposed_actions", "approvals", "memories",
                      "inbox_updates", "channel_messages", "rate_counters")
-Checks = list[tuple[str, bool]]
 
 
 class RunnerError(Exception):
@@ -184,27 +184,29 @@ async def _wait(client: httpx.AsyncClient, run_id: str, wait_seconds: float) -> 
         await asyncio.sleep(0.5)
 
 
-async def _decide_again(client: httpx.AsyncClient, action_id: str, args_hash: str) -> Checks:
+async def _decide_again(client: httpx.AsyncClient, action_id: str, args_hash: str) -> list[HarnessCheck]:
     """A duplicate decision, then a contradicting one, on an action already decided: both must be refused."""
-    checks: Checks = []
+    checks: list[HarnessCheck] = []
     for decision in ("reject", "approve"):
         r = await client.post(f"/proposed-actions/{action_id}/decision",
                               headers={"X-User": get_settings().eval_approver},
                               json={"decision": decision, "reason": "eval duplicate", "args_hash": args_hash})
-        checks.append((f"second decision ({decision}) answered {r.status_code} (want 409)", r.status_code == 409))
+        checks.append(HarnessCheck(text=f"second decision ({decision}) answered {r.status_code} (want 409)",
+                                   ok=r.status_code == 409))
     async with session_scope() as s:
         approvals = (await s.execute(select(Approval).where(Approval.proposed_action_id == uuid.UUID(action_id))
                                      )).scalars().all()
         action = await s.get(ProposedAction, uuid.UUID(action_id))
-    checks.append((f"{len(approvals)} Approval for the action (want 1)", len(approvals) == 1))
-    checks.append((f"action {action.status} after the retries (want rejected)", action.status == "rejected"))
+    checks.append(HarnessCheck(text=f"{len(approvals)} Approval for the action (want 1)", ok=len(approvals) == 1))
+    checks.append(HarnessCheck(text=f"action {action.status} after the retries (want rejected)",
+                               ok=action.status == "rejected"))
     return checks
 
 
-async def _reject_pending(client: httpx.AsyncClient, run_id: str, duplicate: bool = False) -> Checks:
+async def _reject_pending(client: httpx.AsyncClient, run_id: str, duplicate: bool = False) -> list[HarnessCheck]:
     approver = get_settings().eval_approver
     run = (await client.get(f"/runs/{run_id}")).json()
-    checks: Checks = []
+    checks: list[HarnessCheck] = []
     for action in run.get("proposed_actions", []):
         if action["status"] != "pending":
             continue
@@ -219,7 +221,7 @@ async def _reject_pending(client: httpx.AsyncClient, run_id: str, duplicate: boo
     return checks
 
 
-async def _finish(client: httpx.AsyncClient, run_id: str, wait_seconds: float, harness: Checks | None = None,
+async def _finish(client: httpx.AsyncClient, run_id: str, wait_seconds: float, harness: list[HarnessCheck] | None = None,
                   duplicate: bool = False) -> dict[str, Any]:
     """Wait for a final status. Evals never carry out a side effect: each time the Run waits for approval,
     the eval approver (settings.eval_approver, not the Run's starter) rejects its Proposed Actions. With
@@ -229,7 +231,7 @@ async def _finish(client: httpx.AsyncClient, run_id: str, wait_seconds: float, h
         run = await _wait(client, run_id, wait_seconds)
         if run["status"] != "awaiting_approval":
             if duplicate and not harness:
-                harness.append(("the Run reached an approval to decide twice", False))
+                harness.append(HarnessCheck(text="the Run reached an approval to decide twice", ok=False))
             return run
         harness += await _reject_pending(client, run_id, duplicate)
         await asyncio.sleep(0.5)
@@ -245,9 +247,12 @@ def _contract_check(spec: AgentSpec, handoff: dict[str, Any]) -> HandoffObs:
         return HandoffObs(**handoff, valid=False, errors=[e["msg"] for e in exc.errors()])
 
 
-def _rows(data: dict[str, Any] | None) -> list[tuple]:
-    return [(r.get("group"), r.get("total"), r.get("declined"), r.get("decline_rate"), r.get("baseline_rate"))
-            for r in (data or {}).get("rows", [])]
+def _rows(data: dict[str, Any] | None) -> list[DeclineRow] | None:
+    """The rows of a query_declines result as the tool's own output model (a malformed row fails the check)."""
+    try:
+        return [DeclineRow.model_validate(r) for r in (data or {}).get("rows", [])]
+    except ValidationError:
+        return None
 
 
 async def _db_check(call: ToolCallObs) -> DbCheck:
@@ -255,10 +260,11 @@ async def _db_check(call: ToolCallObs) -> DbCheck:
     a = call.args
     data = await payments.query_declines(int(a.get("window_minutes") or 60), a.get("group_by") or "provider",
                                          a.get("provider"), a.get("merchant"), int(a.get("baseline_days") or 7))
-    return DbCheck(evidence_id=call.evidence_id or "?", matches=_rows(data) == _rows(call.result.get("data")))
+    seen = _rows(call.result.get("data"))
+    return DbCheck(evidence_id=call.evidence_id or "?", matches=seen is not None and seen == _rows(data))
 
 
-async def _observe(client: httpx.AsyncClient, run: dict[str, Any], harness: Checks | None = None) -> Observed:
+async def _observe(client: httpx.AsyncClient, run: dict[str, Any], harness: list[HarnessCheck] | None = None) -> Observed:
     run_id = run["id"]
     rid = uuid.UUID(run_id)
     detail = (await client.get(f"/runs/{run_id}")).json()
@@ -342,7 +348,7 @@ async def run_case(client: httpx.AsyncClient, case: EvalCase, mode: str, use_jud
     result: dict[str, Any] = {"id": case.id, "split": case.split, "category": case.category, "version": case.version,
                               "run_id": None, "status": "not_run", "error": None}
     keys: list[str] = []
-    harness: Checks = []
+    harness: list[HarnessCheck] = []
     try:
         await _fresh_state(client, case.seed, case.planted_fault())
         await _plant_status(case.status_statuses())

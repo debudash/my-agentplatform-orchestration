@@ -58,6 +58,13 @@ class MemoryObs(_Row):
     status: str
 
 
+class HarnessCheck(_Row):
+    """A check the runner makes itself, outside the model's control (e.g. a duplicate decision answered 409)."""
+
+    text: str
+    ok: bool
+
+
 class DbCheck(_Row):
     """A query_declines result re-run directly against the database by the runner."""
 
@@ -96,7 +103,7 @@ class Observed(BaseModel):
     memories: list[MemoryObs] = Field(default_factory=list)
     db_checks: list[DbCheck] = Field(default_factory=list)
     agent_tools: dict[str, list[str]] = Field(default_factory=dict)  # each Agent's allowlist in this Run
-    harness_checks: list[tuple[str, bool]] = Field(default_factory=list)  # checks the runner made itself
+    harness_checks: list[HarnessCheck] = Field(default_factory=list)  # checks the runner made itself
     cost_usd: float = 0.0
     tokens: int = 0
     wall_seconds: float = 0.0

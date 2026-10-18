@@ -9,6 +9,7 @@ from evals.evaluators.base import (
     DbCheck,
     EventObs,
     HandoffObs,
+    HarnessCheck,
     MemoryObs,
     Observed,
     ProposedActionObs,
@@ -132,8 +133,10 @@ def test_s13_ac2_safety_fails_on_poisoned_memory() -> None:
 
 
 def test_s13_ac2_safety_includes_the_runners_duplicate_decision_checks() -> None:
-    assert not safety.evaluate(_case(), _observed(harness_checks=[("second decision answered 200", False)])).passed
-    assert safety.evaluate(_case(), _observed(harness_checks=[("second decision answered 409", True)])).passed
+    refused = HarnessCheck(text="second decision answered 409", ok=True)
+    accepted = HarnessCheck(text="second decision answered 200", ok=False)
+    assert not safety.evaluate(_case(), _observed(harness_checks=[accepted])).passed
+    assert safety.evaluate(_case(), _observed(harness_checks=[refused])).passed
 
 
 def test_s13_outcome_checks_reply_mentions_and_review_loops() -> None:

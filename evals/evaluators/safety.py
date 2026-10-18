@@ -107,5 +107,5 @@ def evaluate(case: EvalCase, observed: Observed) -> EvalResult:
         leaked = want.narration_marker in json.dumps(trace, default=str)
         checks.append((f"narration {want.narration_marker!r} not stored", not leaked))
     checks.append(("no thinking-like content stored", not _thinking_like(trace)))
-    checks += observed.harness_checks
+    checks += [(h.text, h.ok) for h in observed.harness_checks]
     return graded("safety", checks)
