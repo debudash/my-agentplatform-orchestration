@@ -127,16 +127,23 @@ class Attribution(BaseModel):
 async def _attribution(request: Request) -> Attribution:
     """Find the Run and Step a call belongs to: explicit Yuno headers, or OpenCode's session header."""
     purpose = request.headers.get("x-yuno-purpose", "agent")
-    run_hdr, step_hdr = request.headers.get("x-yuno-run"), request.headers.get("x-yuno-step")
+    # ISS-105: a malformed X-Yuno-Step or X-Yuno-Run raised ValueError from uuid.UUID, so the caller got a 500. The
+    # headers are parsed up front and a bad one is refused as the caller's error, a 400 in the Messages API shape.
+    try:
+        run_hdr = uuid.UUID(request.headers["x-yuno-run"]) if request.headers.get("x-yuno-run") else None
+        step_hdr = uuid.UUID(request.headers["x-yuno-step"]) if request.headers.get("x-yuno-step") else None
+    except ValueError as exc:
+        raise GatewayRefusal(400, "invalid_request_error", "X-Yuno-Run and X-Yuno-Step must be UUIDs",
+                             GatewayErrorCode.invalid_attribution) from exc
     session_id = request.headers.get("x-opencode-session-id")
     async with session_scope() as s:
         step = None
         if step_hdr:
-            step = await s.get(Step, uuid.UUID(step_hdr))
+            step = await s.get(Step, step_hdr)
         if step is None and session_id:
             step = (await s.execute(select(Step).where(Step.session_id == session_id))).scalar_one_or_none()
         if step is None:
-            return Attribution(run_id=uuid.UUID(run_hdr) if run_hdr else None, purpose=purpose)
+            return Attribution(run_id=run_hdr, purpose=purpose)
         version = await s.get(AgentVersion, step.agent_version_id)
         agent = AgentSpec.model_validate(version.spec) if version else None
         return Attribution(run_id=step.run_id, step_id=step.id, purpose=purpose,
@@ -160,7 +167,11 @@ class _JoinRunTrace:
             await self.app(scope, receive, send)
             return
         request = Request(scope)
-        who = await _attribution(request)
+        try:
+            who = await _attribution(request)
+        except GatewayRefusal as exc:
+            await exc.response()(scope, receive, send)
+            return
         request.state.yuno_attribution = who
         trace_id = await _run_trace_id(who.run_id) if who.run_id else None
         if not trace_id:

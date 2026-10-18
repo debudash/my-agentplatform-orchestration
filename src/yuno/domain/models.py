@@ -361,6 +361,7 @@ class GatewayErrorCode(StrEnum):
     cassette_miss = "cassette_miss"
     rate_limited = "rate_limited"
     policy = "policy"
+    invalid_attribution = "invalid_attribution"  # a malformed X-Yuno-Run / X-Yuno-Step header (S12, ISS-105)
 
 
 class GatewayLimit(StrEnum):
