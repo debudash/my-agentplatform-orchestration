@@ -2,8 +2,9 @@
 
 Three ticks, so none of them ever waits for a model:
 1. process_inbox, start: claim unprocessed rows with no Run yet and store the inbound ChannelMessage.
-   Commands are parsed by code: `/remember <fact>` saves an Agent Memory, `/triage <question>` starts the
-   decline-triage Workflow. Anything else starts a single-Agent Run of the channel's Agent. The Run's id
+   Commands are parsed by code: `/remember <fact>` saves an active Agent Memory, `/triage <question>` starts
+   the decline-triage Workflow. Anything else starts a single-Agent Run of the channel's Agent; its recent
+   conversation reaches the prompt as Conversation Memory (memory.prompt), read when the Step starts. The Run's id
    is written onto the row (`run_kind` "reply" for a chat answer, "notify" for a Workflow the chat started).
 2. process_inbox, notify: for rows whose Run reached awaiting_approval or a final status the chat hasn't
    heard about, store the outbound message: the ChatReply for "reply" Runs, a status note otherwise.
@@ -19,18 +20,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from yuno.channels.adapters import adapter_for
 from yuno.db.events import emit
-from yuno.db.models import Agent, AgentVersion, ChannelMessage, InboxUpdate, Memory, Run, Workflow
+from yuno.db.models import Agent, AgentVersion, ChannelMessage, InboxUpdate, Run, Workflow
 from yuno.db.session import session_scope
 from yuno.domain.models import (
     TERMINAL_RUN_STATUSES,
     AgentSpec,
     InboundMessage,
-    MemoryScope,
     MemoryStatus,
     RunState,
     RunStatus,
     Trigger,
 )
+from yuno.memory import store as memory_store
 from yuno.observability.logging import get_logger, log_fields, redact
 from yuno.orchestrator import engine
 from yuno.settings import get_settings
@@ -56,13 +57,6 @@ async def channel_agent(session: AsyncSession) -> tuple[Agent, AgentSpec] | None
         if (wanted and spec.name == wanted) or (not wanted and "telegram" in spec.channels):
             return agent, spec
     return None
-
-
-async def _recent(session: AsyncSession, key: str, limit: int) -> list[dict[str, Any]]:
-    rows = (await session.execute(select(ChannelMessage).where(ChannelMessage.chat_key == key)
-                                  .order_by(desc(ChannelMessage.created_at)).limit(limit))).scalars().all()
-    return [{"from": "user", "text": wrap(key, m.text).text} if m.direction == "in" else {"from": "agent", "text": m.text}
-            for m in reversed(rows)]
 
 
 def _say(session: AsyncSession, row: InboxUpdate, text_: str, agent: str | None = None,
@@ -109,7 +103,6 @@ async def _start(session: AsyncSession, row: InboxUpdate) -> None:
     if message is None:
         return _done(row, "unparseable payload")
     found = await channel_agent(session)
-    history = await _recent(session, row.chat_key, get_settings().channel_history_messages)
     inbound = ChannelMessage(channel=row.channel, chat_key=row.chat_key, direction="in", text=redact(message.text),
                              agent=found[1].name if found else None)
     session.add(inbound)
@@ -125,15 +118,14 @@ async def _start(session: AsyncSession, row: InboxUpdate) -> None:
         if not fact:
             _say(session, row, "Usage: /remember <fact>", spec.name)
             return _done(row)
-        session.add(Memory(scope=MemoryScope.agent, agent_id=agent.id, chat_key=row.chat_key, fact=redact(fact),
-                           source=f"human:{row.chat_key}", status=MemoryStatus.active, decided_by=row.chat_key))
+        memory_store.create_fact(session, agent_id=agent.id, fact=fact, source=f"human:{row.chat_key}",
+                                 status=MemoryStatus.active, chat_key=row.chat_key, decided_by=row.chat_key)
         _say(session, row, "Saved.", spec.name)
         return _done(row)
     run = await engine.create_run(
         session, agent_id=agent.id,
         run_input={"channel": row.channel, "chat_key": row.chat_key,
-                   "message": wrap(row.chat_key, message.text).model_dump(),
-                   "recent_conversation": history},
+                   "message": wrap(row.chat_key, message.text).model_dump()},
         trigger=Trigger(kind=message.channel, by=row.chat_key, ref=str(row.id)))
     inbound.run_id = row.run_id = run.id
     row.run_kind = "reply"

@@ -18,8 +18,16 @@ from starlette.responses import JSONResponse
 
 from yuno.db.events import emit
 from yuno.db.session import session_scope
-from yuno.domain.models import RoutingChange, ToolErrorCode, ToolResult
+from yuno.domain.models import (
+    MAX_EVIDENCE_CHARS,
+    MAX_FACT_CHARS,
+    MemoryStatus,
+    RoutingChange,
+    ToolErrorCode,
+    ToolResult,
+)
 from yuno.executor import proposals
+from yuno.memory import store as memory_store
 from yuno.observability.logging import get_logger, log_fields, step_id_var
 from yuno.settings import get_settings
 from yuno.tools import guardrails, handoffs, payments, providers
@@ -163,6 +171,28 @@ async def propose_routing_change(ctx: Context, merchant: str, from_provider: str
         return ToolResult(ok=True, data={"status": "pending_approval", "proposed_action_id": str(action.id)})
 
     return await _run(ctx, "propose_routing_change", args, body, read_only=False)
+@mcp.tool(description="Propose a long-lived fact for yourself to remember in later Runs, with the evidence for it. "
+                      "It is only a proposal: a human must approve it before it is ever used.")
+async def remember(ctx: Context, fact: str, evidence: str = "") -> str:
+    args = {"fact": fact, "evidence": evidence}
+
+    async def body(step: StepContext) -> ToolResult:
+        if not 1 <= len(fact.strip()) <= MAX_FACT_CHARS or len(evidence) > MAX_EVIDENCE_CHARS:
+            return error(ToolErrorCode.INVALID_ARGS, f"fact 1..{MAX_FACT_CHARS} chars, evidence <= {MAX_EVIDENCE_CHARS}")
+        # Pending, never active (decision A8): an injected instruction can't become a standing rule by itself.
+        flagged = wrap(f"memory:proposed:{step.agent.name}", f"{fact}\n{evidence}")
+        async with session_scope() as s:
+            # The proposing Run is in run_id; the source names only who proposed it.
+            row = memory_store.create_fact(s, agent_id=step.agent_id, fact=fact.strip(), evidence=evidence or None,
+                                           source=f"agent:{step.agent.name}", status=MemoryStatus.pending,
+                                           run_id=step.run_id)
+            await emit(s, step.run_id, "memory_proposed", {"memory_id": str(row.id), "agent": step.agent.name,
+                                                           "injection_suspected": flagged.injection_suspected},
+                       step_id=step.step_id)
+        return ToolResult(ok=True, data={"status": "pending_approval", "memory_id": str(row.id)},
+                          untrusted_text=[flagged] if flagged.injection_suspected else [])
+
+    return await _run(ctx, "remember", args, body, read_only=False)
 
 
 @mcp.custom_route("/healthz", methods=["GET"])

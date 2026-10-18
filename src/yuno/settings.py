@@ -43,7 +43,12 @@ class Settings(BaseSettings):
     # Agent with "telegram" in its channels.
     channel_agent: str = ""
     channel_rate_per_minute: int = Field(default=10, ge=1)
-    channel_history_messages: int = Field(default=10, ge=0, le=50)
+
+    # Memory retention (S8). Conversation Memory: a time window and a maximum number of exchanges.
+    # Agent Memory never expires unless a fact has its own expires_at. Run Memory lives as long as its Run;
+    # chat history itself is never deleted (ISS-041).
+    conversation_retention_hours: float = Field(default=168.0, gt=0)
+    conversation_max_exchanges: int = Field(default=10, ge=0, le=50)
 
     # Platform-wide hard ceilings. The UI cannot raise limits above these.
     ceiling_max_steps: int = Field(default=30, ge=1)
@@ -73,6 +78,8 @@ class Settings(BaseSettings):
 
     # Deterministic eval mode: seeded IDs and a frozen clock.
     eval_mode: bool = False
+    # Test only: in scripted gateway mode, record each Step's prompt as a scripted_prompt event (S8).
+    test_capture_prompts: bool = False
     frozen_clock: str = "2026-10-15T14:30:00+00:00"
 
     @property

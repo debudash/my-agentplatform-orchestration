@@ -74,13 +74,13 @@ def at_least(n: int, chat_id: int):  # noqa: ANN201
     return probe
 
 
-async def wait_idle(db) -> None:  # noqa: ANN001
+async def wait_idle(db, timeout: float = 90) -> None:  # noqa: ANN001
     """Wait until no Run is in flight, so global counters are stable."""
     async def idle() -> bool:
         busy = await scalar(db, "SELECT count(*) FROM runs WHERE status IN ('queued','running')")
         pending = await scalar(db, "SELECT count(*) FROM inbox_updates WHERE NOT processed")
         return busy == 0 and pending == 0
-    await wait_until(idle, timeout=90)
+    await wait_until(idle, timeout=timeout)
 
 
 def concierge_script(reply: str) -> list[dict[str, Any]]:
@@ -256,6 +256,7 @@ async def test_iss004_concurrent_ticks_start_one_run_per_update(db) -> None:  # 
     from yuno.channels import processor
     from yuno.db.session import session_scope
 
+    await wait_idle(db, timeout=300)  # the rate-limit test before this one leaves Runs queued ahead of ours
     await set_script("agent:Concierge", concierge_script("one answer"))
     rows = [await insert_inbox_row(db, CHAT_RACE, f"race {i}") for i in range(4)]
 

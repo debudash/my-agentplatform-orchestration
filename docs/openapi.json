@@ -2208,6 +2208,404 @@
      }
     }
    }
+  },
+  "/memories": {
+   "get": {
+    "tags": [
+     "memory"
+    ],
+    "summary": "List Memories",
+    "operationId": "list_memories_memories_get",
+    "parameters": [
+     {
+      "name": "agent_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Agent Id"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/MemoryStatus"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "scope",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/MemoryScope"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Scope"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/MemoryOut"
+         },
+         "title": "Response List Memories Memories Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "memory"
+    ],
+    "summary": "Add Memory",
+    "description": "A human's fact is active at once (decision A8).",
+    "operationId": "add_memory_memories_post",
+    "parameters": [
+     {
+      "name": "x-user",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-User"
+      }
+     },
+     {
+      "name": "x-roles",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Roles"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MemoryIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MemoryOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/memories/{memory_id}": {
+   "put": {
+    "tags": [
+     "memory"
+    ],
+    "summary": "Edit Memory",
+    "description": "Edit an active fact. The edit makes it the editor's fact.\n\nISS-040: PUT rewrote any fact, including a pending or approved agent proposal, while it kept its\n`agent:` source and the approver's decided_by, so a fact could say something nobody approved. Root\ncause: edits never changed provenance and approval was not bound to the text. Now a pending (or\nrejected) fact can't be edited, an edit re-attributes the fact to the editor (source human:ui:<user>,\ndecided_by cleared, `memory_edited` event), and a decision must carry the hash of the text it approves.",
+    "operationId": "edit_memory_memories__memory_id__put",
+    "parameters": [
+     {
+      "name": "memory_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Memory Id"
+      }
+     },
+     {
+      "name": "x-user",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-User"
+      }
+     },
+     {
+      "name": "x-roles",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Roles"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MemoryUpdate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MemoryOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "memory"
+    ],
+    "summary": "Delete Memory",
+    "operationId": "delete_memory_memories__memory_id__delete",
+    "parameters": [
+     {
+      "name": "memory_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Memory Id"
+      }
+     },
+     {
+      "name": "x-user",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-User"
+      }
+     },
+     {
+      "name": "x-roles",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Roles"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/memories/{memory_id}/decision": {
+   "post": {
+    "tags": [
+     "memory"
+    ],
+    "summary": "Decide Memory",
+    "description": "Operators approve or reject a Pending Memory (story 69). Only an approved fact ever reaches a prompt.\n\nSeparation of duties (A15): nobody approves a fact proposed by a Run they started.",
+    "operationId": "decide_memory_memories__memory_id__decision_post",
+    "parameters": [
+     {
+      "name": "memory_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Memory Id"
+      }
+     },
+     {
+      "name": "x-user",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-User"
+      }
+     },
+     {
+      "name": "x-roles",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Roles"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MemoryDecisionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MemoryOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -2331,6 +2729,33 @@
       },
       "type": "array",
       "title": "Denied Tools"
+     },
+     "conversation_retention_hours": {
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Conversation Retention Hours",
+      "description": "Conversation Memory window; null uses CONVERSATION_RETENTION_HOURS"
+     },
+     "conversation_max_exchanges": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 50.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Conversation Max Exchanges",
+      "description": "Conversation Memory exchanges; null uses CONVERSATION_MAX_EXCHANGES"
      }
     },
     "additionalProperties": false,
@@ -3093,6 +3518,245 @@
     "type": "object",
     "title": "Limits",
     "description": "Operating limits. None means 'inherit'. The lowest of platform/workflow/agent applies."
+   },
+   "MemoryDecisionIn": {
+    "properties": {
+     "decision": {
+      "$ref": "#/components/schemas/Decision"
+     },
+     "reason": {
+      "type": "string",
+      "title": "Reason",
+      "default": ""
+     },
+     "fact_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Fact Hash",
+      "description": "sha256 (hex) of the fact text as shown"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "decision",
+     "fact_hash"
+    ],
+    "title": "MemoryDecisionIn",
+    "description": "Approve or reject a Pending Memory. fact_hash binds the decision to the text the approver saw."
+   },
+   "MemoryIn": {
+    "properties": {
+     "agent_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Agent Id"
+     },
+     "fact": {
+      "type": "string",
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Fact"
+     },
+     "expires_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expires At"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "agent_id",
+     "fact"
+    ],
+    "title": "MemoryIn",
+    "description": "A fact a human adds in the memory editor. Active immediately (decision A8)."
+   },
+   "MemoryOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "scope": {
+      "$ref": "#/components/schemas/MemoryScope"
+     },
+     "agent_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Agent Id"
+     },
+     "agent": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Agent"
+     },
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Id"
+     },
+     "chat_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Chat Key"
+     },
+     "fact": {
+      "type": "string",
+      "title": "Fact"
+     },
+     "source": {
+      "type": "string",
+      "title": "Source"
+     },
+     "evidence": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence"
+     },
+     "status": {
+      "$ref": "#/components/schemas/MemoryStatus"
+     },
+     "decided_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided By"
+     },
+     "expires_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expires At"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "injection_suspected": {
+      "type": "boolean",
+      "title": "Injection Suspected",
+      "description": "The fact or evidence looks like an injection",
+      "default": false
+     },
+     "expired": {
+      "type": "boolean",
+      "title": "Expired",
+      "description": "Active but past expires_at: never reaches a prompt",
+      "default": false
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "scope",
+     "agent_id",
+     "fact",
+     "source",
+     "status",
+     "created_at"
+    ],
+    "title": "MemoryOut"
+   },
+   "MemoryScope": {
+    "type": "string",
+    "enum": [
+     "run",
+     "conversation",
+     "agent"
+    ],
+    "title": "MemoryScope"
+   },
+   "MemoryStatus": {
+    "type": "string",
+    "enum": [
+     "active",
+     "pending",
+     "rejected"
+    ],
+    "title": "MemoryStatus"
+   },
+   "MemoryUpdate": {
+    "properties": {
+     "fact": {
+      "type": "string",
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Fact"
+     },
+     "expires_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expires At"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "fact"
+    ],
+    "title": "MemoryUpdate"
    },
    "Node": {
     "properties": {

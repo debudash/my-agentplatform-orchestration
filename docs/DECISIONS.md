@@ -63,6 +63,7 @@ Decisions made while designing the platform, with the reason for each. Architect
 | A22 | Skills name Tools in backticks (`query_declines`); the save-time check finds backticked names (with or without the `yuno_` prefix) and bare names containing an underscore. | Exact, predictable detection: prose like "remember to cite" is not a Tool mention, while every real reference is caught. |
 | A23 | Skill text may contain only `json` and `yaml` code blocks; any other fence, indented code, or shell-prompt line is refused, in the body and the description. | Decision A12 (text only, no scripts) enforced with an allow-list instead of a list of forbidden shells that always leaks. |
 | A15 | Identity comes from upstream headers (simulated by a UI user switcher). Roles are `operator` and `approver`. No approving your own Run. | Approvals are attributable, with separation of duties. |
+| A15a | Separation of duties covers memory: nobody approves a fact proposed by a Run they started. | One person can't plant and approve a standing instruction. |
 
 ## Repository
 

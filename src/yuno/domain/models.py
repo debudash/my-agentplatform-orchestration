@@ -178,6 +178,10 @@ class AgentSpec(Strict):
     skills: list[str] = Field(default_factory=list, description="Skill names attached to this Agent")
     channels: list[str] = Field(default_factory=list, description="e.g. ['telegram']")
     denied_tools: list[str] = Field(default_factory=list)
+    conversation_retention_hours: float | None = Field(
+        default=None, gt=0, description="Conversation Memory window; null uses CONVERSATION_RETENTION_HOURS")
+    conversation_max_exchanges: int | None = Field(
+        default=None, ge=0, le=50, description="Conversation Memory exchanges; null uses CONVERSATION_MAX_EXCHANGES")
 
 
 # ---------------------------------------------------------------- Workflows
@@ -446,6 +450,72 @@ class MemoryStatus(StrEnum):
     active = "active"
     pending = "pending"
     rejected = "rejected"
+
+
+class MemoryFact(Strict):
+    """An active Agent Memory fact as it reaches a prompt: what, where from and when."""
+
+    fact: str
+    source: str
+    created_at: datetime
+    expires_at: datetime | None = None
+
+
+class ConversationTurn(Strict):
+    """One message of Conversation Memory. User text is untrusted and arrives already wrapped."""
+
+    speaker: Literal["user", "agent"]
+    text: str
+    at: datetime
+
+
+class MemorySections(Strict):
+    """Everything memory contributes to one Step's prompt. Run Memory travels in the Run State instead."""
+
+    facts: list[MemoryFact] = Field(default_factory=list)
+    conversation: list[ConversationTurn] = Field(default_factory=list)
+
+
+MAX_FACT_CHARS, MAX_EVIDENCE_CHARS = 1000, 2000
+
+
+class MemoryIn(Strict):
+    """A fact a human adds in the memory editor. Active immediately (decision A8)."""
+
+    agent_id: UUID
+    fact: str = Field(min_length=1, max_length=MAX_FACT_CHARS)
+    expires_at: datetime | None = None
+
+
+class MemoryUpdate(Strict):
+    fact: str = Field(min_length=1, max_length=MAX_FACT_CHARS)
+    expires_at: datetime | None = None
+
+
+class MemoryDecisionIn(Strict):
+    """Approve or reject a Pending Memory. fact_hash binds the decision to the text the approver saw."""
+
+    decision: Decision
+    reason: str = ""
+    fact_hash: str = Field(pattern=r"^[0-9a-f]{64}$", description="sha256 (hex) of the fact text as shown")
+
+
+class MemoryOut(Strict):
+    id: UUID
+    scope: MemoryScope
+    agent_id: UUID | None
+    agent: str | None = None
+    run_id: UUID | None = None
+    chat_key: str | None = None
+    fact: str
+    source: str
+    evidence: str | None = None
+    status: MemoryStatus
+    decided_by: str | None = None
+    expires_at: datetime | None = None
+    created_at: datetime
+    injection_suspected: bool = Field(default=False, description="The fact or evidence looks like an injection")
+    expired: bool = Field(default=False, description="Active but past expires_at: never reaches a prompt")
 
 
 # ---------------------------------------------------------------- Schedules
