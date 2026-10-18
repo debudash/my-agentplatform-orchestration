@@ -285,7 +285,7 @@ sequenceDiagram
   alt found
     C-->>GW: recorded response
   else missing
-    GW-->>W: 409 cassette_miss (fails loudly)
+    GW-->>W: 400 cassette_miss (final; fails loudly)
   end
   W-->>E: Run finished
   E->>DB: read Run, Steps, Handoffs, tool calls, actions
