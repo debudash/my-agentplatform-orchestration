@@ -1585,6 +1585,8 @@ export interface components {
             input?: {
                 [key: string]: unknown;
             };
+            /** @description Optional tighter limits for this Run; the lowest of these, the Workflow's and the platform's applies */
+            limits?: components["schemas"]["Limits"] | null;
         };
         /** StepOut */
         StepOut: {

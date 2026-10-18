@@ -12,12 +12,21 @@ _UUID = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 _ISO_TS = re.compile(r"\b\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?\b")
 _SESSION = re.compile(r"\bses_[A-Za-z0-9]+\b")
 _MODEL_LINE = re.compile(r"You are powered by the model named [^\n.]+\.?")
+_DATE_LINE = re.compile(r"Today's date: [^\n<]*")  # OpenCode's date line, should it appear outside <env>
+_TOOL_ID = re.compile(r"\btoolu_[A-Za-z0-9_]+\b")
 _VOLATILE_KEYS = {"metadata", "cache_control", "stream"}
+
+
+def _number_tool_ids(text: str) -> str:
+    """Tool-use IDs become <tool-1>, <tool-2>... by first appearance, so each tool_result still names its call."""
+    seen: dict[str, str] = {}
+    return _TOOL_ID.sub(lambda m: seen.setdefault(m.group(0), f"<tool-{len(seen) + 1}>"), text)
 
 
 def _scrub_text(text: str) -> str:
     text = _ENV_BLOCK.sub("<env/>", text)
     text = _MODEL_LINE.sub("", text)
+    text = _DATE_LINE.sub("Today's date: <date>", text)
     text = _UUID.sub("<uuid>", text)
     text = _ISO_TS.sub("<ts>", text)
     return _SESSION.sub("<session>", text)
@@ -34,7 +43,11 @@ def _scrub(obj: Any) -> Any:
 
 
 def normalise(body: dict[str, Any]) -> dict[str, Any]:
-    """Remove run-specific content (IDs, timestamps, OpenCode's env block) so keys are stable."""
+    """Remove run-specific content (IDs, timestamps, dates, OpenCode's env block) so keys are stable.
+
+    Step workspaces are /workspace/steps/<step uuid>, so the UUID scrub also covers working-directory paths.
+    cassette_key also numbers tool-use IDs, which the model mints afresh on every live or scripted call.
+    """
     # ISS-002: volatile request keys (stream, metadata) were dropped at every depth, so a tool schema
     # with a property named "stream" or "metadata" hashed the same as one without it. They are
     # request-level options, so they are now dropped only at the top level; cache_control stays
@@ -45,6 +58,7 @@ def normalise(body: dict[str, Any]) -> dict[str, Any]:
 
 def cassette_key(body: dict[str, Any]) -> str:
     canonical = json.dumps(normalise(body), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    canonical = _number_tool_ids(canonical)
     return hashlib.sha256(canonical.encode()).hexdigest()
 
 

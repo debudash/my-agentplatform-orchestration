@@ -70,6 +70,6 @@ def test_s8_conversation_policy_prefers_the_agents_own_settings() -> None:
 def test_s8_prompt_capture_only_in_scripted_test_runs() -> None:
     from yuno.gateway.scripted import capture_enabled
 
-    assert capture_enabled("scripted", False, True) and capture_enabled("scripted", True, False)
-    assert not capture_enabled("scripted", False, False), "off by default, even for the scripted model"
-    assert not capture_enabled("live", True, True) and not capture_enabled("replay", True, True)
+    assert capture_enabled("scripted", True)
+    assert not capture_enabled("scripted", False), "off by default, even for the scripted model"
+    assert not capture_enabled("live", True) and not capture_enabled("replay", True)

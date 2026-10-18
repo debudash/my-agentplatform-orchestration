@@ -76,11 +76,14 @@ class Settings(BaseSettings):
     def blocked_provider_set(self) -> set[str]:
         return {p.strip() for p in self.blocked_providers.split(",") if p.strip()}
 
-    # Deterministic eval mode: seeded IDs and a frozen clock.
-    eval_mode: bool = False
+    # Evals. The seeded transactions end at frozen_clock, which is the tools' data clock. Cassette keys don't
+    # need seeded IDs: Run, Step and Session IDs, tool-use IDs, timestamps and dates are scrubbed from them.
     # Test only: in scripted gateway mode, record each Step's prompt as a scripted_prompt event (S8).
     test_capture_prompts: bool = False
     frozen_clock: str = "2026-10-15T14:30:00+00:00"
+    eval_approver: str = "ben"  # the approver who rejects every Proposed Action an eval Run makes
+    # Live-mode spend per UTC day, kept outside the database so `down -v` can't reset the daily budget.
+    spend_ledger_dir: str = "data/spend"
 
     @property
     def allowed_chat_ids(self) -> set[int]:
@@ -90,7 +93,12 @@ class Settings(BaseSettings):
     def effective_gateway_mode(self) -> str:
         if self.gateway_mode != "auto":
             return self.gateway_mode
-        return "live" if self.anthropic_api_key.get_secret_value() else "replay"
+        return "live" if self.has_api_key else "replay"
+
+    @property
+    def has_api_key(self) -> bool:
+        """A key that is set and not just whitespace or quotes (`ANTHROPIC_API_KEY=""` in .env is no key)."""
+        return bool(self.anthropic_api_key.get_secret_value().strip().strip("\"'").strip())
 
 
 @lru_cache

@@ -78,7 +78,7 @@ services:
       <<: *python-env
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       DAILY_BUDGET_USD: ${DAILY_BUDGET_USD:-10}
-    volumes: ["./evals/cassettes:/app/evals/cassettes"]
+    volumes: ["./evals/cassettes:/app/evals/cassettes", "./data/spend:/app/data/spend"]  # spend ledger outlives down -v
     healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8200/readyz')"], interval: 3s, timeout: 3s, retries: 40 }
     networks: [core, egress]
 

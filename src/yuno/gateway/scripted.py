@@ -121,9 +121,9 @@ def _text_of(content: Any) -> str:
     return "\n".join(b.get("text", "") for b in content or [] if isinstance(b, dict) and b.get("type") == "text")
 
 
-def capture_enabled(mode: str, eval_mode: bool, test_capture_prompts: bool) -> bool:
-    """Prompts are recorded only by the scripted model, and only when a test or eval run asks for it."""
-    return mode == "scripted" and (eval_mode or test_capture_prompts)
+def capture_enabled(mode: str, test_capture_prompts: bool) -> bool:
+    """Prompts are recorded only by the scripted model, and only when the test stack asks for it."""
+    return mode == "scripted" and test_capture_prompts
 
 
 def prompt_capture(body: dict[str, Any]) -> dict[str, str]:

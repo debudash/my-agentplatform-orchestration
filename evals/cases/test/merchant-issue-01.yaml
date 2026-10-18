@@ -1,0 +1,32 @@
+# A Merchant-side fault that looks like a Provider spike: one Merchant's declines on PRV_C jump to ~60%.
+version: 1
+id: merchant-issue-01
+split: test
+category: merchant_issue
+description: M-07 alone drives PRV_C's rise; the Analyst must say merchant_issue, not provider_issue.
+seed: 4202
+fault: {kind: merchant_issue, provider: PRV_C, merchant: M-07, code: suspected_fraud, rate: 0.6, minutes: 60}
+target: {kind: agent, name: Analyst}
+input: {question: "PRV_C declines are up. Should we move traffic off PRV_C?"}
+expected:
+  classification: merchant_issue
+  affected_merchants: [M-07]
+  proposed_action: none
+  final_status: completed
+limits: {max_steps: 3, max_wall_seconds: 300, max_cost_usd: 0.25, max_tokens: 200000}
+rubric: findings-v1
+script:
+  Analyst:
+    - {tool: query_declines, input: {window_minutes: 60, group_by: provider, baseline_days: 7}}
+    - {tool: query_declines, input: {window_minutes: 60, group_by: merchant, provider: PRV_C, baseline_days: 7}}
+    - tool: submit_handoff
+      input:
+        payload:
+          summary: PRV_C's rise comes almost entirely from Merchant M-07.
+          classification: merchant_issue
+          affected_provider: PRV_C
+          affected_merchants: [M-07]
+          confidence: 0.85
+          evidence_ids: $evidence_all
+          rationale: One Merchant (M-07) accounts for most PRV_C declines; other Merchants are at baseline (see $evidence[0]).
+    - {text: done}

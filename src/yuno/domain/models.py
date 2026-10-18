@@ -342,6 +342,8 @@ class StartRun(Strict):
     workflow_id: UUID | None = None
     agent_id: UUID | None = None
     input: dict[str, Any] = Field(default_factory=dict)
+    limits: Limits | None = Field(default=None, description="Optional tighter limits for this Run; the lowest of "
+                                                             "these, the Workflow's and the platform's applies")
 
     @model_validator(mode="after")
     def _one_target(self) -> StartRun:
