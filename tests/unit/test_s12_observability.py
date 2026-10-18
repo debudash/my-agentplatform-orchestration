@@ -30,10 +30,10 @@ def _lines(text: str) -> list[dict]:
     return [json.loads(line) for line in text.splitlines() if line.strip()]
 
 
-def _plant(logger_names: list[str]) -> None:
+def _plant(logger_names: list[str], planted: dict[str, str] = PLANTED) -> None:
     for name in logger_names:
         log = logging.getLogger(name)
-        for label, secret in PLANTED.items():
+        for label, secret in planted.items():
             log.warning("planted %s: %s", label, secret)
         try:
             raise RuntimeError(f"boom {PLANTED['api key']}")
@@ -65,15 +65,16 @@ def test_s12_ac2_every_platform_service_logs_json_with_correlation_ids_and_redac
 
 @pytest.mark.parametrize("service", ["routing", "provider_sandbox"])
 def test_s12_ac2_stand_in_services_log_json_and_redact(service, capsys) -> None:
-    # They never import yuno; their uvicorn is started with services/log_config.json.
+    # They never import yuno (so no registered secrets); their uvicorn is started with services/log_config.json.
+    planted = {k: v for k, v in PLANTED.items() if k != "registered"}
     config = json.loads((Path(__file__).parents[2] / "services" / "log_config.json").read_text(encoding="utf-8"))
     logging.config.dictConfig(config)
-    _plant(["uvicorn.error", "uvicorn.access", f"services.{service}"])
+    _plant(["uvicorn.error", "uvicorn.access", f"services.{service}"], planted)
     out = capsys.readouterr().out
     lines = _lines(out)
-    assert len(lines) == 3 * (len(PLANTED) + 1)
+    assert len(lines) == 3 * (len(planted) + 1)
     assert all({"ts", "level", "logger", "msg", "trace_id"} <= set(line) for line in lines)
-    for leak in LEAKS:
+    for leak in LEAKS[:3] + LEAKS[4:]:
         assert leak not in out, leak
 
 

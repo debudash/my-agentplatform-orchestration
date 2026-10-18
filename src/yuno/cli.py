@@ -10,7 +10,11 @@ from pathlib import Path
 import uvicorn
 
 
-def _serve(app: str, port: int, factory: bool = False) -> None:
+def _serve(app: str, port: int, service: str, factory: bool = False) -> None:
+    from yuno.observability.logging import setup_logging
+
+    # JSON from the first line: uvicorn's start-up lines go through the same redacting handler (log_config=None).
+    setup_logging(service)
     uvicorn.run(app, host="0.0.0.0", port=port, factory=factory, log_config=None, proxy_headers=True)  # noqa: S104
 
 
@@ -32,18 +36,18 @@ def main() -> None:
 
     match args.cmd:
         case "api":
-            _serve("yuno.api.app:app", 8000)
+            _serve("yuno.api.app:app", 8000, "api")
         case "worker":
             from yuno.orchestrator.worker import main as worker_main
             from yuno.settings import get_settings
 
             asyncio.run(worker_main(args.concurrency or get_settings().worker_concurrency))
         case "gateway":
-            _serve("yuno.gateway.app:app", 8200)
+            _serve("yuno.gateway.app:app", 8200, "gateway")
         case "tools":
-            _serve("yuno.tools.server:create_app", 8100, factory=True)
+            _serve("yuno.tools.server:create_app", 8100, "tools", factory=True)
         case "ingress":
-            _serve("yuno.channels.ingress:app", 8500)
+            _serve("yuno.channels.ingress:app", 8500, "ingress")
         case "migrate":
             ini = Path(__file__).parent / "db" / "alembic.ini"
             sys.exit(subprocess.call([sys.executable, "-m", "alembic", "-c", str(ini), "upgrade", "head"]))  # noqa: S603

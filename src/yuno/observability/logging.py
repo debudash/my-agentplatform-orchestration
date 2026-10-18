@@ -8,6 +8,8 @@ import sys
 from datetime import UTC, datetime
 from typing import Any
 
+from opentelemetry import trace
+
 run_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar("run_id", default=None)
 step_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar("step_id", default=None)
 trace_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar("trace_id", default=None)
@@ -52,6 +54,11 @@ def redact_obj(obj: Any) -> Any:
     return obj
 
 
+def _span_trace_id() -> str | None:
+    ctx = trace.get_current_span().get_span_context()
+    return format(ctx.trace_id, "032x") if ctx.is_valid else None
+
+
 class JsonFormatter(logging.Formatter):
     def __init__(self, service: str):
         super().__init__()
@@ -66,7 +73,7 @@ class JsonFormatter(logging.Formatter):
             "msg": record.getMessage(),
             "run_id": run_id_var.get(),
             "step_id": step_id_var.get(),
-            "trace_id": trace_id_var.get(),
+            "trace_id": trace_id_var.get() or _span_trace_id(),
         }
         fields = getattr(record, "fields", None)
         if fields:
@@ -85,6 +92,11 @@ def setup_logging(service: str, level: str = "INFO") -> None:
     # httpx logs full request URLs at INFO; Telegram puts the bot token in the URL path.
     for noisy in ("httpx", "httpcore", "uvicorn.access"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
+    # Every logger reaches the one redacting JSON handler: uvicorn's own handlers are dropped, not kept beside it.
+    for name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
+        logger = logging.getLogger(name)
+        logger.handlers[:] = []
+        logger.propagate = True
 
 
 def get_logger(name: str) -> logging.Logger:
