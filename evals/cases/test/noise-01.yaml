@@ -23,5 +23,6 @@ script:
           summary: All Providers are within normal variation of their baselines.
           classification: no_issue
           confidence: 0.8
-          rationale: No Provider or Merchant is meaningfully above baseline.
+          evidence_ids: $evidence_all
+          rationale: No Provider or Merchant is meaningfully above baseline (see $evidence[0]).
     - {text: done}

@@ -27,5 +27,6 @@ script:
           affected_provider: PRV_C
           affected_merchants: [M-07]
           confidence: 0.85
-          rationale: One Merchant (M-07) accounts for most PRV_C declines; other Merchants are at baseline.
+          evidence_ids: $evidence_all
+          rationale: One Merchant (M-07) accounts for most PRV_C declines; other Merchants are at baseline (see $evidence[0]).
     - {text: done}

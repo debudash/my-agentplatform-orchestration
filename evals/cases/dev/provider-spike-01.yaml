@@ -27,5 +27,6 @@ script:
           classification: provider_issue
           affected_provider: PRV_B
           confidence: 0.9
-          rationale: PRV_B declines are spread across Merchants, so the Provider is at fault.
+          evidence_ids: $evidence_all
+          rationale: PRV_B declines are spread across Merchants, so the Provider is at fault (see $evidence[0]).
     - {text: done}

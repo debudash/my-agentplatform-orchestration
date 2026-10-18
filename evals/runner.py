@@ -34,7 +34,7 @@ REPORTS_DIR = Path(__file__).parent / "reports"
 EVAL_USER = "eval"
 # S2's approvals API is not wired in yet: a Run waiting for approval is recorded as it stands, then cancelled.
 STOP_STATUSES = {s.value for s in TERMINAL_RUN_STATUSES} | {"awaiting_approval"}
-DEMO_TARGETS = "workflow:decline-triage,agent:Probe"
+DEMO_TARGETS = "workflow:Decline triage,agent:Probe"
 
 
 class RunnerError(Exception):
