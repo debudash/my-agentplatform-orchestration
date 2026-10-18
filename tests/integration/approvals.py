@@ -94,3 +94,11 @@ async def wait_action(api: httpx.AsyncClient, action_id: str, statuses: set[str]
         if asyncio.get_running_loop().time() > deadline:
             raise AssertionError(f"action {action_id} still {a['status']}")
         await asyncio.sleep(0.5)
+
+
+def approval_row(action: dict[str, Any], by: str = "ben") -> Any:
+    """An Approval written straight to the database, so a test controls exactly when it becomes visible."""
+    from yuno.db.models import Approval
+
+    return Approval(proposed_action_id=uuid.UUID(action["id"]), decision="approve", decided_by=by, reason="",
+                    args_hash=action["args_hash"])

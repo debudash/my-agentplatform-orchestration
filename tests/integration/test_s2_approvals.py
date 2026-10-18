@@ -71,8 +71,9 @@ async def test_s2_ac3_unapproved_action_never_reaches_routing(api: httpx.AsyncCl
 
 
 async def test_s2_ac4_double_approve_retry_and_replay_change_routing_once(api: httpx.AsyncClient) -> None:
-    run = await start(api, [change(merchant="M-04", pct=10)])
-    [action] = await actions(api, run["id"])
+    # A second, undecided action keeps the Run awaiting approval, where the executor may still act.
+    run = await start(api, [change(merchant="M-04", pct=10), change(merchant="M-10", pct=5)])
+    action, sibling = sorted(await actions(api, run["id"]), key=lambda a: a["args"]["merchant"])
     first, second = await asyncio.gather(decide(api, action["id"], "approve"), decide(api, action["id"], "approve"))
     assert sorted([first.status_code, second.status_code]) == [200, 409], (first.text, second.text)
     executed = await wait_action(api, action["id"], {"executed"})
@@ -94,6 +95,7 @@ async def test_s2_ac4_double_approve_retry_and_replay_change_routing_once(api: h
                              headers={"Idempotency-Key": action["idempotency_key"]})
         assert clash.status_code == 422
     assert len(await routing_changes(action["idempotency_key"])) == 1
+    assert (await decide(api, sibling["id"], "reject", "test cleanup")).status_code == 200
 
 
 async def test_s2_ac5_rejection_records_reason_and_follows_rejection_edge(api: httpx.AsyncClient) -> None:
