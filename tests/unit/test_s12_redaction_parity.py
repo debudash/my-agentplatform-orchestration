@@ -4,8 +4,8 @@ The stand-ins hold no configured secrets, so nothing is registered there: parity
 """
 
 import pytest
-
 from services import jsonlog
+
 from yuno.observability.logging import _SECRET_PATTERNS
 from yuno.observability.logging import redact as platform_redact
 

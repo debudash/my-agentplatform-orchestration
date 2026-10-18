@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import httpx
+import pytest
 from opentelemetry import trace
 from opentelemetry.trace import NonRecordingSpan, SpanContext, TraceFlags
 
@@ -109,6 +110,8 @@ async def test_s12_ac3_ops_summary_shows_queue_approvals_spend_and_mode(api: htt
     assert (await decide(api, action["id"], "reject", "s12 cleanup")).status_code == 200
 
 
+@pytest.mark.bench
+@pytest.mark.skipif(os.environ.get("YUNO_BENCH") != "1", reason="load test: set YUNO_BENCH=1, or run make bench")
 def test_s12_ac4_bench_status_endpoints_p95_below_500ms(tmp_path: Path) -> None:
     report = tmp_path / "bench.md"
     env = {**os.environ, "PYTHONPATH": str(Path(__file__).parents[2])}
