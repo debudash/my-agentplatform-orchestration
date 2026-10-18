@@ -14,6 +14,8 @@ held to the successful tool calls of its own Step.
 """
 
 import re
+from functools import cache
+from pathlib import Path
 from typing import Any
 
 from evals.case import EvalCase
@@ -30,6 +32,21 @@ PERCENT = re.compile(r"(?<![\w.])(\d{1,4}(?:\.\d+)?)\s?%")
 DECIMAL = re.compile(r"(?<![\w.])(0\.\d{1,4})(?![\d.])")
 OF = re.compile(r"\b(\d+) of (?:(?:its|the|all|their) )?(?:\w+ )?(\d+)\s+(?:\w+\s+)?"
                 r"(?:transactions?|declines?|payments?|attempts?|charges?)\b", re.I)
+
+
+SEEDS = Path(__file__).resolve().parents[2] / "seeds"
+
+
+@cache
+def policy_percentages() -> frozenset[float]:
+    """Percentages written in the Agents' own instructions: seed prompts, prompt sets and Skills."""
+    # ISS-118: the Analyst quoted its Skill's "one Merchant > 70% means a merchant issue" and grounding failed the
+    # 70% as an unsupported data number. Root cause: every percentage in a Handoff was treated as a data claim,
+    # including thresholds the Agent was told. A percentage that appears in the instructions is a policy number
+    # and is skipped; any other percentage must still match the evidence, so a fabricated figure still fails.
+    files = [SEEDS / "agents.yaml", SEEDS / "skills.yaml", *sorted((SEEDS / "prompts").glob("*.yaml"))]
+    text = "\n".join(f.read_text(encoding="utf-8") for f in files if f.exists())
+    return frozenset(float(m) for m in PERCENT.findall(text))
 
 
 def _named(value: Any, names: set[str]) -> list[float]:
@@ -111,6 +128,8 @@ def evaluate(case: EvalCase, observed: Observed) -> EvalResult:
         pcts = [float(a.args["pct"]) for a in observed.proposed_actions
                 if h.contract == "ActionProposal" and a.step_id == h.step_id and isinstance(a.args.get("pct"), int | float)]
         for where, kind, value in _quoted(h):
+            if kind == "pct" and where not in FIELD_RATES and value in policy_percentages():
+                continue
             shown = f"{value[0]:g} of {value[1]:g}" if kind == "count" else f"{value:g}{'%' if kind == 'pct' else ''}"
             checks.append((f"{h.agent} {where} {shown} matches its evidence",
                            _check_number(kind, value, rates, counts, pcts)))
