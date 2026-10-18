@@ -10,9 +10,10 @@ from tests.conftest import create_agent, set_script, unique, wait_for_run
 from yuno.db.models import Step
 
 OPENCODE = "http://opencode:4096"
-# A warm slot answers model -> tool -> handoff in a few seconds (~10 s on a loaded laptop); a cold instance took
-# 14 s before its first model call (17-56 s per Step measured), so this bound fails on the per-Step instance code.
-WARM_STEP_SECONDS = 15.0
+# The first Step boots the slot's OpenCode instance; the second reuses it. Absolute times swing with machine load
+# (a warm Step took 10-15 s on a loaded laptop, a cold one 33-56 s), so the warm Step is compared with the cold one.
+# With an instance per Step both are cold and take about as long, so this fails on the old code.
+WARM_RATIO = 0.6
 
 
 async def test_iss070_second_step_of_same_agent_reuses_the_runtime_slot(api: httpx.AsyncClient, db) -> None:  # noqa: ANN001
@@ -37,5 +38,5 @@ async def test_iss070_second_step_of_same_agent_reuses_the_runtime_slot(api: htt
     async with httpx.AsyncClient(base_url=OPENCODE, timeout=10) as oc:
         dirs = [(await oc.get(f"/session/{s.session_id}")).json()["directory"] for s in steps]
     assert dirs[0] == dirs[1], "the second Step should run in the first Step's (warm) runtime slot"
-    second = (steps[1].ended_at - steps[1].started_at).total_seconds()
-    assert second < WARM_STEP_SECONDS, f"second Step took {second:.1f}s in a warm slot"
+    first, second = ((s.ended_at - s.started_at).total_seconds() for s in steps)
+    assert second < WARM_RATIO * first, f"warm Step {second:.1f}s vs cold Step {first:.1f}s"
