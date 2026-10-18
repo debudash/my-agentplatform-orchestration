@@ -117,3 +117,26 @@ def test_iss010_enum_in_values_must_be_allowed() -> None:
     assert [e for e, _ in found] == ["edge:back"] and "'maybe'" in found[0][1]
     assert elements(_triage(edge_back={"condition": _cond("verdict", "in", "reject")})) == {"edge:back"}
     assert problems(_triage(edge_back={"condition": _cond("verdict", "in", ["reject"])})) == []
+
+
+def _analyst_branch(field: str, op: str, value: Any) -> dict[str, Any]:
+    """The Analyst gets a conditional edge straight to `done` ahead of its default edge."""
+    spec = _triage()
+    spec["edges"].append({"id": "fast", "source": "analyst", "target": "done", "condition": _cond(field, op, value)})
+    return spec
+
+
+def test_iss011_predicate_values_must_match_the_field_type() -> None:
+    """ISS-011: `confidence < "high"` saved and could never match. Found by: S6 validation tests."""
+    assert elements(_analyst_branch("confidence", "<", "high")) == {"edge:fast"}
+    assert elements(_analyst_branch("confidence", "==", "0.5")) == {"edge:fast"}
+    assert elements(_analyst_branch("affected_merchants.length", ">=", None)) == {"edge:fast"}
+    assert problems(_analyst_branch("confidence", "<", 0.5)) == []
+    assert problems(_analyst_branch("affected_merchants.length", ">=", 2)) == []
+    assert problems(_analyst_branch("summary", "is_empty", None)) == []
+    agents = {**AGENTS, "Proposer": AgentSpec(name="Proposer", output_contract=BUILTIN_CONTRACTS["ActionProposal"])}
+    spec = _analyst_branch("proposed", "==", "yes")
+    spec["nodes"][0]["agent"] = "Proposer"
+    assert [p.element for p in validate_workflow(WorkflowSpec.model_validate(spec), agents)] == ["edge:fast"]
+    spec["edges"][-1]["condition"] = _cond("proposed", "==", True)
+    assert validate_workflow(WorkflowSpec.model_validate(spec), agents) == []

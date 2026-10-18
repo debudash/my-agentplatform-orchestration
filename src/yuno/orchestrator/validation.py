@@ -1,8 +1,9 @@
 """Workflow validation at save time: a broken Workflow can never be saved, so it can never run."""
 
 from dataclasses import dataclass
+from typing import Any
 
-from yuno.domain.models import AgentSpec, FieldType, Op, WorkflowSpec
+from yuno.domain.models import AgentSpec, FieldType, Op, Predicate, WorkflowSpec
 
 _NUMERIC_OPS = {Op.lt, Op.le, Op.gt, Op.ge}
 
@@ -23,6 +24,24 @@ def _contract_field_type(agent: AgentSpec, path: str) -> FieldType | str | None:
     if path.endswith(".length"):
         return "length"
     return f.type
+
+
+def _scalar_fits(ftype: FieldType | str, value: Any) -> bool:
+    if ftype in (FieldType.number, "length"):
+        return isinstance(value, int | float) and not isinstance(value, bool)
+    if ftype == FieldType.boolean:
+        return isinstance(value, bool)
+    if ftype == FieldType.text:
+        return isinstance(value, str)
+    return True
+
+
+def _value_fits(ftype: FieldType | str, p: Predicate) -> bool:
+    if p.op in (Op.is_empty, Op.not_empty):
+        return True
+    if p.op == Op.in_:
+        return isinstance(p.value, list) and bool(p.value) and all(_scalar_fits(ftype, v) for v in p.value)
+    return _scalar_fits(ftype, p.value)
 
 
 def validate_workflow(spec: WorkflowSpec, agents: dict[str, AgentSpec]) -> list[Problem]:
@@ -80,6 +99,11 @@ def validate_workflow(spec: WorkflowSpec, agents: dict[str, AgentSpec]) -> list[
                     else:
                         for bad in (v for v in p.value if v not in allowed):
                             problems.append(Problem(f"edge:{e.id}", f"{bad!r} is not one of {allowed}"))
+                # ISS-011: a value of the wrong type (`confidence < "high"`, `proposed == "yes"`) saved, and the
+                # interpreter then quietly never matched. Values were never checked against the field type.
+                elif not _value_fits(ftype, p):
+                    kind = "number" if ftype == "length" else str(ftype)
+                    problems.append(Problem(f"edge:{e.id}", f"value {p.value!r} does not fit {kind} field {p.field!r}"))
 
     for node_id, edges in outgoing.items():
         if nodes[node_id].kind != "agent":
