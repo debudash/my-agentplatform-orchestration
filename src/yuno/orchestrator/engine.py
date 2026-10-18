@@ -80,7 +80,8 @@ async def _current_agent_versions(session: AsyncSession, names: set[str]) -> dic
 async def create_run(session: AsyncSession, *, workflow_id: uuid.UUID | None = None,
                      agent_id: uuid.UUID | None = None, run_input: dict[str, Any] | None = None,
                      trigger: Trigger | None = None, schedule_id: uuid.UUID | None = None,
-                     fire_time: datetime | None = None, run_id: uuid.UUID | None = None) -> Run:
+                     fire_time: datetime | None = None, run_id: uuid.UUID | None = None,
+                     triggered_by: str | None = None) -> Run:
     trigger = trigger or Trigger()
     workflow_version_id = agent_version_id = None
     if workflow_id is not None:
@@ -109,7 +110,7 @@ async def create_run(session: AsyncSession, *, workflow_id: uuid.UUID | None = N
     run = Run(id=run_id or uuid.uuid4(), workflow_version_id=workflow_version_id, agent_version_id=agent_version_id,
               status=RunStatus.queued, state=state.model_dump(mode="json"), spec=spec.model_dump(mode="json"),
               agent_versions={k: str(v.id) for k, v in versions.items()}, limits=limits.model_dump(mode="json"),
-              trigger=trigger.model_dump(mode="json"), triggered_by=trigger.by, trace_id=uuid.uuid4().hex,
+              trigger=trigger.model_dump(mode="json"), triggered_by=triggered_by or trigger.by, trace_id=uuid.uuid4().hex,
               schedule_id=schedule_id, fire_time=fire_time)
     session.add(run)
     await session.flush()

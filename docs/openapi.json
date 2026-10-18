@@ -3819,6 +3819,10 @@
       "type": "boolean",
       "title": "System"
      },
+     "created_by": {
+      "type": "string",
+      "title": "Created By"
+     },
      "description": {
       "type": "string",
       "title": "Description"
@@ -3867,6 +3871,7 @@
      "catch_up",
      "enabled",
      "system",
+     "created_by",
      "description",
      "next_fire_at",
      "last_fired_at",

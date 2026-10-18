@@ -66,8 +66,9 @@ async def decide(action_id: uuid.UUID, body: DecisionIn, session: AsyncSession =
     if action is None:
         raise HTTPException(404, "unknown Proposed Action")
     run = await session.get(Run, action.run_id, with_for_update=True)
-    # Runs started by a schedule, a chat or the system have no human starter, so any approver may decide.
-    if run.triggered_by == principal.user:
+    # The starter is trigger.by: the user for manual and fire-now Runs, the creator for scheduled ones, and the
+    # chat (never a platform user) for Telegram and simulator Runs, which any approver may decide.
+    if run.trigger.get("by", run.triggered_by) == principal.user:
         raise HTTPException(403, f"separation of duties: {principal.user} started this Run and cannot decide on "
                                  "its actions; ask another approver")
     if action.status != ProposedActionStatus.pending:

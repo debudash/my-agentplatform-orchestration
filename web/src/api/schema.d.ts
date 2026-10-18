@@ -1190,6 +1190,8 @@ export interface components {
             enabled: boolean;
             /** System */
             system: boolean;
+            /** Created By */
+            created_by: string;
             /** Description */
             description: string;
             /** Next Fire At */

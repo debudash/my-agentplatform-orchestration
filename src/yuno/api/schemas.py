@@ -153,6 +153,7 @@ class ScheduleOut(BaseModel):
     catch_up: str
     enabled: bool
     system: bool
+    created_by: str
     description: str
     next_fire_at: datetime | None
     last_fired_at: datetime | None

@@ -295,6 +295,7 @@ class Schedule(Base):
     catch_up: Mapped[str] = mapped_column(String(8), default="once")
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     system: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_by: Mapped[str] = mapped_column(String(80), default="system")  # the starter of its Runs (S7)
     next_fire_at: Mapped[datetime | None] = _ts(nullable=True)
     last_fired_at: Mapped[datetime | None] = _ts(nullable=True)
     created_at: Mapped[datetime] = _ts()
