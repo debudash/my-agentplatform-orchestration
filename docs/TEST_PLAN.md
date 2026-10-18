@@ -142,3 +142,5 @@ Slices add rows as they are built.
 | ISS-078, ISS-079, typed gateway errors | `tests/unit/test_s3_units.py` | unit | passing |
 | ISS-080 | `tests/integration/test_iss_080_runtime_warmup.py` (a successful `runtime_warmup` event, no warm-up model calls) | integration | passing |
 | ISS-081 | `tests/integration/test_iss_081_claim_deadlock.py` (bursts of concurrent start + cancel; every Run ends and a later Run completes) | integration | passing |
+| ISS-082, ISS-083, ISS-085, ISS-086, slot isolation | `tests/integration/test_s3_slot_security.py` (exception path, lapsed lease, a Step whose Run ended elsewhere, warm-up marker on an attributed call, concurrent Steps of one config never share a slot) | integration | passing |
+| ISS-084, A25 limits | `tests/unit/test_s3_units.py::test_iss084_*`, `::test_s3_rate_limited_and_daily_cost_refusals_end_the_run_with_their_own_limit` (OpenCode's APIError shape); `tests/integration/test_s3_issues.py::test_iss077_*` (live mode via gateway-live; scripted not limited) | unit, integration | passing |
