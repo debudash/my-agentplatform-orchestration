@@ -52,7 +52,7 @@ app = FastAPI(title="Yuno Agent Platform API", version="0.1.0", lifespan=lifespa
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 
-# ISS-001: a 201 or 204 reached the client before its transaction committed, so the next request
+# ISS-003: a 201 or 204 reached the client before its transaction committed, so the next request
 # could miss the write (POST /schedules saw "unknown Agent" right after POST /agents). FastAPI ends
 # yield dependencies after the response by default; every route takes this one with scope="function",
 # so the commit (or its failure) happens before anything is sent.
