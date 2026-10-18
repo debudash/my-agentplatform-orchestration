@@ -6,6 +6,7 @@ Every bug fixed in this project, newest last. The protocol is in [AGENTS.md](../
 |---|---|---|---|---|---|---|---|
 | ISS-001 | 2026-10-18 | S0 | ANTHROPIC_API_KEY reached every Python container | shared compose anchor loaded .env via env_file | per-service interpolated env; only gateway gets the model key | tests/unit/test_iss001_secret_scope.py | e300783 |
 | ISS-002 | 2026-10-18 | S0 | Requests differing only in a nested stream/metadata field shared a cassette | volatile keys stripped at every depth | strip only top-level request keys | tests/unit/test_core_logic.py::test_iss002_* | 61671e7 |
+| ISS-003 | 2026-10-18 | S9 | A write answered 201/204 was not yet visible to the next request (POST /schedules saw "unknown Agent" right after POST /agents) | FastAPI ends yield dependencies after the response by default, so `db` committed after the client had its answer | Every route uses `Depends(db, scope="function")` | `tests/unit/test_iss_003_commit_before_response.py` | fc6e720 |
 
 ## Open review findings (assigned)
 
