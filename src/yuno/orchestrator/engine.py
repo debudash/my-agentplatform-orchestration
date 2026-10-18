@@ -147,6 +147,17 @@ async def finish_run(session: AsyncSession, run: Run, status: RunStatus, reason:
     run.state = state.model_dump(mode="json")
     await session.execute(update(Step).where(Step.run_id == run.id, Step.status == StepStatus.queued)
                           .values(status=StepStatus.aborted, status_reason=f"run {status.value}"))
+    # ISS-030: an action approved (or still pending) when its Run ended was carried out anyway, because the
+    # executor claimed by action status alone. A finished Run now resolves its open actions in this same
+    # transaction, and the executor only claims actions of Runs still awaiting approval.
+    closed = ProposedActionStatus.expired if status == RunStatus.approval_expired else ProposedActionStatus.cancelled
+    stopped = (await session.execute(
+        update(ProposedAction).where(ProposedAction.run_id == run.id, ProposedAction.status.in_(
+            [ProposedActionStatus.pending, ProposedActionStatus.approved]))
+        .values(status=closed, lease_until=None).returning(ProposedAction.id))).scalars().all()
+    for action_id in stopped:
+        await emit(session, run.id, f"action_{closed.value}", {"proposed_action_id": str(action_id),
+                                                               "reason": f"run {status.value}"})
     await emit(session, run.id, "run_finished", {"status": status.value, "reason": reason,
                                                  "cost_usd": float(run.cost_usd), "tokens_in": run.tokens_in,
                                                  "tokens_out": run.tokens_out})

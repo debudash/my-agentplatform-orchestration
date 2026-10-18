@@ -59,12 +59,17 @@ def target_for(tool: str) -> Target:
 
 
 async def claim() -> uuid.UUID | None:
-    """One approved action with a matching Approval, or one whose executing claim lapsed (a crashed worker)."""
+    """One approved action with a matching Approval, or one whose executing claim lapsed (a crashed worker).
+
+    Only actions of Runs in awaiting_approval qualify (ISS-030): a Run leaves that status either by resuming,
+    which waits until every action is resolved, or by finishing, which resolves the open ones.
+    """
     lease = timedelta(seconds=get_settings().executor_lease_seconds)
     async with session_scope() as s:
         row = (await s.execute(text("""
             SELECT pa.id FROM proposed_actions pa
             JOIN approvals a ON a.proposed_action_id = pa.id AND a.decision = 'approve' AND a.args_hash = pa.args_hash
+            JOIN runs r ON r.id = pa.run_id AND r.status = 'awaiting_approval'
             WHERE pa.status = 'approved' OR (pa.status = 'executing' AND pa.lease_until < now())
             ORDER BY pa.created_at FOR UPDATE OF pa SKIP LOCKED LIMIT 1"""))).first()
         if row is None:
@@ -164,8 +169,5 @@ async def expire_pending() -> None:
             await emit(s, run_id, "action_expired", {"proposed_action_id": str(action_id)}, step_id=step_id)
         for run_id in {r for _, r, _ in expired}:
             run = await s.get(Run, run_id, with_for_update=True)
-            if run.status == RunStatus.awaiting_approval:
-                await s.execute(update(ProposedAction).where(ProposedAction.run_id == run_id,
-                                                             ProposedAction.status == Status.pending)
-                                .values(status=Status.expired))
+            if run.status == RunStatus.awaiting_approval:  # finish_run expires the siblings, approved ones too
                 await engine.finish_run(s, run, RunStatus.approval_expired, "a Proposed Action expired")
