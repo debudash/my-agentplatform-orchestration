@@ -222,20 +222,20 @@ sequenceDiagram
   actor Ben as Approver (UI)
   participant API
   participant R as Routing service
-  OC->>T: propose_routing_change(merchant, from, to, pct, evidence_ids)
-  T->>T: guardrails (max pct, blocked providers, max merchants)
+  OC->>T: propose_routing_change(merchant, from, to, pct, reason, evidence_ids)
+  T->>T: guardrails (max pct, blocked providers, max merchants per Run, grounded evidence)
   T->>DB: insert ProposedAction(args, args_hash, idem_key=H(run, args_hash), expires_at)
-  T-->>OC: {status: pending_approval}
+  T-->>OC: {status: pending_approval, proposed_action_id}
   OC->>T: submit_handoff(ActionProposal)
-  W->>DB: Run → awaiting_approval; NOTIFY
-  Ben->>API: POST /proposed-actions/{id}/approve {reason}
-  API->>API: role=approver? not the Run's starter? args_hash matches?
-  API->>DB: insert Approval; NOTIFY
-  W->>DB: claim approved action (SKIP LOCKED)
+  W->>DB: Run → awaiting_approval; NOTIFY (no session held open)
+  Ben->>API: POST /proposed-actions/{id}/decision {approve, reason}
+  API->>API: approver role? not the Run's starter? pending and not expired?
+  API->>DB: insert Approval(decided_by, args_hash, created_at); action → approved; NOTIFY
+  W->>DB: executor tick claims approved action with a matching Approval (SKIP LOCKED), attempts+1
   W->>R: POST /routes/changes (stored args) Idempotency-Key: idem_key
-  R->>R: key seen? return stored result : apply + store
-  R-->>W: 200 {change_id}
-  W->>DB: Execution(change_id); Run continues on approved edge
+  R->>R: key seen? same hash → original change : different hash → 422 : apply + store
+  R-->>W: 201/200 {id}
+  W->>DB: action → executed(result); when every action of the Step is decided, route on Handoff + {approval}
   Note over W,R: Retries reuse the same key, so there is only ever one effect
 ```
 
@@ -367,6 +367,15 @@ Each slice adds what it built here.
         on_exhausted: gave_up
       - {id: approve, source: review, target: done, order: 1, is_default: true}
   ```
+
+- **S2 (Approval gate and idempotent execution):** ADR 0005 as built.
+  - `propose_routing_change` (`tools/server.py`, `read_only=False`, so never retried) validates its arguments as a `RoutingChange` (domain), then checks `tools/guardrails.py` **before anything is written**: `pct` at most `MAX_ROUTE_SHIFT_PCT` (50), `to_provider` not in `BLOCKED_PROVIDERS` (`PRV_X`), `from ≠ to`, at most `MAX_MERCHANTS_PER_RUN` (5) distinct Merchants across the Run's proposals, and non-empty `evidence_ids` that `grounded_evidence(run_id, ids)` finds among the Run's successful tool calls. A refusal is `BLOCKED_BY_GUARDRAIL` plus a `guardrail_blocked` event.
+  - `executor/proposals.py` stores the canonical arguments (`RoutingChange.model_dump`, sorted keys), `args_hash = sha256(canonical JSON)`, `idempotency_key = sha256(run_id:args_hash)` and `expires_at = now + APPROVAL_TTL_HOURS`, and emits `action_proposed`. Proposing the same arguments twice in a Run returns the first action. The tool never calls routing; `advance()` then parks the Run in `awaiting_approval`.
+  - `executor/runner.py` is two worker ticks. `executor` (1 s) claims an `approved` action **joined to an Approval with `decision=approve` and the same `args_hash`** (`FOR UPDATE SKIP LOCKED`), or an `executing` one whose `lease_until` lapsed (migration `0003_s2_approvals`), sets `executing`, attempts+1 and commits, re-checks the hash of the stored arguments, and posts them with the key. 5xx, 429 and connection errors retry 3 times with backoff inside the claim, then the action goes back to `approved` for the next tick, until `EXECUTOR_MAX_ATTEMPTS` (5) makes it `failed`. Any 4xx is `failed` at once. `approval_expiry` (2 s) expires pending actions past `expires_at` and ends their Run as `approval_expired`.
+  - After the claims, the tick resumes every `awaiting_approval` Run whose last Step has no `pending/approved/executing` action left: `engine.resume_after_decisions` fails the Run if any action failed, ends it `approval_expired` if any expired, and otherwise routes from the proposing node on the Step's Handoff payload plus `approval: "approved" | "rejected"` (rejected if any was rejected). Workflow validation allows the `approval` field only on edges out of a node whose Agent has a Side-effecting Tool (`SIDE_EFFECTING_TOOLS`). Time spent awaiting approval is added to `RunState.approval_wait_seconds` and not counted against the wall-clock limit.
+  - `services/routing` (FastAPI, own SQLAlchemy models on the `routing` database, never imports `yuno`): `merchant_routes` seeded for M-01..M-15 across three Providers each, `route_changes` with a unique `idempotency_key` and the `request_hash`. Same key + same hash → the original change (200, `replayed: true`); same key + different hash → 422; otherwise apply under a row lock and store (201). Only the `routing` container holds `ROUTING_DATABASE_URL`; the platform changes routing only through the executor.
+  - The seeded **Decline triage** Workflow now runs Reviewer approve → Operator → `done`, with `approval == rejected` → `declined` (rejected end node).
+- **S7 (Identity and roles):** `api/identity.py` takes `X-User`/`X-Roles` from the upstream proxy (locally the UI user switcher: ana = operator, ben = approver, admin = both). `api/routes_approvals.py`: `GET /proposed-actions?status=&run_id=`, `GET /proposed-actions/{id}` (with the Run, Agent, evidence links to tool calls and the Approval) and `POST /proposed-actions/{id}/decision`. The decision checks, in order: approver role (403), `principal.user != run.triggered_by` (403, "separation of duties"; Runs started by a schedule, chat or the system have no human starter, so any approver may decide), the action is `pending` and not expired and the Run is `awaiting_approval` (409). The action row is locked, and `approvals.proposed_action_id` is unique, so a second decision is a 409, never a second Approval. The Approval records `decided_by`, `reason`, `args_hash` and `created_at`; a rejection's reason is appended to `RunState.approval_feedback`, which the next Step sees. Events: `action_approved`, `action_rejected`, `action_executed`, `action_failed`, `action_retry`, `action_expired`, `approval_resolved`. UI: the Approvals page (pending list with arguments, evidence chips, hash, Approve/Reject with a reason, and a notice instead of the buttons when the current user lacks the role or started the Run) and an approvals panel on the Run page. The API and web publish only on `127.0.0.1`, and `scripts/tunnel.sh` points cloudflared only at the ingress port; `tests/unit/test_s2_s7_units.py` asserts both.
 - **S9 (Schedules):** `scheduler/timing.py` holds the pure fire-time arithmetic (interval seconds, cron in the schedule's timezone via `cronsim`, once at an ISO time or `+<seconds>` pinned when saved) and a plain-language description (common cron shapes in words, e.g. "weekdays at 09:00 (Europe/London)", anything else as written). `scheduler/firing.py` is the worker tick (every 2 s, registered in `orchestrator/plugins.py`): it claims due rows with `FOR UPDATE SKIP LOCKED` and fires each in its own savepoint, so a failing schedule (logged, `schedule_failed`, moved on or disabled) never rolls back the others. It picks the most recent missed fire (`catch_up: once`), or with `catch_up: skip` skips a gap with a `schedule_skipped` event only when the oldest missed Fire Time is older than the grace of max(2 × tick, 10 s), so ordinary tick lag never drops a fire. A deleted target disables the schedule. It creates the Run in a savepoint under the unique `(schedule_id, fire_time)` key, and advances `next_fire_at` in the same transaction (a one-off disables itself). A duplicate Fire Time (only the `uq_run_schedule_fire` violation) is dropped with a `schedule_skipped` (`reason: duplicate`) event. `api/routes_schedules.py` adds CRUD (an edit keeps `next_fire_at` unless the timing changes), enable/disable (enabling counts from now, so disabled time is not caught up) and fire-now (a Run with `trigger.kind = schedule`, `by = <user>`, no fire time). The Schedules page lists next fire in local and relative time, toggles, fires now, and creates or edits schedules with a JSON Run input.
 - **S5 (Telegram channel):** `src/yuno/channels/`.
   - `base.py` is the **`ChannelAdapter` protocol**: `verify(headers, body)`, `parse(payload) → InboundMessage | None`, `is_allowed(chat_key)`, `send(chat_key, text)`. Adding a channel means writing one adapter and adding it to `adapters.py`. Ingress, the inbox and the processor are shared, so no agent or orchestration code changes. `chat_key` is `<channel>:<chat id>` everywhere (inbox, ChannelMessage, Memory).

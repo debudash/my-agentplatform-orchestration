@@ -29,7 +29,7 @@ make down         # stop everything
 
 Without a token, use the simulator on the Channels page. It goes through the same inbox and Agent.
 
-Ports are set in `.env` (`API_PORT`, `WEB_PORT`) and bound to `127.0.0.1`. Postgres is not exposed to the host.
+Ports are set in `.env` (`API_PORT`, `WEB_PORT`) and bound to `127.0.0.1`. Postgres is not exposed to the host. The routing service publishes no port either: only the executor reaches it, inside the internal `core` network. Only ingress is reachable through the tunnel; `tests/unit/test_s2_s7_units.py` checks that every published port is bound to `127.0.0.1` and that `scripts/tunnel.sh` targets only the ingress port (S7-AC4).
 
 ## Production path (documented, not built)
 
