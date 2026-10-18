@@ -1,7 +1,7 @@
 """S12 status-endpoint indexes: Runs newest first, today's model spend, a Run's events after a cursor
 
 Revision ID: 0009_s12_status_indexes
-Revises: 0007_s6b_held_tool_calls
+Revises: 0008_s3_runtime_slots
 Create Date: 2026-10-18 18:00:00
 """
 
@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from alembic import op
 
 revision: str = "0009_s12_status_indexes"
-down_revision: str | None = "0007_s6b_held_tool_calls"
+down_revision: str | None = "0008_s3_runtime_slots"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
