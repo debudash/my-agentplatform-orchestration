@@ -48,7 +48,7 @@ Each local guarantee maps to a managed control:
 | Secrets | `.env` | Secrets Manager, rotated; only `gateway` holds the model key |
 | Sandbox isolation | Separate Docker network with no egress | Separate subnet and security group with egress denied except to the gateway; Fargate micro-VM isolation |
 | Inbox and queues | Postgres tables | SQS with a dead-letter queue for the inbox |
-| Observability | OTel → optional Jaeger, `/metrics` | ADOT → X-Ray / CloudWatch, Amazon Managed Prometheus, alarms on queue depth, spend and watchdog terminations |
+| Observability | OTel (OTLP HTTP) → optional Jaeger (`make run-obs`); JSON logs on stdout; `/metrics` on api and gateway; `/healthz`, `/readyz` | Same OTLP export to an ADOT collector sidecar per task → AWS X-Ray (trace ID still stored on the Run, so a Run links to its X-Ray trace); stdout JSON → CloudWatch Logs (awslogs driver), queried with Logs Insights on `run_id`/`trace_id`; ADOT scrapes `/metrics` → Amazon Managed Prometheus, Grafana dashboards; CloudWatch alarms on `yuno_queue_depth`, `yuno_approvals_pending`, tool error rate, live spend vs. budget and budget refusals, terminations; ALB target health on `/readyz`, ECS container health on `/healthz` |
 | CI/CD | Pipeline defined but disabled | lint → unit → integration → **eval gate** → build → staging smoke and safety → canary → monitor |
 
 ### Why not Railway

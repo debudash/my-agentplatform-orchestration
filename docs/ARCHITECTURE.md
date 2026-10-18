@@ -313,6 +313,37 @@ sequenceDiagram
   WD->>WD: abort the OpenCode session, retire its runtime slot (after commit)
 ```
 
+### Observability: one trace per Run
+
+The Decision Trace (events, tool calls, model calls) is the system of record; OpenTelemetry ties the services' own work to it. `Run.trace_id` is a real OTel trace ID. Span IDs for the Run's root span and for each Step's span are derived from their row IDs (first 8 bytes), so a service that only learns the Step can attach under the right parent without any shared state.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as Client
+  participant API
+  participant W as Worker
+  participant OC as OpenCode
+  participant G as Gateway
+  participant T as Tools (MCP)
+  participant R as Routing
+  C->>API: POST /runs (traceparent optional)
+  API->>API: create_run: span "run" (id from Run ID) in the request's trace, or a new trace → Run.trace_id
+  W->>W: span "step" (id from Step ID), child of "run"; trace_id in step_started
+  W->>OC: prompt (traceparent, unused by OpenCode)
+  OC->>G: /v1/messages (no traceparent; session header)
+  G->>G: attribute to Step → span "gateway.messages" under "step"; trace_id in model_call
+  OC->>T: MCP tool call (X-Yuno-Step header)
+  T->>T: span "tool <name>" under "step"; trace_id in tool_call
+  W->>R: executor: span "execute <tool>" under the proposing Step; POST /routes/changes (traceparent)
+  R->>R: stores traceparent on route_changes; JSON log line carries trace_id
+```
+
+- **Export:** `setup_tracing(service)` installs the provider; spans leave the process only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (`make run-obs` → Jaeger). Health, readiness and metrics requests are never traced.
+- **Logs:** every service logs one JSON object per line through one root handler with the redacting formatter (uvicorn's handlers are removed so its lines go through it too). Fields: `ts level service logger msg run_id step_id trace_id` plus any `fields`. `trace_id` is the context variable set by the worker, gateway and tools after attribution, else the active span's. `routing` and `provider-sandbox` don't import `yuno`; they use `services/jsonlog.py` (same shape and patterns, loaded with `--log-config services/log_config.json`) and take `trace_id` from the incoming `traceparent`.
+- **Metrics:** API `/metrics` is computed from the database at scrape time (the worker exposes no port: Steps, tool calls, the executor and approvals are all rows): `yuno_runs_total{status}`, `yuno_runs_active{status}`, `yuno_step_duration_seconds` (histogram), `yuno_tool_calls_total{tool,ok}`, `yuno_model_calls_total{mode,model,status}`, `yuno_model_fallbacks_total`, `yuno_tokens_total{mode,direction}`, `yuno_cost_usd_total{mode}`, `yuno_queue_depth`, `yuno_approvals_pending`, `yuno_memories_pending`, `yuno_proposed_actions{status}`. Gateway `/metrics` counts in process: `yuno_gateway_model_calls_total{mode,model,status}` (status `ok`, `error`, `cassette_miss`), `yuno_gateway_model_call_seconds` (histogram), `yuno_gateway_cost_usd_total`, `yuno_gateway_budget_refusals_total{scope}`, `yuno_gateway_upstream_retries_total{status}`.
+- **Health:** `/healthz` is liveness. API `/readyz` checks the database and that the gateway answers (and reports the gateway's own mode, since only it knows whether a key is set); 503 with the failing check otherwise. Gateway `/readyz` checks the database.
+
 ---
 
 ## Threat model and known limitations
@@ -463,3 +494,4 @@ Each slice adds what it built here.
   - **Runtime warm-up (ISS-080).** Aborting a session while a fresh OpenCode process loads its model provider for the first time breaks that process for every later prompt. `OpenCodeRuntime.ensure_warm` therefore runs one complete prompt per OpenCode server, in `/workspace/slots/warmup` with a provider header `x-yuno-purpose: warmup` that the gateway answers itself (no model call, not metered), before any Step there; the worker does it at start, and a runtime HTTP error marks the server cold again (`runtime_warmup` events).
   - **Claiming (ISS-081).** `claim_step` locks the Run (`FOR UPDATE OF r SKIP LOCKED`) and then the queued Step (`SKIP LOCKED`), the same order as cancel and `finish_run`; a failed claim is logged and the loop goes on.
   - **Boundary types.** `StepSpec`, `StepOutcome`, `SkillFile` and `RuntimeSession` are Pydantic models in `domain` (re-exported by `runtime.opencode`); `tools.context.StepContext` and the gateway's `Attribution` are Pydantic models.
+- **S12 (Observability):** `observability/tracing.py` (`setup_tracing`, `start_run_trace`, `step_span`, `child_of_step`, `span_id_for`) and `observability/logging.py` (JSON formatter, `trace_id` falls back to the active span; uvicorn's handlers removed so its lines are redacted too; `cli._serve` sets logging up before uvicorn starts). **One trace per Run** (see *Observability: one trace per Run* above): `engine.create_run` records a `run` span (span ID from the Run ID) in the request's trace when there is one (FastAPI instrumentation honours an incoming `traceparent`), else in a new trace, and stores its trace ID on the Run. The worker wraps each Step in a `step` span (span ID from the Step ID), so OpenCode calls carry `traceparent`; the gateway (an HTTP middleware on `/v1/messages`, after attribution) and the tools server (`_run`, from the `X-Yuno-Step` header) open their spans under the Step span and set the log context variables; the executor's routing call runs in an `execute <tool>` span, so httpx injects `traceparent`. `model_call`, `tool_call` and `step_started` events carry `trace_id`; routing stores the incoming `traceparent` on `route_changes` (its own database; the column is added with `ADD COLUMN IF NOT EXISTS` at start). No platform migration: span IDs are derived, not stored. **Stand-ins:** `services/jsonlog.py` + `services/log_config.json` give routing and provider-sandbox the same JSON shape and redaction without importing `yuno`; `TraceparentMiddleware` keeps the caller's trace ID for their log lines. **Metrics:** `api/routes_ops.py` `/metrics` (from the database at scrape time; the worker has no port of its own, by choice: its work is all rows) and `gateway/metrics.py` (in-process counters, `/metrics` on the gateway). **Health:** `api/health.py` asks the gateway for its mode (cached 2 s, one check at a time); `/readyz` is 503 when it doesn't answer. **Ops:** `GET /ops/summary` (`OpsSummary` in `api/schemas.py`) and the UI's **Ops** page (polls every 5 s); the Run page links to Jaeger when `JAEGER_UI_URL` is set. **Jaeger:** compose profile `obs` (`jaegertracing/all-in-one:1.65.0`, OTLP HTTP 4318 on `core`, UI on 127.0.0.1:16686); `make run-obs` sets `OTEL_EXPORTER_OTLP_ENDPOINT` and `JAEGER_UI_URL`. **Bench:** `evals/bench.py` (`make bench` runs it in the isolated test project and writes `evals/reports/bench.md`; it seeds a few scripted Runs and waits for them, then N clients round-robin the five status endpoints plus a `/healthz` baseline row that shows what the host alone costs). Also: ISS-100 (Bearer credentials reached logs); the OpenAPI test compares whole documents.
