@@ -60,6 +60,8 @@ Decisions made while designing the platform, with the reason for each. Architect
 | A19 | The Merchant cap on Routing Changes is per Run (`MAX_MERCHANTS_PER_RUN`), counted over the Run's Proposed Actions. | One tool call proposes one Merchant, so a per-action cap would always be 1. |
 | A20 | `X-User`/`X-Roles` are trusted only behind an upstream auth proxy that strips any client-sent identity headers. Locally the API listens on 127.0.0.1 and the UI switcher sets them. | Header identity is only as good as the proxy that sets it; without stripping, any client could claim the approver role. |
 | A21 | A Run's starter for separation of duties is `trigger.by`: the user for manual and fire-now Runs, the schedule's `created_by` for scheduled Runs, the chat for Telegram/simulator Runs (never a platform user, so any approver may decide). | Scheduling a Run must not let its creator approve its actions; chat users are not platform users. |
+| A22 | Skills name Tools in backticks (`query_declines`); the save-time check finds backticked names (with or without the `yuno_` prefix) and bare names containing an underscore. | Exact, predictable detection: prose like "remember to cite" is not a Tool mention, while every real reference is caught. |
+| A23 | Skill text may contain only `json` and `yaml` code blocks; any other fence, indented code, or shell-prompt line is refused, in the body and the description. | Decision A12 (text only, no scripts) enforced with an allow-list instead of a list of forbidden shells that always leaks. |
 | A15 | Identity comes from upstream headers (simulated by a UI user switcher). Roles are `operator` and `approver`. No approving your own Run. | Approvals are attributable, with separation of duties. |
 
 ## Repository
