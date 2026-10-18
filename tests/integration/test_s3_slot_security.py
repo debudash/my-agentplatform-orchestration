@@ -101,7 +101,11 @@ async def test_iss085_a_step_whose_run_ended_elsewhere_is_stopped(api: httpx.Asy
         await asyncio.sleep(0.5)
     else:
         raise AssertionError("the Step kept running after its Run ended")
-    step = (await _steps(run_id))[0]
+    for _ in range(40):  # the worker's final write follows the abort
+        step = (await _steps(run_id))[0]
+        if step.status != StepStatus.running:
+            break
+        await asyncio.sleep(0.5)
     assert step.status == StepStatus.aborted and not (await api.get(f"/runs/{run_id}")).json()["handoffs"]
 
 
@@ -127,7 +131,7 @@ async def test_s3_concurrent_steps_of_one_config_never_share_a_slot(api: httpx.A
     runs = [await wait_for_run(api, run_id, timeout=180) for run_id in run_ids]
     assert all(r["status"] == "completed" for r in runs), runs
     steps = [(await _steps(r["id"]))[0] for r in runs]
-    windows = sorted((s.started_at, s.ended_at, await _directory(s.session_id)) for s in steps)
+    windows = sorted([(s.started_at, s.ended_at, await _directory(s.session_id)) for s in steps])
     for (a_start, a_end, a_dir), (b_start, _, b_dir) in zip(windows, windows[1:], strict=False):
         if b_start < a_end:  # overlapping Steps
             assert a_dir != b_dir
