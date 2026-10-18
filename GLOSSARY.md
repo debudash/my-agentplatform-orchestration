@@ -117,7 +117,7 @@ _Avoid_: Mock, fixture, snapshot
 Facts that live only as long as one Run.
 
 **Conversation Memory**:
-What an Agent remembers from one channel conversation, kept according to a retention policy.
+What an Agent remembers from one channel conversation: the last exchanges inside a time window, both set per Agent. The history itself is kept; the window limits only what reaches a prompt.
 
 **Agent Memory**:
 Long-lived facts and preferences an Agent keeps across Runs and conversations. By default they never expire.

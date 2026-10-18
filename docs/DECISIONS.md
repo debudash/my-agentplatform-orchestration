@@ -57,6 +57,7 @@ Decisions made while designing the platform, with the reason for each. Architect
 | A16 | Sandboxed Agents (Coder template) run in a separate `opencode-sandbox` container on an isolated network. It can reach only the model gateway, holds no secrets, uses a throwaway workspace per Run and is hardened. Code leaves it only through the approval-gated `release_artifact`. | Model-written bash must not be able to reach internal services or get around the approval gate. |
 | A17 | Starting a Workflow from chat needs an explicit human command (`/triage`), parsed by code. The chat Agent may only suggest it. | A flag set by the model could be triggered by injected text; starting Workflows is a human decision, like `/remember` (A8). |
 | A15 | Identity comes from upstream headers (simulated by a UI user switcher). Roles are `operator` and `approver`. No approving your own Run. | Approvals are attributable, with separation of duties. |
+| A15a | Separation of duties covers memory: nobody approves a fact proposed by a Run they started. | One person can't plant and approve a standing instruction. |
 
 ## Repository
 
