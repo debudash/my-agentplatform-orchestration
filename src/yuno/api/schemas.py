@@ -23,7 +23,8 @@ class AgentVersionOut(BaseModel):
     version: int
     created_by: str
     created_at: datetime
-    spec: AgentSpec
+    spec: dict[str, Any] = Field(description="As stored; an AgentSpec when `valid`")
+    valid: bool = Field(description="The stored spec still validates as today's AgentSpec")
 
 
 class WorkflowOut(BaseModel):

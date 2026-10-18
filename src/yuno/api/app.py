@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from pydantic import ValidationError
 from sqlalchemy import desc, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sse_starlette.sse import EventSourceResponse
@@ -145,8 +146,18 @@ async def agent_versions(agent_id: uuid.UUID,
         raise HTTPException(404, "unknown Agent")
     rows = (await session.execute(select(AgentVersion).where(AgentVersion.agent_id == agent_id)
                                   .order_by(desc(AgentVersion.version)))).scalars()
-    return [schemas.AgentVersionOut(id=v.id, version=v.version, created_by=v.created_by, created_at=v.created_at,
-                                    spec=AgentSpec.model_validate(v.spec)) for v in rows]
+    # ISS-091: every stored spec was validated as today's AgentSpec, so one old version that no longer fits
+    # (a renamed or retired field) made the whole history a 500. History is a record, not configuration:
+    # each version is returned as stored, with `valid` saying whether it still validates.
+    out = []
+    for v in rows:
+        try:
+            spec, valid = AgentSpec.model_validate(v.spec).model_dump(mode="json"), True
+        except ValidationError:
+            spec, valid = v.spec, False
+        out.append(schemas.AgentVersionOut(id=v.id, version=v.version, created_by=v.created_by,
+                                           created_at=v.created_at, spec=spec, valid=valid))
+    return out
 
 
 # ---------------------------------------------------------------- workflows
