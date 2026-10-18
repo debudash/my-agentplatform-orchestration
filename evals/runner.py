@@ -93,8 +93,34 @@ async def _clear_scripts(keys: list[str]) -> None:
             await s.execute(delete(GatewayScript).where(GatewayScript.key.in_(keys)))
 
 
-async def _fresh_state(case_seed: int, fault: seed.Fault | None) -> None:
-    """Empty the Run-scoped tables of platform_test and reload the case's transactions."""
+async def _stop_active_runs(client: httpx.AsyncClient) -> None:
+    """Cancel every Run that is still queued, running or waiting, and wait until no Step of it is running."""
+    # ISS-054: the per-case reset deleted the Steps of Runs another test (or a timed-out case) had left
+    # running, and the worker crashed on the vanished row ("'NoneType' object has no attribute
+    # 'lease_until'"). Root cause: the reset assumed nothing else was active in platform_test. Active Runs are
+    # now cancelled through the API, and the reset waits until their Steps have stopped.
+    active = []
+    for status in ("queued", "running", "awaiting_approval"):
+        active += [r["id"] for r in (await client.get("/runs", params={"status": status, "limit": 200})).json()]
+    if not active:
+        return
+    for run_id in active:
+        await client.post(f"/runs/{run_id}/cancel")
+    deadline = asyncio.get_running_loop().time() + 120
+    for run_id in active:
+        while True:
+            run = (await client.get(f"/runs/{run_id}")).json()
+            stopped = run["status"] in STOP_STATUSES and not any(s["status"] == "running" for s in run["steps"])
+            if stopped or asyncio.get_running_loop().time() > deadline:
+                break
+            await asyncio.sleep(0.5)
+    print(f"cancelled {len(active)} active Run{'s' if len(active) > 1 else ''} before the eval: {', '.join(active)}",
+          flush=True)
+
+
+async def _fresh_state(client: httpx.AsyncClient, case_seed: int, fault: seed.Fault | None) -> None:
+    """Stop active Runs, empty the Run-scoped tables of platform_test and reload the case's transactions."""
+    await _stop_active_runs(client)
     settings = get_settings()
     # ISS-053: `TRUNCATE runs, events ... CASCADE` also wiped events that belong to no Run, such as the
     # worker's channel_status that GET /channels/status reads, so later S5 tests saw an unconfigured channel.
@@ -196,7 +222,7 @@ async def run_case(client: httpx.AsyncClient, case: EvalCase, mode: str) -> dict
                               "run_id": None, "status": "not_run", "error": None}
     keys: list[str] = []
     try:
-        await _fresh_state(case.seed, case.planted_fault())
+        await _fresh_state(client, case.seed, case.planted_fault())
         if mode == "scripted":
             keys = await _set_scripts(case.script or {})
         run_id = await _start(client, case.target.kind, case.target.name, case.input, case.limits.model_dump())
