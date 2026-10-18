@@ -1,0 +1,44 @@
+import { NavLink, Route, Routes } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { api, getUser, setUser } from "./api/client";
+import AgentsPage from "./pages/AgentsPage";
+import RunsPage from "./pages/RunsPage";
+import RunPage from "./pages/RunPage";
+
+const USERS = [
+  { id: "ana", label: "ana (operator)" },
+  { id: "ben", label: "ben (approver)" },
+  { id: "admin", label: "admin (both)" },
+];
+
+export default function App() {
+  const [user, setU] = useState(getUser());
+  const [mode, setMode] = useState<string>("…");
+  useEffect(() => {
+    api.GET("/readyz").then(({ data }) => setMode((data as Record<string, string> | undefined)?.model_mode ?? "?"));
+  }, []);
+  return (
+    <div className="shell">
+      <header>
+        <strong>Yuno Agent Platform</strong>
+        <nav>
+          <NavLink to="/" end>Runs</NavLink>
+          <NavLink to="/agents">Agents</NavLink>
+        </nav>
+        <span className={`mode mode-${mode}`} title="Model gateway mode">model: {mode}</span>
+        <label className="user">user
+          <select value={user} onChange={(e) => { setUser(e.target.value); setU(e.target.value); location.reload(); }}>
+            {USERS.map((u) => <option key={u.id} value={u.id}>{u.label}</option>)}
+          </select>
+        </label>
+      </header>
+      <main>
+        <Routes>
+          <Route path="/" element={<RunsPage />} />
+          <Route path="/agents" element={<AgentsPage />} />
+          <Route path="/runs/:id" element={<RunPage />} />
+        </Routes>
+      </main>
+    </div>
+  );
+}

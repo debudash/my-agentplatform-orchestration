@@ -7,7 +7,7 @@
 ```bash
 git clone <repo> && cd yuno-agentplatform
 make run          # creates .env from .env.example if missing, builds, migrates, seeds, starts
-# UI:  http://127.0.0.1:5173      API docs: http://127.0.0.1:8000/docs
+# UI:  http://127.0.0.1:8780      API docs: http://127.0.0.1:8700/docs
 make test         # unit + integration, in containers
 make eval         # offline eval from committed cassettes
 make down         # stop everything

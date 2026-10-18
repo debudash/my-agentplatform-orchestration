@@ -1,0 +1,102 @@
+# The whole platform. `make run` starts it; see docs/ARCHITECTURE.md for the network zones.
+name: yuno
+
+x-python: &python
+  build: { context: ., dockerfile: Dockerfile }
+  image: yuno-platform:${YUNO_IMAGE_TAG:-local}
+  env_file: [{ path: .env, required: false }]
+  environment: &python-env
+    DATABASE_URL: postgresql+asyncpg://yuno:yuno@postgres:5432/${YUNO_DB:-platform}
+    READONLY_DATABASE_URL: postgresql+asyncpg://yuno_readonly:yuno_readonly@postgres:5432/${YUNO_DB:-platform}
+    ROUTING_DATABASE_URL: postgresql+asyncpg://yuno:yuno@postgres:5432/routing
+    GATEWAY_MODE: ${GATEWAY_MODE:-auto}
+    CASSETTE_DIR: ${CASSETTE_DIR:-/app/evals/cassettes}
+    OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+  restart: unless-stopped
+  depends_on:
+    migrate: { condition: service_completed_successfully }
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: yuno, POSTGRES_PASSWORD: yuno, POSTGRES_DB: platform }
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U yuno -d platform"], interval: 2s, timeout: 3s, retries: 30 }
+    networks: [core]
+    restart: unless-stopped
+
+  migrate:
+    build: { context: ., dockerfile: Dockerfile }
+    image: yuno-platform:${YUNO_IMAGE_TAG:-local}
+    env_file: [{ path: .env, required: false }]
+    environment: *python-env
+    entrypoint: ["sh", "-c", "yuno migrate && yuno seed"]
+    depends_on: { postgres: { condition: service_healthy } }
+    networks: [core]
+    restart: "no"
+
+  api:
+    <<: *python
+    command: ["api"]
+    ports: ["127.0.0.1:${API_PORT:-8700}:8000"]
+    healthcheck: { test: ["CMD", "python", "-c", "import urllib.request,sys; urllib.request.urlopen('http://127.0.0.1:8000/readyz')"], interval: 3s, timeout: 3s, retries: 40 }
+    networks: [core, edge]
+
+  worker:
+    <<: *python
+    command: ["worker"]
+    volumes: [workspace:/workspace]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      opencode: { condition: service_healthy }
+      gateway: { condition: service_healthy }
+      tools: { condition: service_healthy }
+    networks: [core, egress]
+
+  gateway:
+    <<: *python
+    command: ["gateway"]
+    volumes: ["./evals/cassettes:/app/evals/cassettes"]
+    healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8200/readyz')"], interval: 3s, timeout: 3s, retries: 40 }
+    networks: [core, egress]
+
+  tools:
+    <<: *python
+    command: ["tools"]
+    healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/healthz')"], interval: 3s, timeout: 3s, retries: 40 }
+    networks: [core]
+
+  opencode:
+    build: { context: runtime/opencode }
+    image: yuno-opencode:1.19.3
+    volumes: [workspace:/workspace]
+    networks: [core]
+    restart: unless-stopped
+
+  web:
+    build: { context: web }
+    image: yuno-web:${YUNO_IMAGE_TAG:-local}
+    ports: ["127.0.0.1:${WEB_PORT:-8780}:80"]
+    depends_on: { api: { condition: service_healthy } }
+    networks: [edge]
+    restart: unless-stopped
+
+  test:
+    <<: *python
+    profiles: [test]
+    entrypoint: ["pytest"]
+    command: ["-q"]
+    restart: "no"
+    volumes: [workspace:/workspace, "./reports:/app/reports"]
+    networks: [core]
+
+volumes:
+  pgdata: {}
+  workspace: {}
+
+networks:
+  core: { internal: true }   # no internet: runtime, tools and data live here
+  egress: {}                 # outbound internet for the gateway (Anthropic) and worker (Telegram)
+  edge: {}                   # host-published UI and API (bound to 127.0.0.1)

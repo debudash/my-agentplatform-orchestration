@@ -1,0 +1,81 @@
+"""Resolving which Step a tool call belongs to, and the checks every tool call passes through."""
+
+import time
+import uuid
+from dataclasses import dataclass
+from typing import Any
+
+from sqlalchemy import update
+
+from yuno.db.events import emit
+from yuno.db.models import AgentVersion, Run, Step, ToolCall
+from yuno.db.session import session_scope
+from yuno.domain.models import AgentSpec, Limits, ToolError, ToolErrorCode, ToolResult
+from yuno.settings import get_settings
+
+
+@dataclass
+class StepContext:
+    step_id: uuid.UUID
+    run_id: uuid.UUID
+    node_id: str
+    agent: AgentSpec
+    agent_version_id: uuid.UUID
+    limits: Limits
+
+
+class ToolDenied(Exception):
+    def __init__(self, code: ToolErrorCode, message: str):
+        self.code, self.message = code, message
+
+
+async def load_step_context(step_header: str | None) -> StepContext:
+    if not step_header:
+        raise ToolDenied(ToolErrorCode.NOT_ALLOWED, "tool called outside a Step")
+    async with session_scope() as s:
+        step = await s.get(Step, uuid.UUID(step_header))
+        if step is None:
+            raise ToolDenied(ToolErrorCode.NOT_ALLOWED, "unknown Step")
+        if step.status != "running":
+            raise ToolDenied(ToolErrorCode.NOT_ALLOWED, f"Step is {step.status}, not running")
+        version = await s.get(AgentVersion, step.agent_version_id)
+        run = await s.get(Run, step.run_id)
+        agent = AgentSpec.model_validate(version.spec)
+        settings = get_settings()
+        ceiling = Limits(max_tool_calls_per_step=settings.ceiling_max_tool_calls_per_step)
+        limits = Limits(**run.limits).merged_with(agent.limits, ceiling)
+        return StepContext(step.id, step.run_id, step.node_id, agent, version.id, limits)
+
+
+async def admit(ctx: StepContext, tool: str) -> None:
+    """Allowlist, deny list and the per-Step tool-call limit, enforced in code."""
+    if tool in ctx.agent.denied_tools or (tool not in ctx.agent.tools and tool != "submit_handoff"):
+        raise ToolDenied(ToolErrorCode.NOT_ALLOWED, f"tool {tool!r} is not in this Agent's allowlist")
+    async with session_scope() as s:
+        count = (await s.execute(update(Step).where(Step.id == ctx.step_id)
+                                 .values(tool_calls=Step.tool_calls + 1).returning(Step.tool_calls))).scalar_one()
+        limit = ctx.limits.max_tool_calls_per_step
+        if limit is not None and count > limit and tool != "submit_handoff":
+            await emit(s, ctx.run_id, "limit_hit", {"limit": "tool_calls", "value": limit}, step_id=ctx.step_id)
+            raise ToolDenied(ToolErrorCode.LIMIT_EXCEEDED, f"tool-call limit {limit} reached for this Step")
+
+
+async def record(ctx: StepContext | None, tool: str, args: dict[str, Any], result: ToolResult,
+                 started: float, attempts: int = 1) -> None:
+    if ctx is None:
+        return
+    async with session_scope() as s:
+        s.add(ToolCall(run_id=ctx.run_id, step_id=ctx.step_id, tool=tool, args=args,
+                       result=result.model_dump(mode="json"), ok=result.ok,
+                       error_code=result.error.code if result.error else None, evidence_id=result.evidence_id,
+                       injection_suspected=any(u.injection_suspected for u in result.untrusted_text),
+                       attempts=attempts, duration_ms=int((time.monotonic() - started) * 1000)))
+        await emit(s, ctx.run_id, "tool_call", {
+            "tool": tool, "args": args, "ok": result.ok, "evidence_id": result.evidence_id,
+            "error": result.error.model_dump() if result.error else None,
+            "injection_suspected": any(u.injection_suspected for u in result.untrusted_text)},
+            step_id=ctx.step_id)
+
+
+def error(code: ToolErrorCode, message: str, retryable: bool = False) -> ToolResult:
+    return ToolResult(ok=False, error=ToolError(code=code, message=message, retryable=retryable))

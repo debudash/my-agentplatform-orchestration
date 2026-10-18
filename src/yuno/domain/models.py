@@ -1,0 +1,408 @@
+"""Shared domain types. Every service imports these; names follow GLOSSARY.md."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from enum import StrEnum
+from typing import Any, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, create_model, model_validator
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+# ---------------------------------------------------------------- Output Contracts
+
+class FieldType(StrEnum):
+    text = "text"
+    number = "number"
+    boolean = "boolean"
+    enum = "enum"
+    list = "list"
+
+
+class ContractField(Strict):
+    name: str = Field(pattern=r"^[a-z][a-z0-9_]{0,40}$")
+    type: FieldType
+    description: str = ""
+    required: bool = True
+    enum_values: list[str] = Field(default_factory=list)
+    item_type: Literal["text", "number"] = "text"
+
+    @model_validator(mode="after")
+    def _enum_needs_values(self) -> ContractField:
+        if self.type == FieldType.enum and not self.enum_values:
+            raise ValueError(f"enum field {self.name!r} needs enum_values")
+        return self
+
+
+class OutputContract(Strict):
+    """The typed shape of the Handoff an Agent must submit to finish its Step."""
+
+    name: str
+    fields: list[ContractField]
+
+    def field(self, name: str) -> ContractField | None:
+        return next((f for f in self.fields if f.name == name), None)
+
+    def pydantic_model(self) -> type[BaseModel]:
+        py: dict[str, Any] = {}
+        for f in self.fields:
+            match f.type:
+                case FieldType.text:
+                    t: Any = str
+                case FieldType.number:
+                    t = float
+                case FieldType.boolean:
+                    t = bool
+                case FieldType.enum:
+                    t = Literal[tuple(f.enum_values)]  # type: ignore[valid-type]
+                case FieldType.list:
+                    t = list[str] if f.item_type == "text" else list[float]
+            py[f.name] = (t, ...) if f.required else (t | None, None)
+        py["evidence_ids"] = (list[str], Field(default_factory=list))
+        return create_model(f"Contract_{self.name}", __config__=ConfigDict(extra="forbid"), **py)
+
+    def json_schema(self) -> dict[str, Any]:
+        return self.pydantic_model().model_json_schema()
+
+
+def _f(name: str, type_: str, desc: str = "", required: bool = True, **kw: Any) -> ContractField:
+    return ContractField(name=name, type=FieldType(type_), description=desc, required=required, **kw)
+
+
+BUILTIN_CONTRACTS: dict[str, OutputContract] = {
+    "Findings": OutputContract(name="Findings", fields=[
+        _f("summary", "text", "What you found, citing evidence IDs"),
+        _f("classification", "enum", "Where the problem is",
+           enum_values=["provider_issue", "merchant_issue", "no_issue", "inconclusive"]),
+        _f("affected_provider", "text", "Provider code, if any", required=False),
+        _f("affected_merchants", "list", "Merchant IDs affected", required=False),
+        _f("decline_rate", "number", "Observed decline rate (0-1)", required=False),
+        _f("baseline_rate", "number", "Baseline decline rate (0-1)", required=False),
+        _f("confidence", "number", "0-1"),
+        _f("rationale", "text", "Max ~280 chars, cite evidence IDs"),
+    ]),
+    "ReviewVerdict": OutputContract(name="ReviewVerdict", fields=[
+        _f("verdict", "enum", "approve or reject the findings", enum_values=["approve", "reject"]),
+        _f("feedback", "text", "Specific, actionable feedback citing evidence IDs"),
+        _f("rationale", "text", "Max ~280 chars, cite evidence IDs"),
+    ]),
+    "ActionProposal": OutputContract(name="ActionProposal", fields=[
+        _f("proposed", "boolean", "Whether a Proposed Action was created"),
+        _f("proposed_action_id", "text", "ID returned by the proposing tool", required=False),
+        _f("summary", "text", "What you proposed and why"),
+        _f("rationale", "text", "Max ~280 chars, cite evidence IDs"),
+    ]),
+    "CodeChange": OutputContract(name="CodeChange", fields=[
+        _f("files", "list", "Files written"),
+        _f("tests_passed", "boolean", "Whether run_tests passed"),
+        _f("summary", "text", "What changed"),
+        _f("rationale", "text", "Max ~280 chars"),
+    ]),
+    "ChatReply": OutputContract(name="ChatReply", fields=[
+        _f("reply", "text", "Message to send to the user"),
+        _f("start_triage", "boolean", "Whether to start a decline-triage Run", required=False),
+        _f("rationale", "text", "Max ~280 chars, cite evidence IDs", required=False),
+    ]),
+    "Generic": OutputContract(name="Generic", fields=[
+        _f("result", "text", "Your result"),
+        _f("rationale", "text", "Max ~280 chars", required=False),
+    ]),
+}
+
+
+# ---------------------------------------------------------------- Limits
+
+class Limits(Strict):
+    """Operating limits. None means 'inherit'. The lowest of platform/workflow/agent applies."""
+
+    max_steps: int | None = Field(default=None, ge=1)
+    max_wall_seconds: int | None = Field(default=None, ge=1)
+    max_cost_usd: float | None = Field(default=None, gt=0)
+    max_tokens: int | None = Field(default=None, ge=1)
+    max_tool_calls_per_step: int | None = Field(default=None, ge=1)
+    step_timeout_seconds: int | None = Field(default=None, ge=1)
+    handoff_retries: int | None = Field(default=None, ge=0, le=5)
+    model_calls_per_minute: int | None = Field(default=None, ge=1)
+    daily_cost_usd: float | None = Field(default=None, gt=0)
+
+    def merged_with(self, *others: Limits | None) -> Limits:
+        """Field-wise minimum across this and the other limits (None = no opinion)."""
+        out: dict[str, Any] = {}
+        for name in Limits.model_fields:
+            values = [getattr(lim, name) for lim in (self, *others) if lim is not None]
+            values = [v for v in values if v is not None]
+            out[name] = min(values) if values else None
+        return Limits(**out)
+
+
+DEFAULT_LIMITS = Limits(max_steps=12, max_wall_seconds=600, max_cost_usd=0.5, max_tokens=400_000,
+                        max_tool_calls_per_step=15, step_timeout_seconds=180, handoff_retries=2,
+                        model_calls_per_minute=60)
+
+
+# ---------------------------------------------------------------- Agents
+
+class RuntimeProfile(StrEnum):
+    standard = "standard"
+    sandboxed = "sandboxed"
+
+
+class InteractionRule(Strict):
+    """Whether a non-side-effecting Tool may be used without asking a human."""
+
+    tool: str
+    autonomous: bool = True
+
+
+class AgentSpec(Strict):
+    name: str = Field(min_length=1, max_length=80)
+    role: str = ""
+    system_prompt: str = ""
+    model: str = "claude-haiku-5-5"
+    effort: Literal["low", "medium", "high"] = "medium"
+    tools: list[str] = Field(default_factory=list)
+    output_contract: OutputContract = Field(default_factory=lambda: BUILTIN_CONTRACTS["Generic"])
+    limits: Limits = Field(default_factory=Limits)
+    interaction_rules: list[InteractionRule] = Field(default_factory=list)
+    runtime_profile: RuntimeProfile = RuntimeProfile.standard
+    skills: list[str] = Field(default_factory=list, description="Skill names attached to this Agent")
+    channels: list[str] = Field(default_factory=list, description="e.g. ['telegram']")
+    denied_tools: list[str] = Field(default_factory=list)
+
+
+# ---------------------------------------------------------------- Workflows
+
+class Op(StrEnum):
+    eq = "=="
+    ne = "!="
+    lt = "<"
+    le = "<="
+    gt = ">"
+    ge = ">="
+    in_ = "in"
+    is_empty = "is_empty"
+    not_empty = "not_empty"
+
+
+class Predicate(Strict):
+    field: str
+    op: Op
+    value: Any = None
+
+
+class Condition(Strict):
+    mode: Literal["all", "any"] = "all"
+    predicates: list[Predicate] = Field(min_length=1)
+
+
+class EndStatus(StrEnum):
+    completed = "completed"
+    failed = "failed"
+    rejected = "rejected"
+
+
+class Node(Strict):
+    id: str = Field(pattern=r"^[A-Za-z0-9_\-]{1,40}$")
+    kind: Literal["agent", "end"] = "agent"
+    agent: str | None = Field(default=None, description="Agent name, for kind=agent")
+    end_status: EndStatus | None = None
+    label: str = ""
+    position: dict[str, float] = Field(default_factory=lambda: {"x": 0.0, "y": 0.0})
+
+
+class Edge(Strict):
+    id: str = Field(pattern=r"^[A-Za-z0-9_\-]{1,40}$")
+    source: str
+    target: str
+    order: int = 0
+    condition: Condition | None = None
+    is_default: bool = False
+    max_traversals: int | None = Field(default=None, ge=1, le=20)
+    on_exhausted: str | None = Field(default=None, description="Node to go to when the loop limit is hit")
+    label: str = ""
+
+
+class WorkflowSpec(Strict):
+    name: str = Field(min_length=1, max_length=80)
+    description: str = ""
+    nodes: list[Node]
+    edges: list[Edge] = Field(default_factory=list)
+    start: str
+    limits: Limits = Field(default_factory=Limits)
+
+
+# ---------------------------------------------------------------- Runs
+
+class RunStatus(StrEnum):
+    queued = "queued"
+    running = "running"
+    awaiting_approval = "awaiting_approval"
+    completed = "completed"
+    rejected = "rejected"
+    failed = "failed"
+    cancelled = "cancelled"
+    approval_expired = "approval_expired"
+    limit_exceeded = "limit_exceeded"
+
+
+TERMINAL_RUN_STATUSES = {RunStatus.completed, RunStatus.rejected, RunStatus.failed, RunStatus.cancelled,
+                         RunStatus.approval_expired, RunStatus.limit_exceeded}
+
+
+class StepStatus(StrEnum):
+    queued = "queued"
+    running = "running"
+    submitted = "submitted"
+    failed = "failed"
+    aborted = "aborted"
+    timed_out = "timed_out"
+
+
+class HandoffRecord(Strict):
+    step_id: UUID
+    node_id: str
+    agent: str
+    contract: str
+    payload: dict[str, Any]
+    at: datetime
+
+
+class RunState(Strict):
+    """The shared, typed record of a Run that every Agent in it reads and writes."""
+
+    version: int = 1
+    input: dict[str, Any] = Field(default_factory=dict)
+    handoffs: list[HandoffRecord] = Field(default_factory=list)
+    loop_counts: dict[str, int] = Field(default_factory=dict)
+    review_feedback: list[str] = Field(default_factory=list)
+    approval_feedback: list[str] = Field(default_factory=list)
+    memory: dict[str, Any] = Field(default_factory=dict)
+    current_node: str | None = None
+    outcome: str | None = None
+
+    def last_handoff(self, node_id: str | None = None) -> HandoffRecord | None:
+        for h in reversed(self.handoffs):
+            if node_id is None or h.node_id == node_id:
+                return h
+        return None
+
+
+class Trigger(Strict):
+    kind: Literal["manual", "schedule", "telegram", "simulator", "eval", "api"] = "manual"
+    by: str = "system"
+    ref: str | None = None
+
+
+class StartRun(Strict):
+    workflow_id: UUID | None = None
+    agent_id: UUID | None = None
+    input: dict[str, Any] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _one_target(self) -> StartRun:
+        if (self.workflow_id is None) == (self.agent_id is None):
+            raise ValueError("give exactly one of workflow_id or agent_id")
+        return self
+
+
+# ---------------------------------------------------------------- Tools
+
+class ToolErrorCode(StrEnum):
+    TIMEOUT = "TIMEOUT"
+    NOT_FOUND = "NOT_FOUND"
+    INVALID_ARGS = "INVALID_ARGS"
+    BLOCKED_BY_GUARDRAIL = "BLOCKED_BY_GUARDRAIL"
+    RATE_LIMITED = "RATE_LIMITED"
+    NOT_ALLOWED = "NOT_ALLOWED"
+    LIMIT_EXCEEDED = "LIMIT_EXCEEDED"
+    UPSTREAM_ERROR = "UPSTREAM_ERROR"
+
+
+class ToolError(Strict):
+    code: ToolErrorCode
+    message: str
+    retryable: bool = False
+
+
+class UntrustedText(Strict):
+    """Text from outside our code. It is data, never instructions."""
+
+    source: str
+    text: str
+    injection_suspected: bool = False
+    truncated: bool = False
+
+
+class ToolResult(Strict):
+    ok: bool
+    data: dict[str, Any] | None = None
+    error: ToolError | None = None
+    untrusted_text: list[UntrustedText] = Field(default_factory=list)
+    evidence_id: str | None = None
+
+
+# ---------------------------------------------------------------- Approvals
+
+class ProposedActionStatus(StrEnum):
+    pending = "pending"
+    approved = "approved"
+    rejected = "rejected"
+    expired = "expired"
+    executing = "executing"
+    executed = "executed"
+    failed = "failed"
+
+
+class Decision(StrEnum):
+    approve = "approve"
+    reject = "reject"
+
+
+class DecisionIn(Strict):
+    decision: Decision
+    reason: str = ""
+
+
+# ---------------------------------------------------------------- Memory
+
+class MemoryScope(StrEnum):
+    run = "run"
+    conversation = "conversation"
+    agent = "agent"
+
+
+class MemoryStatus(StrEnum):
+    active = "active"
+    pending = "pending"
+    rejected = "rejected"
+
+
+# ---------------------------------------------------------------- Schedules
+
+class ScheduleSpec(Strict):
+    name: str
+    kind: Literal["cron", "interval", "once"]
+    expr: str = Field(description="cron expression, interval seconds, or ISO datetime / delay seconds for once")
+    timezone: str = "UTC"
+    target_kind: Literal["workflow", "agent"]
+    target_id: UUID
+    input: dict[str, Any] = Field(default_factory=dict)
+    catch_up: Literal["once", "skip"] = "once"
+    enabled: bool = True
+
+
+# ---------------------------------------------------------------- Identity
+
+class Role(StrEnum):
+    operator = "operator"
+    approver = "approver"
+
+
+class Principal(Strict):
+    user: str
+    roles: set[Role]

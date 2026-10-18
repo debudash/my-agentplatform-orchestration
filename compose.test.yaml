@@ -1,0 +1,7 @@
+# Overrides for the isolated test project used by `make test` / `make eval`:
+# no host ports, no web UI. The Makefile sets YUNO_DB=platform_test and the gateway mode.
+services:
+  api:
+    ports: !reset []
+  web:
+    profiles: [never]

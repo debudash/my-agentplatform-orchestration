@@ -1,0 +1,21 @@
+:root { --bg: #f7f7f8; --fg: #1d1d22; --muted: #6b6b76; --line: #e2e2e6; --accent: #5b3df5; font-family: system-ui, sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--fg); }
+header { display: flex; gap: 1.5rem; align-items: center; padding: .75rem 1.25rem; background: #fff; border-bottom: 1px solid var(--line); }
+header nav { display: flex; gap: 1rem; }
+header nav a { color: var(--muted); text-decoration: none; }
+header nav a.active { color: var(--accent); font-weight: 600; }
+.mode { margin-left: auto; font-size: .8rem; padding: .15rem .5rem; border-radius: 1rem; background: #eee; }
+.mode-live { background: #ffe8e8; } .mode-replay { background: #e8f1ff; } .mode-scripted { background: #f2f2f2; }
+.user select { margin-left: .35rem; }
+main { padding: 1.25rem; max-width: 1280px; }
+table { border-collapse: collapse; width: 100%; background: #fff; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid var(--line); font-size: .9rem; vertical-align: top; }
+.badge { padding: .1rem .45rem; border-radius: .3rem; background: #eee; font-size: .8rem; }
+.s-completed, .s-submitted, .s-approved, .s-executed, .s-active { background: #dff5e3; }
+.s-failed, .s-rejected, .s-limit_exceeded, .s-timed_out, .s-expired, .s-approval_expired { background: #fde2e2; }
+.s-running, .s-queued, .s-executing { background: #fff4d6; }
+.s-awaiting_approval, .s-pending { background: #ece6ff; }
+.events { font-size: .85rem; background: #fff; padding: .75rem 2rem; }
+.events li { margin: .15rem 0; }
+.meta { color: var(--muted); }
+button { cursor: pointer; }

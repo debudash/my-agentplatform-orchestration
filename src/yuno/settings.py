@@ -1,0 +1,75 @@
+"""Platform configuration, read from the environment (see .env.example)."""
+
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    database_url: str = "postgresql+asyncpg://yuno:yuno@postgres:5432/platform"
+    routing_database_url: str = "postgresql+asyncpg://yuno:yuno@postgres:5432/routing"
+    # The query tools connect with a role that can only SELECT from the payments schema.
+    readonly_database_url: str = "postgresql+asyncpg://yuno_readonly:yuno_readonly@postgres:5432/platform"
+
+    # Service locations inside the compose network.
+    api_url: str = "http://api:8000"
+    gateway_url: str = "http://gateway:8200"
+    tools_url: str = "http://tools:8100"
+    opencode_url: str = "http://opencode:4096"
+    opencode_sandbox_url: str = "http://opencode-sandbox:4096"
+    routing_url: str = "http://routing:8300"
+    provider_sandbox_url: str = "http://provider-sandbox:8400"
+    otel_exporter_otlp_endpoint: str = ""
+
+    # Model gateway. "auto" means live when a key is set, otherwise replay.
+    gateway_mode: Literal["auto", "live", "replay", "scripted"] = "auto"
+    anthropic_api_key: SecretStr = SecretStr("")
+    anthropic_base_url: str = "https://api.anthropic.com"
+    cassette_dir: str = "evals/cassettes"
+    fallback_model: str = "claude-sonnet-5-5"
+    default_agent_model: str = "claude-haiku-5-5"
+    judge_model: str = "claude-opus-5-5"
+
+    # Telegram.
+    telegram_bot_token: SecretStr = SecretStr("")
+    telegram_webhook_secret: SecretStr = SecretStr("")
+    telegram_allowed_chat_ids: str = ""
+    telegram_api_base: str = "https://api.telegram.org"
+    public_webhook_url: str = ""
+
+    # Platform-wide hard ceilings. The UI cannot raise limits above these.
+    ceiling_max_steps: int = Field(default=30, ge=1)
+    ceiling_max_wall_seconds: int = Field(default=1800, ge=1)
+    ceiling_max_cost_usd: float = Field(default=5.0, gt=0)
+    ceiling_max_tokens: int = Field(default=2_000_000, ge=1)
+    ceiling_max_tool_calls_per_step: int = Field(default=40, ge=1)
+    ceiling_step_timeout_seconds: int = Field(default=300, ge=1)
+    daily_budget_usd: float = Field(default=10.0, gt=0)
+
+    # Worker behaviour.
+    worker_poll_seconds: float = 0.5
+    lease_seconds: int = 30
+    approval_ttl_hours: float = 24.0
+
+    # Deterministic eval mode: seeded IDs and a frozen clock.
+    eval_mode: bool = False
+    frozen_clock: str = "2026-10-15T14:30:00+00:00"
+
+    @property
+    def allowed_chat_ids(self) -> set[int]:
+        return {int(x) for x in self.telegram_allowed_chat_ids.replace(" ", "").split(",") if x}
+
+    @property
+    def effective_gateway_mode(self) -> str:
+        if self.gateway_mode != "auto":
+            return self.gateway_mode
+        return "live" if self.anthropic_api_key.get_secret_value() else "replay"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

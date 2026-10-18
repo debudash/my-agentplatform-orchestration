@@ -1,0 +1,61 @@
+"""`yuno <command>`: one image, a start command per service."""
+
+import argparse
+import asyncio
+import json
+import subprocess  # noqa: S404
+import sys
+from pathlib import Path
+
+import uvicorn
+
+
+def _serve(app: str, port: int, factory: bool = False) -> None:
+    uvicorn.run(app, host="0.0.0.0", port=port, factory=factory, log_config=None, proxy_headers=True)  # noqa: S104
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="yuno")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("api")
+    w = sub.add_parser("worker")
+    w.add_argument("--concurrency", type=int, default=4)
+    sub.add_parser("gateway")
+    sub.add_parser("tools")
+    sub.add_parser("ingress")
+    sub.add_parser("migrate")
+    seed = sub.add_parser("seed")
+    seed.add_argument("--reset", action="store_true")
+    o = sub.add_parser("export-openapi")
+    o.add_argument("path", nargs="?", default="docs/openapi.json")
+    args = parser.parse_args()
+
+    match args.cmd:
+        case "api":
+            _serve("yuno.api.app:app", 8000)
+        case "worker":
+            from yuno.orchestrator.worker import main as worker_main
+
+            asyncio.run(worker_main(args.concurrency))
+        case "gateway":
+            _serve("yuno.gateway.app:app", 8200)
+        case "tools":
+            _serve("yuno.tools.server:create_app", 8100, factory=True)
+        case "ingress":
+            _serve("yuno.channels.ingress:app", 8500)
+        case "migrate":
+            ini = Path(__file__).parent / "db" / "alembic.ini"
+            sys.exit(subprocess.call([sys.executable, "-m", "alembic", "-c", str(ini), "upgrade", "head"]))  # noqa: S603
+        case "seed":
+            from yuno.seed import main as seed_main
+
+            asyncio.run(seed_main(reset=args.reset))
+        case "export-openapi":
+            from yuno.api.app import app
+
+            Path(args.path).write_text(json.dumps(app.openapi(), indent=1), encoding="utf-8")
+            print(f"wrote {args.path}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,75 @@
+# Thin front door: every target calls docker compose or uv. Logic lives in Python and compose files.
+SHELL := bash
+COMPOSE := docker compose
+TEST_COMPOSE = YUNO_DB=platform_test GATEWAY_MODE=$${GATEWAY_MODE:-scripted} docker compose -p $${YUNO_TEST_PROJECT:-yuno-test} -f compose.yaml -f compose.test.yaml
+
+.PHONY: help env run run-detached down reset logs smoke test test-unit test-integration lint eval eval-gate \
+        eval-record bench tunnel clean-clone openapi web-api ps
+
+help: ## list targets
+	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-18s %s\n", $$1, $$2}'
+
+env: ## create .env from .env.example if missing
+	@[ -f .env ] || cp .env.example .env
+
+run: env ## build and start the platform, wait until ready
+	$(COMPOSE) up -d --build --wait
+	@echo "UI  http://127.0.0.1:$${WEB_PORT:-8780}   API docs http://127.0.0.1:$${API_PORT:-8700}/docs"
+
+run-detached: run
+
+down: ## stop everything (data kept)
+	$(COMPOSE) down
+
+reset: ## DESTRUCTIVE: drop data volumes, then start fresh
+	$(COMPOSE) down -v
+	$(MAKE) run
+
+logs: ## follow logs
+	$(COMPOSE) logs -f --tail=100
+
+ps:
+	$(COMPOSE) ps
+
+smoke: ## the stack is up and answering
+	@curl -sf http://127.0.0.1:$${API_PORT:-8700}/readyz && echo " api ready"
+
+test: env ## unit + integration tests, in containers (isolated compose project, scripted model)
+	$(TEST_COMPOSE) up -d --build --wait
+	$(TEST_COMPOSE) run --rm test -q $(ARGS); status=$$?; $(TEST_COMPOSE) down -v >/dev/null 2>&1; exit $$status
+
+test-unit: env ## unit tests only (no services)
+	$(COMPOSE) run --rm --no-deps test -q tests/unit
+
+test-integration: test
+
+lint: env ## ruff + typecheck
+	$(COMPOSE) run --rm --no-deps --entrypoint ruff test check src tests evals services
+
+eval: export GATEWAY_MODE = replay
+eval: env ## offline eval from committed cassettes (replay)
+	$(TEST_COMPOSE) up -d --build --wait
+	$(TEST_COMPOSE) run --rm --entrypoint python test -m evals.runner --mode replay $(ARGS); \
+	  status=$$?; $(TEST_COMPOSE) down -v >/dev/null 2>&1; exit $$status
+
+eval-gate: env ## eval, failing if the PRD targets are missed
+	$(MAKE) eval ARGS="--gate"
+
+eval-record: export GATEWAY_MODE = live
+eval-record: env ## record cassettes with the live model (needs ANTHROPIC_API_KEY in .env)
+	$(TEST_COMPOSE) up -d --build --wait
+	$(TEST_COMPOSE) run --rm --entrypoint python test -m evals.runner --mode live $(ARGS); \
+	  status=$$?; $(TEST_COMPOSE) down -v >/dev/null 2>&1; exit $$status
+
+bench: ## p50/p95/p99 of status endpoints against the running stack
+	$(COMPOSE) run --rm --no-deps --entrypoint python test -m evals.bench --base http://api:8000
+
+tunnel: ## start cloudflared and register the Telegram webhook (needs TELEGRAM_BOT_TOKEN)
+	bash scripts/tunnel.sh
+
+openapi: ## export the OpenAPI contract and regenerate the web client types
+	uv run yuno export-openapi docs/openapi.json
+	cd web && npx openapi-typescript ../docs/openapi.json -o src/api/schema.d.ts
+
+clean-clone: ## fresh clone with no secrets must pass test + eval
+	bash scripts/clean_clone.sh

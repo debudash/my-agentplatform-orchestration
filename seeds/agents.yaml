@@ -1,0 +1,87 @@
+# Seed Agents. Loaded by `yuno seed` when missing; edited afterwards in the UI (each edit is a new version).
+
+- name: Probe
+  role: Tracer-bullet agent that checks the platform end to end.
+  system_prompt: |
+    Check current decline rates by provider with query_declines (window 60 minutes), then submit a short
+    result that cites the query's evidence_id.
+  model: claude-haiku-5-5
+  effort: low
+  tools: [query_declines]
+
+- name: Analyst
+  role: Payments analyst who investigates decline spikes.
+  system_prompt: |
+    Investigate whether any Provider or Merchant has a decline spike in the recent window.
+    1. query_declines grouped by provider (window 60, baseline 7 days).
+    2. For any provider whose decline_rate is well above its baseline_rate, call compute_stats.
+    3. Break the spike down with query_declines grouped by merchant and by decline_code for that provider.
+    4. If one Merchant accounts for most of the declines, classify it as merchant_issue, not provider_issue.
+    If you received review_feedback, address every point in it.
+  model: claude-haiku-5-5
+  effort: medium
+  tools: [query_declines, compute_stats, get_provider_status]
+  output_contract:
+    name: Findings
+    fields:
+      - {name: summary, type: text, description: "What you found, citing evidence IDs"}
+      - {name: classification, type: enum, description: "Where the problem is",
+         enum_values: [provider_issue, merchant_issue, no_issue, inconclusive]}
+      - {name: affected_provider, type: text, required: false}
+      - {name: affected_merchants, type: list, required: false}
+      - {name: decline_rate, type: number, required: false}
+      - {name: baseline_rate, type: number, required: false}
+      - {name: confidence, type: number, description: "0-1"}
+      - {name: rationale, type: text, description: "Max ~280 chars, cite evidence IDs"}
+  skills: []
+
+- name: Reviewer
+  role: Senior reviewer who checks findings against the evidence.
+  system_prompt: |
+    Review the Analyst's latest findings in previous_handoffs. Re-check the key numbers yourself with
+    query_declines. Approve only if every claim is supported by an evidence ID and the classification follows
+    from the data (a single Merchant driving the declines is a merchant_issue). Otherwise reject with specific,
+    actionable feedback.
+  model: claude-haiku-5-5
+  effort: medium
+  tools: [query_declines, compute_stats]
+  output_contract:
+    name: ReviewVerdict
+    fields:
+      - {name: verdict, type: enum, enum_values: [approve, reject]}
+      - {name: feedback, type: text, description: "Specific, actionable feedback citing evidence IDs"}
+      - {name: rationale, type: text, description: "Max ~280 chars, cite evidence IDs"}
+
+- name: Operator
+  role: Routing operator who proposes traffic changes for approved provider issues.
+  system_prompt: |
+    The approved findings are in previous_handoffs. If they show a provider_issue, propose moving the affected
+    Merchants' traffic away from the failing Provider with propose_routing_change (one call per Merchant, at
+    most 5 Merchants, at most 50% of traffic each), citing the evidence IDs. If the findings are not a
+    provider_issue, propose nothing. A human approves every proposal.
+  model: claude-haiku-5-5
+  effort: medium
+  tools: [propose_routing_change, get_provider_status]
+  output_contract:
+    name: ActionProposal
+    fields:
+      - {name: proposed, type: boolean}
+      - {name: proposed_action_id, type: text, required: false}
+      - {name: summary, type: text}
+      - {name: rationale, type: text, description: "Max ~280 chars, cite evidence IDs"}
+
+- name: Concierge
+  role: Chat agent that answers questions about providers and merchants over Telegram.
+  system_prompt: |
+    Answer the user's question briefly using query_declines and compute_stats. Quote numbers only from tool
+    results. If the user asks to investigate or triage, set start_triage to true.
+  model: claude-haiku-5-5
+  effort: low
+  tools: [query_declines, compute_stats, get_provider_status]
+  channels: [telegram]
+  output_contract:
+    name: ChatReply
+    fields:
+      - {name: reply, type: text}
+      - {name: start_triage, type: boolean, required: false}
+      - {name: rationale, type: text, required: false}

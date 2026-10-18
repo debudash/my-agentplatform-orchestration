@@ -1,0 +1,127 @@
+"""Workflow validation at save time: a broken Workflow can never be saved, so it can never run."""
+
+from dataclasses import dataclass
+
+from yuno.domain.models import AgentSpec, FieldType, Op, WorkflowSpec
+
+_NUMERIC_OPS = {Op.lt, Op.le, Op.gt, Op.ge}
+
+
+@dataclass
+class Problem:
+    element: str  # "node:<id>", "edge:<id>" or "workflow"
+    message: str
+
+
+def _contract_field_type(agent: AgentSpec, path: str) -> FieldType | str | None:
+    head = path.split(".")[0]
+    if head == "evidence_ids":
+        return FieldType.list
+    f = agent.output_contract.field(head)
+    if f is None:
+        return None
+    if path.endswith(".length"):
+        return "length"
+    return f.type
+
+
+def validate_workflow(spec: WorkflowSpec, agents: dict[str, AgentSpec]) -> list[Problem]:
+    problems: list[Problem] = []
+    nodes = {n.id: n for n in spec.nodes}
+    if len(nodes) != len(spec.nodes):
+        problems.append(Problem("workflow", "node ids must be unique"))
+    if spec.start not in nodes:
+        problems.append(Problem("workflow", f"start node {spec.start!r} does not exist"))
+    elif nodes[spec.start].kind != "agent":
+        problems.append(Problem(f"node:{spec.start}", "start node must be an Agent"))
+    if not any(n.kind == "end" for n in spec.nodes):
+        problems.append(Problem("workflow", "a Workflow needs at least one end node"))
+
+    for n in spec.nodes:
+        if n.kind == "agent":
+            if not n.agent:
+                problems.append(Problem(f"node:{n.id}", "agent node has no Agent"))
+            elif n.agent not in agents:
+                problems.append(Problem(f"node:{n.id}", f"Agent {n.agent!r} does not exist"))
+        elif n.end_status is None:
+            problems.append(Problem(f"node:{n.id}", "end node needs an end status"))
+
+    outgoing: dict[str, list] = {n.id: [] for n in spec.nodes}
+    for e in spec.edges:
+        if e.source not in nodes:
+            problems.append(Problem(f"edge:{e.id}", f"source {e.source!r} does not exist"))
+            continue
+        if e.target not in nodes:
+            problems.append(Problem(f"edge:{e.id}", f"target {e.target!r} does not exist"))
+        if nodes[e.source].kind == "end":
+            problems.append(Problem(f"edge:{e.id}", "end nodes cannot have outgoing edges"))
+        outgoing[e.source].append(e)
+        if e.on_exhausted is not None and e.on_exhausted not in nodes:
+            problems.append(Problem(f"edge:{e.id}", f"on_exhausted target {e.on_exhausted!r} does not exist"))
+        source_agent = agents.get(nodes[e.source].agent or "")
+        if e.condition and source_agent:
+            for p in e.condition.predicates:
+                ftype = _contract_field_type(source_agent, p.field)
+                if ftype is None:
+                    problems.append(Problem(f"edge:{e.id}", f"field {p.field!r} is not in "
+                                            f"{source_agent.output_contract.name} (Agent {source_agent.name})"))
+                elif p.op in _NUMERIC_OPS and ftype not in (FieldType.number, "length"):
+                    problems.append(Problem(f"edge:{e.id}", f"operator {p.op.value} needs a number field"))
+                elif ftype == FieldType.enum and p.op in (Op.eq, Op.ne):
+                    allowed = source_agent.output_contract.field(p.field.split(".")[0]).enum_values  # type: ignore[union-attr]
+                    if p.value not in allowed:
+                        problems.append(Problem(f"edge:{e.id}", f"{p.value!r} is not one of {allowed}"))
+
+    for node_id, edges in outgoing.items():
+        if nodes[node_id].kind != "agent":
+            continue
+        if not edges:
+            problems.append(Problem(f"node:{node_id}", "agent node has no outgoing edge"))
+        elif not any(e.is_default or e.condition is None for e in edges):
+            problems.append(Problem(f"node:{node_id}", "needs a default edge so every outcome has a next step"))
+
+    adjacency: dict[str, set[str]] = {n: set() for n in nodes}
+    for e in spec.edges:
+        if e.source in adjacency and e.target in nodes:
+            adjacency[e.source].add(e.target)
+
+    # Loops: every cycle must pass through at least one edge with a traversal limit, so removing the
+    # limited edges must leave the graph acyclic. Report the unlimited edges that close a cycle.
+    unlimited: dict[str, list] = {n: [] for n in nodes}
+    for e in spec.edges:
+        if e.source in nodes and e.target in nodes and e.max_traversals is None:
+            unlimited[e.source].append(e)
+
+    def reaches_unlimited(start: str, goal: str) -> bool:
+        seen, stack = set(), [start]
+        while stack:
+            cur = stack.pop()
+            if cur == goal:
+                return True
+            if cur not in seen:
+                seen.add(cur)
+                stack.extend(x.target for x in unlimited.get(cur, ()))
+        return False
+
+    for e in spec.edges:
+        if e.max_traversals is None and e.source in nodes and e.target in nodes \
+                and reaches_unlimited(e.target, e.source) and nodes[e.target].kind == "agent":
+            if spec.nodes.index(nodes[e.target]) <= spec.nodes.index(nodes[e.source]):
+                problems.append(Problem(f"edge:{e.id}", "this edge closes a loop with no limit; set max_traversals"))
+    for e in spec.edges:
+        if e.max_traversals is not None and e.on_exhausted is None:
+            problems.append(Problem(f"edge:{e.id}", "loop edge needs an on_exhausted target"))
+
+    if spec.start in nodes:
+        reachable, stack = set(), [spec.start]
+        while stack:
+            cur = stack.pop()
+            if cur in reachable:
+                continue
+            reachable.add(cur)
+            stack.extend(adjacency.get(cur, ()))
+            stack.extend(e.on_exhausted for e in spec.edges if e.source == cur and e.on_exhausted)
+        for n in spec.nodes:
+            if n.id not in reachable:
+                problems.append(Problem(f"node:{n.id}", "node is unreachable from the start"))
+    return problems

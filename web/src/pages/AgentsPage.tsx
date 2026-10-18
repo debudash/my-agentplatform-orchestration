@@ -1,0 +1,28 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { api, Schemas } from "../api/client";
+
+export default function AgentsPage() {
+  const [agents, setAgents] = useState<Schemas["AgentOut"][]>([]);
+  const nav = useNavigate();
+  useEffect(() => { api.GET("/agents").then(({ data }) => setAgents(data ?? [])); }, []);
+  async function run(agentId: string) {
+    const { data, error } = await api.POST("/runs", { body: { agent_id: agentId, input: {} } });
+    if (error) alert(JSON.stringify(error)); else nav(`/runs/${data!.id}`);
+  }
+  return (
+    <section>
+      <h2>Agents</h2>
+      <table>
+        <thead><tr><th>Name</th><th>Role</th><th>Model</th><th>Tools</th><th>Contract</th><th>v</th><th /></tr></thead>
+        <tbody>{agents.map((a) => (
+          <tr key={a.id}>
+            <td>{a.name}</td><td>{a.spec.role}</td><td>{a.spec.model}</td>
+            <td>{(a.spec.tools ?? []).join(", ")}</td><td>{a.spec.output_contract?.name}</td><td>{a.version}</td>
+            <td><button onClick={() => run(a.id)}>Run</button></td>
+          </tr>))}
+        </tbody>
+      </table>
+    </section>
+  );
+}

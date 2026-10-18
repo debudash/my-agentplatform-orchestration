@@ -1,0 +1,117 @@
+"""API response models (the OpenAPI contract the UI client is generated from)."""
+
+import uuid
+from datetime import datetime
+from typing import Any
+
+from pydantic import BaseModel
+
+from yuno.domain.models import AgentSpec, WorkflowSpec
+
+
+class AgentOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    version: int
+    version_id: uuid.UUID
+    spec: AgentSpec
+    updated_at: datetime
+
+
+class WorkflowOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    version: int
+    version_id: uuid.UUID
+    template: str | None
+    spec: WorkflowSpec
+    updated_at: datetime
+
+
+class ValidationProblem(BaseModel):
+    element: str
+    message: str
+
+
+class StepOut(BaseModel):
+    id: uuid.UUID
+    seq: int
+    node_id: str
+    agent: str
+    status: str
+    status_reason: str | None
+    tool_calls: int
+    handoff_attempts: int
+    tokens_in: int
+    tokens_out: int
+    cost_usd: float
+    started_at: datetime | None
+    ended_at: datetime | None
+
+
+class ToolCallOut(BaseModel):
+    id: uuid.UUID
+    step_id: uuid.UUID
+    tool: str
+    args: dict[str, Any]
+    result: dict[str, Any]
+    ok: bool
+    error_code: str | None
+    evidence_id: str | None
+    injection_suspected: bool
+    attempts: int
+    duration_ms: int
+    created_at: datetime
+
+
+class HandoffOut(BaseModel):
+    id: uuid.UUID
+    step_id: uuid.UUID
+    node_id: str
+    agent: str
+    contract: str
+    payload: dict[str, Any]
+    created_at: datetime
+
+
+class EventOut(BaseModel):
+    id: int
+    run_id: uuid.UUID | None
+    step_id: uuid.UUID | None
+    type: str
+    data: dict[str, Any]
+    created_at: datetime
+
+
+class RunSummary(BaseModel):
+    id: uuid.UUID
+    workflow: str
+    status: str
+    status_reason: str | None
+    triggered_by: str
+    trigger_kind: str
+    step_count: int
+    tokens_in: int
+    tokens_out: int
+    cost_usd: float
+    trace_id: str | None
+    created_at: datetime
+    ended_at: datetime | None
+
+
+class RunDetail(RunSummary):
+    input: dict[str, Any]
+    state: dict[str, Any]
+    spec: WorkflowSpec
+    limits: dict[str, Any]
+    agent_versions: dict[str, Any]
+    skill_versions: dict[str, Any]
+    steps: list[StepOut]
+    handoffs: list[HandoffOut]
+    tool_calls: list[ToolCallOut]
+    proposed_actions: list[dict[str, Any]]
+
+
+class RunCreated(BaseModel):
+    id: uuid.UUID
+    status: str

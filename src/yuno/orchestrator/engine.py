@@ -1,0 +1,249 @@
+"""The orchestrator: Run lifecycle, the graph walk, limits and termination.
+
+Only this module writes Run and Step status. Agents propose; this code decides what happens next.
+"""
+
+import uuid
+from datetime import UTC, datetime
+from typing import Any
+
+from sqlalchemy import func, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from yuno.db.events import emit
+from yuno.db.models import Agent, AgentVersion, Handoff, ProposedAction, Run, Step, Workflow, WorkflowVersion
+from yuno.domain.models import (
+    DEFAULT_LIMITS,
+    TERMINAL_RUN_STATUSES,
+    AgentSpec,
+    Edge,
+    EndStatus,
+    HandoffRecord,
+    Limits,
+    Node,
+    RunState,
+    RunStatus,
+    StepStatus,
+    Trigger,
+    WorkflowSpec,
+)
+from yuno.observability.logging import get_logger, log_fields
+from yuno.orchestrator.conditions import evaluate
+from yuno.settings import get_settings
+
+log = get_logger("yuno.orchestrator")
+
+
+class RunRejected(Exception):
+    """A Run could not be started (unknown target, invalid workflow)."""
+
+
+def platform_ceiling() -> Limits:
+    s = get_settings()
+    return Limits(max_steps=s.ceiling_max_steps, max_wall_seconds=s.ceiling_max_wall_seconds,
+                  max_cost_usd=s.ceiling_max_cost_usd, max_tokens=s.ceiling_max_tokens,
+                  max_tool_calls_per_step=s.ceiling_max_tool_calls_per_step,
+                  step_timeout_seconds=s.ceiling_step_timeout_seconds)
+
+
+def run_limits(workflow: WorkflowSpec) -> Limits:
+    """Workflow limits capped by the platform ceiling, with defaults filling the gaps."""
+    capped = workflow.limits.merged_with(platform_ceiling())
+    filled = {k: (v if v is not None else getattr(DEFAULT_LIMITS, k)) for k, v in capped.model_dump().items()}
+    return Limits(**filled).merged_with(platform_ceiling())
+
+
+def single_agent_workflow(agent: AgentSpec) -> WorkflowSpec:
+    return WorkflowSpec(name=f"agent:{agent.name}", nodes=[
+        Node(id="agent", kind="agent", agent=agent.name), Node(id="done", kind="end", end_status=EndStatus.completed)],
+        edges=[Edge(id="finish", source="agent", target="done", is_default=True)], start="agent")
+
+
+def now() -> datetime:
+    return datetime.now(UTC)
+
+
+async def _current_agent_versions(session: AsyncSession, names: set[str]) -> dict[str, AgentVersion]:
+    rows = (await session.execute(
+        select(AgentVersion).join(Agent, Agent.id == AgentVersion.agent_id)
+        .where(Agent.name.in_(names), Agent.deleted.is_(False), AgentVersion.version == Agent.current_version)
+    )).scalars().all()
+    by_name = {AgentSpec.model_validate(v.spec).name: v for v in rows}
+    missing = names - by_name.keys()
+    if missing:
+        raise RunRejected(f"unknown Agents: {sorted(missing)}")
+    return by_name
+
+
+async def create_run(session: AsyncSession, *, workflow_id: uuid.UUID | None = None,
+                     agent_id: uuid.UUID | None = None, run_input: dict[str, Any] | None = None,
+                     trigger: Trigger | None = None, schedule_id: uuid.UUID | None = None,
+                     fire_time: datetime | None = None, run_id: uuid.UUID | None = None) -> Run:
+    trigger = trigger or Trigger()
+    workflow_version_id = agent_version_id = None
+    if workflow_id is not None:
+        wf = await session.get(Workflow, workflow_id)
+        if wf is None or wf.deleted:
+            raise RunRejected("unknown Workflow")
+        wv = (await session.execute(select(WorkflowVersion).where(
+            WorkflowVersion.workflow_id == wf.id, WorkflowVersion.version == wf.current_version))).scalar_one()
+        spec = WorkflowSpec.model_validate(wv.spec)
+        workflow_version_id = wv.id
+    elif agent_id is not None:
+        agent = await session.get(Agent, agent_id)
+        if agent is None or agent.deleted:
+            raise RunRejected("unknown Agent")
+        av = (await session.execute(select(AgentVersion).where(
+            AgentVersion.agent_id == agent.id, AgentVersion.version == agent.current_version))).scalar_one()
+        spec = single_agent_workflow(AgentSpec.model_validate(av.spec))
+        agent_version_id = av.id
+    else:
+        raise RunRejected("give a workflow_id or an agent_id")
+
+    names = {n.agent for n in spec.nodes if n.kind == "agent" and n.agent}
+    versions = await _current_agent_versions(session, names)
+    limits = run_limits(spec)
+    state = RunState(input=run_input or {}, current_node=spec.start)
+    run = Run(id=run_id or uuid.uuid4(), workflow_version_id=workflow_version_id, agent_version_id=agent_version_id,
+              status=RunStatus.queued, state=state.model_dump(mode="json"), spec=spec.model_dump(mode="json"),
+              agent_versions={k: str(v.id) for k, v in versions.items()}, limits=limits.model_dump(mode="json"),
+              trigger=trigger.model_dump(mode="json"), triggered_by=trigger.by, trace_id=uuid.uuid4().hex,
+              schedule_id=schedule_id, fire_time=fire_time)
+    session.add(run)
+    await session.flush()
+    await emit(session, run.id, "run_created", {"workflow": spec.name, "trigger": trigger.model_dump(mode="json"),
+                                                 "limits": limits.model_dump(exclude_none=True)})
+    await _queue_step(session, run, spec, spec.start, versions)
+    return run
+
+
+async def _queue_step(session: AsyncSession, run: Run, spec: WorkflowSpec, node_id: str,
+                      versions: dict[str, Any] | None = None) -> Step:
+    node = next(n for n in spec.nodes if n.id == node_id)
+    version_id = (versions or {}).get(node.agent)
+    if version_id is None:
+        version_id = uuid.UUID(run.agent_versions[node.agent])
+    elif isinstance(version_id, AgentVersion):
+        version_id = version_id.id
+    seq = run.step_count + 1
+    step = Step(run_id=run.id, seq=seq, node_id=node_id, agent_version_id=version_id, status=StepStatus.queued)
+    session.add(step)
+    run.step_count = seq
+    await session.flush()
+    await emit(session, run.id, "step_queued", {"node": node_id, "agent": node.agent, "seq": seq}, step_id=step.id)
+    return step
+
+
+async def finish_run(session: AsyncSession, run: Run, status: RunStatus, reason: str | None = None) -> None:
+    if RunStatus(run.status) in TERMINAL_RUN_STATUSES:
+        return
+    run.status = status
+    run.status_reason = reason
+    run.ended_at = now()
+    state = RunState.model_validate(run.state)
+    state.outcome = status.value if not reason else f"{status.value}:{reason}"
+    run.state = state.model_dump(mode="json")
+    await session.execute(update(Step).where(Step.run_id == run.id, Step.status == StepStatus.queued)
+                          .values(status=StepStatus.aborted, status_reason=f"run {status.value}"))
+    await emit(session, run.id, "run_finished", {"status": status.value, "reason": reason,
+                                                 "cost_usd": float(run.cost_usd), "tokens_in": run.tokens_in,
+                                                 "tokens_out": run.tokens_out})
+    log.info("run finished", extra=log_fields(run_id=str(run.id), status=status.value, reason=reason))
+
+
+def limit_breach(run: Run) -> str | None:
+    """Run-level limits checked before every Step. Returns the limit name if one is exceeded."""
+    limits = Limits(**run.limits)
+    if run.started_at and limits.max_wall_seconds is not None:
+        if (now() - run.started_at).total_seconds() > limits.max_wall_seconds:
+            return "time"
+    if limits.max_cost_usd is not None and float(run.cost_usd) >= limits.max_cost_usd:
+        return "cost"
+    if limits.max_tokens is not None and run.tokens_in + run.tokens_out >= limits.max_tokens:
+        return "tokens"
+    return None
+
+
+def choose_edge(spec: WorkflowSpec, node_id: str, payload: dict[str, Any]) -> Edge | None:
+    edges = sorted((e for e in spec.edges if e.source == node_id), key=lambda e: (e.is_default, e.order))
+    for edge in edges:
+        if not edge.is_default and evaluate(edge.condition, payload):
+            return edge
+    return next((e for e in edges if e.is_default or e.condition is None), None)
+
+
+async def advance(session: AsyncSession, run: Run, step: Step) -> None:
+    """After a Step submits its Handoff: record it in the Run State and walk to the next node."""
+    spec = WorkflowSpec.model_validate(run.spec)
+    state = RunState.model_validate(run.state)
+    handoff = (await session.execute(select(Handoff).where(Handoff.step_id == step.id))).scalar_one()
+    state.handoffs.append(HandoffRecord(step_id=step.id, node_id=step.node_id, agent=handoff.agent,
+                                        contract=handoff.contract, payload=handoff.payload, at=handoff.created_at))
+    if handoff.contract == "ReviewVerdict" and handoff.payload.get("verdict") == "reject":
+        state.review_feedback.append(str(handoff.payload.get("feedback", "")))
+
+    pending = (await session.execute(select(func.count()).select_from(ProposedAction).where(
+        ProposedAction.step_id == step.id, ProposedAction.status == "pending"))).scalar()
+    if pending:
+        run.state = state.model_dump(mode="json")
+        run.status = RunStatus.awaiting_approval
+        await emit(session, run.id, "awaiting_approval", {"node": step.node_id, "pending": pending})
+        return
+    await route_from(session, run, spec, state, step.node_id, handoff.payload)
+
+
+async def route_from(session: AsyncSession, run: Run, spec: WorkflowSpec, state: RunState, node_id: str,
+                     payload: dict[str, Any]) -> None:
+    edge = choose_edge(spec, node_id, payload)
+    if edge is None:
+        run.state = state.model_dump(mode="json")
+        await finish_run(session, run, RunStatus.failed, f"no edge from {node_id}")
+        return
+    target = edge.target
+    if edge.max_traversals is not None:
+        used = state.loop_counts.get(edge.id, 0)
+        if used >= edge.max_traversals:
+            await emit(session, run.id, "loop_exhausted", {"edge": edge.id, "limit": edge.max_traversals,
+                                                           "on_exhausted": edge.on_exhausted})
+            target = edge.on_exhausted or target
+            if edge.on_exhausted is None:
+                run.state = state.model_dump(mode="json")
+                await finish_run(session, run, RunStatus.limit_exceeded, "loops")
+                return
+        else:
+            state.loop_counts[edge.id] = used + 1
+    await emit(session, run.id, "routed", {"from": node_id, "edge": edge.id, "to": target,
+                                           "loop": state.loop_counts.get(edge.id), "max": edge.max_traversals,
+                                           "label": edge.label})
+    node = next(n for n in spec.nodes if n.id == target)
+    state.current_node = target
+    run.state = state.model_dump(mode="json")
+    if node.kind == "end":
+        status = {EndStatus.completed: RunStatus.completed, EndStatus.failed: RunStatus.failed,
+                  EndStatus.rejected: RunStatus.rejected}[node.end_status or EndStatus.completed]
+        await finish_run(session, run, status, None if status == RunStatus.completed else f"end node {target}")
+        return
+    limits = Limits(**run.limits)
+    if limits.max_steps is not None and run.step_count >= limits.max_steps:
+        await finish_run(session, run, RunStatus.limit_exceeded, "steps")
+        return
+    breach = limit_breach(run)
+    if breach:
+        await finish_run(session, run, RunStatus.limit_exceeded, breach)
+        return
+    await _queue_step(session, run, spec, target)
+
+
+async def request_cancel(session: AsyncSession, run_id: uuid.UUID, by: str) -> Run | None:
+    run = await session.get(Run, run_id, with_for_update=True)
+    if run is None:
+        return None
+    if RunStatus(run.status) in TERMINAL_RUN_STATUSES:
+        return run
+    run.cancel_requested = True
+    await emit(session, run.id, "cancel_requested", {"by": by})
+    running = (await session.execute(select(func.count()).select_from(Step).where(
+        Step.run_id == run.id, Step.status == StepStatus.running))).scalar()
+    if not running:
+        await finish_run(session, run, RunStatus.cancelled, f"cancelled by {by}")
+    return run

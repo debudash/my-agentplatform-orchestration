@@ -1,0 +1,235 @@
+"""The worker process: claims queued Steps and drives them through the agent runtime.
+
+Each Step: write the workspace, open a fresh OpenCode session, prompt it, renew the lease while it runs,
+watch for cancellation and the Step timeout, re-prompt if the Agent ended without a Handoff, then route.
+Other periodic jobs (executor, scheduler, inbox, watchdog) register as ticks and share the same loop.
+"""
+
+import asyncio
+import contextlib
+import uuid
+from collections.abc import Awaitable, Callable
+from datetime import timedelta
+from pathlib import Path
+
+import httpx
+from sqlalchemy import select, text
+
+from yuno.db.events import emit
+from yuno.db.models import AgentVersion, Handoff, Run, Step
+from yuno.db.session import session_scope
+from yuno.domain.models import AgentSpec, Limits, RunState, RunStatus, StepStatus
+from yuno.observability.logging import get_logger, log_fields, run_id_var, setup_logging, step_id_var
+from yuno.orchestrator import engine, prompts
+from yuno.runtime.opencode import StepOutcome, StepSpec, runtime_for
+from yuno.settings import get_settings
+
+log = get_logger("yuno.worker")
+Tick = Callable[[], Awaitable[None]]
+TICKS: list[tuple[str, float, Tick]] = []
+MemoryHook = Callable[[AgentSpec, Run], Awaitable[str]]
+SkillHook = Callable[[AgentSpec, Run], Awaitable[list]]
+memory_section_for: MemoryHook | None = None
+skills_for: SkillHook | None = None
+
+
+def register_tick(name: str, every_seconds: float, fn: Tick) -> None:
+    TICKS.append((name, every_seconds, fn))
+
+
+async def claim_step() -> uuid.UUID | None:
+    settings = get_settings()
+    async with session_scope() as s:
+        row = (await s.execute(text("""
+            SELECT s.id FROM steps s JOIN runs r ON r.id = s.run_id
+            WHERE s.status = 'queued' AND r.status IN ('queued', 'running')
+            ORDER BY s.created_at FOR UPDATE OF s SKIP LOCKED LIMIT 1"""))).first()
+        if row is None:
+            return None
+        step = await s.get(Step, row[0])
+        run = await s.get(Run, step.run_id, with_for_update=True)
+        step.status = StepStatus.running
+        step.started_at = engine.now()
+        step.lease_until = engine.now() + timedelta(seconds=settings.lease_seconds)
+        if run.status == RunStatus.queued:
+            run.status = RunStatus.running
+            run.started_at = run.started_at or engine.now()
+        return step.id
+
+
+async def _load(step_id: uuid.UUID) -> tuple[Step, Run, AgentSpec]:
+    async with session_scope() as s:
+        step = await s.get(Step, step_id)
+        run = await s.get(Run, step.run_id)
+        version = await s.get(AgentVersion, step.agent_version_id)
+        return step, run, AgentSpec.model_validate(version.spec)
+
+
+async def _set_step(step_id: uuid.UUID, **values) -> None:  # noqa: ANN003
+    async with session_scope() as s:
+        step = await s.get(Step, step_id)
+        for k, v in values.items():
+            setattr(step, k, v)
+
+
+async def _has_handoff(step_id: uuid.UUID) -> bool:
+    async with session_scope() as s:
+        return (await s.execute(select(Handoff.id).where(Handoff.step_id == step_id))).first() is not None
+
+
+async def _supervise(step_id: uuid.UUID, run_id: uuid.UUID, task: asyncio.Task, deadline: float) -> str | None:
+    """Renew the lease while the runtime works. Returns 'cancelled' or 'timeout' if we must stop it."""
+    settings = get_settings()
+    loop = asyncio.get_running_loop()
+    while not task.done():
+        await asyncio.wait({task}, timeout=min(2.0, settings.lease_seconds / 3))
+        if task.done():
+            break
+        async with session_scope() as s:
+            run = await s.get(Run, run_id)
+            step = await s.get(Step, step_id)
+            step.lease_until = engine.now() + timedelta(seconds=settings.lease_seconds)
+            if run.cancel_requested:
+                return "cancelled"
+            if step.status != StepStatus.running:  # the watchdog took it over
+                return "taken_over"
+        if loop.time() > deadline:
+            return "timeout"
+    return None
+
+
+def _classify(outcome: StepOutcome) -> tuple[RunStatus, str] | None:
+    """Map a runtime error to a Run outcome. None means 'not fatal by itself'."""
+    if not outcome.error:
+        return None
+    if "yuno_budget_exceeded" in outcome.error:
+        return RunStatus.limit_exceeded, "cost"
+    if "cassette_miss" in outcome.error:
+        return RunStatus.failed, "cassette_miss"
+    return RunStatus.failed, f"runtime error: {outcome.error_kind}"
+
+
+async def execute_step(step_id: uuid.UUID) -> None:
+    step, run, agent = await _load(step_id)
+    run_id_var.set(str(run.id))
+    step_id_var.set(str(step.id))
+    limits = Limits(**run.limits).merged_with(agent.limits, engine.platform_ceiling())
+    state = RunState.model_validate(run.state)
+    memory = await memory_section_for(agent, run) if memory_section_for else ""
+    skills = await skills_for(agent, run) if skills_for else []
+    spec = StepSpec(step_id=str(step.id), agent=agent, system_prompt=prompts.system_prompt(agent, memory),
+                    user_message=prompts.step_input(state, step.node_id),
+                    timeout_seconds=float(limits.step_timeout_seconds or 180), skills=skills)
+    runtime = runtime_for(agent)
+    async with session_scope() as s:
+        await emit(s, run.id, "step_started", {"node": step.node_id, "agent": agent.name, "model": agent.model,
+                                               "runtime": agent.runtime_profile.value}, step_id=step.id)
+    directory: Path | None = None
+    stop_reason: tuple[RunStatus, str] | None = None
+    try:
+        session_id, directory = await runtime.create_session(spec)
+        await _set_step(step.id, session_id=session_id, runtime=agent.runtime_profile.value)
+        deadline = asyncio.get_running_loop().time() + spec.timeout_seconds
+        text_ = spec.user_message
+        retries = limits.handoff_retries if limits.handoff_retries is not None else 2
+        for attempt in range(retries + 1):
+            task = asyncio.create_task(runtime.prompt(session_id, directory, spec, text_))
+            verdict = await _supervise(step.id, run.id, task, deadline)
+            if verdict:
+                task.cancel()
+                with contextlib.suppress(Exception):
+                    await runtime.abort(session_id, directory)
+                with contextlib.suppress(BaseException):
+                    await task
+                stop_reason = {"cancelled": (RunStatus.cancelled, "cancelled"),
+                               "timeout": (RunStatus.limit_exceeded, "step_timeout"),
+                               "taken_over": (RunStatus.failed, "lease_lost")}[verdict]
+                break
+            outcome = task.result()
+            await _set_step(step.id, handoff_attempts=attempt + 1)
+            if await _has_handoff(step.id):
+                break
+            fatal = _classify(outcome)
+            if fatal:
+                stop_reason = fatal
+                break
+            if attempt == retries:
+                stop_reason = (RunStatus.failed, "no valid handoff")
+                break
+            async with session_scope() as s:
+                await emit(s, run.id, "handoff_reminder", {"attempt": attempt + 1}, step_id=step.id)
+            text_ = prompts.HANDOFF_REMINDER
+    except httpx.HTTPError as exc:
+        log.exception("runtime call failed")
+        stop_reason = (RunStatus.failed, f"runtime unavailable: {type(exc).__name__}")
+    finally:
+        if directory is not None:
+            with contextlib.suppress(Exception):
+                await runtime.dispose(directory)
+
+    async with session_scope() as s:
+        step = await s.get(Step, step_id, with_for_update=True)
+        run = await s.get(Run, step.run_id, with_for_update=True)
+        step.ended_at = engine.now()
+        step.lease_until = None
+        if stop_reason is None and step.status == StepStatus.running:
+            step.status = StepStatus.submitted
+            await emit(s, run.id, "step_finished", {"status": "submitted", "tokens_in": step.tokens_in,
+                                                    "tokens_out": step.tokens_out, "cost_usd": float(step.cost_usd),
+                                                    "tool_calls": step.tool_calls}, step_id=step.id)
+            if run.cancel_requested:
+                await engine.finish_run(s, run, RunStatus.cancelled, "cancelled")
+            else:
+                await engine.advance(s, run, step)
+        elif stop_reason is not None:
+            status, reason = stop_reason
+            step.status = {RunStatus.cancelled: StepStatus.aborted,
+                           RunStatus.limit_exceeded: StepStatus.timed_out}.get(status, StepStatus.failed)
+            if reason not in ("step_timeout",) and status == RunStatus.limit_exceeded:
+                step.status = StepStatus.failed
+            step.status_reason = reason
+            await emit(s, run.id, "step_finished", {"status": step.status, "reason": reason}, step_id=step.id)
+            await engine.finish_run(s, run, status, reason)
+
+
+async def _tick_loop(name: str, every: float, fn: Tick) -> None:
+    while True:
+        try:
+            await fn()
+        except Exception:  # noqa: BLE001 - keep the worker alive; the failure is logged
+            log.exception("tick failed", extra=log_fields(tick=name))
+        await asyncio.sleep(every)
+
+
+async def step_loop(concurrency: int) -> None:
+    settings = get_settings()
+    running: set[asyncio.Task] = set()
+    while True:
+        running = {t for t in running if not t.done()}
+        if len(running) < concurrency:
+            step_id = await claim_step()
+            if step_id is not None:
+                running.add(asyncio.create_task(_guarded(step_id)))
+                continue
+        await asyncio.sleep(settings.worker_poll_seconds)
+
+
+async def _guarded(step_id: uuid.UUID) -> None:
+    try:
+        await execute_step(step_id)
+    except Exception:
+        log.exception("step crashed", extra=log_fields(step_id=str(step_id)))
+        async with session_scope() as s:
+            step = await s.get(Step, step_id)
+            run = await s.get(Run, step.run_id)
+            step.status = StepStatus.failed
+            step.status_reason = "worker error"
+            await engine.finish_run(s, run, RunStatus.failed, "worker error")
+
+
+async def main(concurrency: int = 4) -> None:
+    setup_logging("worker")
+    from yuno.orchestrator import plugins  # noqa: F401  (registers ticks and hooks)
+
+    log.info("worker starting", extra=log_fields(ticks=[t[0] for t in TICKS]))
+    await asyncio.gather(step_loop(concurrency), *(_tick_loop(n, e, f) for n, e, f in TICKS))

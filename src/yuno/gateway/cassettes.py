@@ -1,0 +1,60 @@
+"""Cassettes: recorded real model calls, keyed by a normalised hash of the request."""
+
+import copy
+import hashlib
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+_ENV_BLOCK = re.compile(r"<env>.*?</env>", re.DOTALL)
+_UUID = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", re.I)
+_ISO_TS = re.compile(r"\b\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?\b")
+_SESSION = re.compile(r"\bses_[A-Za-z0-9]+\b")
+_MODEL_LINE = re.compile(r"You are powered by the model named [^\n.]+\.?")
+_VOLATILE_KEYS = {"metadata", "cache_control", "stream"}
+
+
+def _scrub_text(text: str) -> str:
+    text = _ENV_BLOCK.sub("<env/>", text)
+    text = _MODEL_LINE.sub("", text)
+    text = _UUID.sub("<uuid>", text)
+    text = _ISO_TS.sub("<ts>", text)
+    return _SESSION.sub("<session>", text)
+
+
+def _scrub(obj: Any) -> Any:
+    if isinstance(obj, str):
+        return _scrub_text(obj)
+    if isinstance(obj, list):
+        return [_scrub(v) for v in obj]
+    if isinstance(obj, dict):
+        return {k: _scrub(v) for k, v in obj.items() if k not in _VOLATILE_KEYS}
+    return obj
+
+
+def normalise(body: dict[str, Any]) -> dict[str, Any]:
+    """Remove run-specific content (IDs, timestamps, OpenCode's env block) so keys are stable."""
+    return _scrub(copy.deepcopy(body))
+
+
+def cassette_key(body: dict[str, Any]) -> str:
+    canonical = json.dumps(normalise(body), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(canonical.encode()).hexdigest()
+
+
+class CassetteStore:
+    def __init__(self, root: str | Path):
+        self.root = Path(root)
+
+    def _path(self, key: str) -> Path:
+        return self.root / key[:2] / f"{key}.json"
+
+    def get(self, key: str) -> dict[str, Any] | None:
+        path = self._path(key)
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+    def put(self, key: str, record: dict[str, Any]) -> None:
+        path = self._path(key)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(record, indent=1, ensure_ascii=False), encoding="utf-8")
