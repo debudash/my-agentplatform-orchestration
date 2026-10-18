@@ -4,6 +4,7 @@ resumes Runs once every action of the awaiting Step is decided. The model is nev
 import asyncio
 import uuid
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
 
@@ -58,7 +59,18 @@ def target_for(tool: str) -> Target:
     return TARGETS[tool]
 
 
-async def claim() -> uuid.UUID | None:
+
+# ISS-032: an executor whose lease lapsed mid-call kept going and overwrote the status and result written by the
+# executor that re-claimed the action (a late "failed" or "approved" could even undo "executed"). Each claim now
+# carries a fresh token: the holder renews its lease while the call is in flight, and every write after the
+# call is conditional on still holding that token, so a stale executor's writes change nothing.
+@dataclass(frozen=True)
+class Claim:
+    action_id: uuid.UUID
+    token: uuid.UUID
+
+
+async def claim() -> Claim | None:
     """One approved action with a matching Approval, or one whose executing claim lapsed (a crashed worker).
 
     Only actions of Runs in awaiting_approval qualify (ISS-030): a Run leaves that status either by resuming,
@@ -78,66 +90,93 @@ async def claim() -> uuid.UUID | None:
         action.status = Status.executing
         action.execution_attempts += 1
         action.lease_until = engine.now() + lease
-        return action.id
+        action.claim_token = uuid.uuid4()
+        return Claim(action.id, action.claim_token)
 
 
-async def execute(action_id: uuid.UUID) -> None:
+def _held(c: Claim):  # noqa: ANN202
+    return (ProposedAction.id == c.action_id, ProposedAction.status == Status.executing,
+            ProposedAction.claim_token == c.token)
+
+
+async def _renew(c: Claim) -> None:
+    """Keep the lease while the target call is in flight."""
+    lease = get_settings().executor_lease_seconds
+    while True:
+        await asyncio.sleep(lease / 3)
+        async with session_scope() as s:
+            await s.execute(update(ProposedAction).where(*_held(c))
+                            .values(lease_until=engine.now() + timedelta(seconds=lease)))
+
+
+async def execute(c: Claim) -> None:
     async with session_scope() as s:
-        action = await s.get(ProposedAction, action_id)
-        approval = (await s.execute(select(Approval).where(Approval.proposed_action_id == action_id))).scalar_one()
+        action = (await s.execute(select(ProposedAction).where(*_held(c)))).scalar_one_or_none()
+        if action is None:
+            log.warning("claim lost before executing", extra=log_fields(proposed_action_id=str(c.action_id)))
+            return
+        approval = (await s.execute(select(Approval).where(Approval.proposed_action_id == c.action_id))).scalar_one()
         args, key, run_id, attempts, tool = dict(action.args), action.idempotency_key, action.run_id, \
             action.execution_attempts, action.tool
     if args_hash(args) != approval.args_hash:  # what runs must be exactly what was approved
-        await _finish(action_id, run_id, Status.failed, {"error": "arguments differ from the approved hash"},
-                      "action_failed")
+        await _finish(c, run_id, Status.failed, {"error": "arguments differ from the approved hash"}, "action_failed")
         return
-    error: str | None = None
-    for delay in (*BACKOFF, None):
-        try:
-            result = await target_for(tool)(args, key)
-        except Transient as exc:
-            error = str(exc)
-            if delay is not None:
-                await asyncio.sleep(delay)
-                continue
-            break
-        except Permanent as exc:
-            await _finish(action_id, run_id, Status.failed, {"error": str(exc)}, "action_failed")
-            return
-        await _finish(action_id, run_id, Status.executed, result, "action_executed")
+    renewal = asyncio.create_task(_renew(c))
+    try:
+        outcome = await _attempt(tool, args, key)
+    finally:
+        renewal.cancel()
+    if outcome is not None:
+        await _finish(c, run_id, *outcome)
         return
     if attempts >= get_settings().executor_max_attempts:
-        await _finish(action_id, run_id, Status.failed, {"error": f"gave up after {attempts} attempts: {error}"},
-                      "action_failed")
+        await _finish(c, run_id, Status.failed, {"error": f"gave up after {attempts} attempts"}, "action_failed")
         return
-    log.warning("target unavailable, will retry", extra=log_fields(proposed_action_id=str(action_id), error=error))
     async with session_scope() as s:  # the same key is reused next time, so a retry can never apply twice
-        await s.execute(update(ProposedAction).where(ProposedAction.id == action_id)
-                        .values(status=Status.approved, lease_until=None))
-        await emit(s, run_id, "action_retry", {"proposed_action_id": str(action_id), "attempts": attempts,
-                                               "error": error})
+        released = (await s.execute(update(ProposedAction).where(*_held(c))
+                                    .values(status=Status.approved, lease_until=None, claim_token=None)
+                                    .returning(ProposedAction.id))).first()
+        if released:
+            log.warning("target unavailable, will retry", extra=log_fields(proposed_action_id=str(c.action_id)))
+            await emit(s, run_id, "action_retry", {"proposed_action_id": str(c.action_id), "attempts": attempts})
 
 
-async def _finish(action_id: uuid.UUID, run_id: uuid.UUID, status: Status, result: dict[str, Any],
-                  event: str) -> None:
+async def _attempt(tool: str, args: dict[str, Any], key: str) -> tuple[Status, dict[str, Any], str] | None:
+    """Call the target, retrying transient errors with backoff. None means 'still unavailable, try later'."""
+    for delay in (*BACKOFF, None):
+        try:
+            return Status.executed, await target_for(tool)(args, key), "action_executed"
+        except Transient as exc:
+            log.info("transient target error", extra=log_fields(error=str(exc)))
+            if delay is None:
+                return None
+            await asyncio.sleep(delay)
+        except Permanent as exc:
+            return Status.failed, {"error": str(exc)}, "action_failed"
+    return None
+
+
+async def _finish(c: Claim, run_id: uuid.UUID, status: Status, result: dict[str, Any], event: str) -> None:
     async with session_scope() as s:
-        action = await s.get(ProposedAction, action_id, with_for_update=True)
-        action.status = status
-        action.result = result
-        action.lease_until = None
-        if status == Status.executed:
-            action.executed_at = engine.now()
-        await emit(s, run_id, event, {"proposed_action_id": str(action_id), "attempts": action.execution_attempts,
-                                      **result}, step_id=action.step_id)
+        done = (await s.execute(update(ProposedAction).where(*_held(c)).values(
+            status=status, result=result, lease_until=None, claim_token=None,
+            executed_at=engine.now() if status == Status.executed else None)
+            .returning(ProposedAction.step_id, ProposedAction.execution_attempts))).first()
+        if done is None:  # another executor holds the claim now; its outcome stands
+            log.warning("claim lost; outcome dropped", extra=log_fields(proposed_action_id=str(c.action_id),
+                                                                        status=status.value))
+            return
+        await emit(s, run_id, event, {"proposed_action_id": str(c.action_id), "attempts": done[1], **result},
+                   step_id=done[0])
 
 
 async def execute_approved(limit: int = 10) -> None:
     """Executor tick: carry out approved actions, then resume Runs whose actions are all decided."""
     for _ in range(limit):
-        action_id = await claim()
-        if action_id is None:
+        held = await claim()
+        if held is None:
             break
-        await execute(action_id)
+        await execute(held)
     await resume_decided()
 
 

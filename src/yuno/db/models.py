@@ -245,6 +245,7 @@ class ProposedAction(Base):
     result: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     execution_attempts: Mapped[int] = mapped_column(Integer, default=0)
     lease_until: Mapped[datetime | None] = _ts(nullable=True)  # an executor's claim; a lapsed one is re-claimed
+    claim_token: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)  # ISS-032
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _ts()
     executed_at: Mapped[datetime | None] = _ts(nullable=True)
