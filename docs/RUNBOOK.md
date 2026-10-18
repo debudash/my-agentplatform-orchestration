@@ -1,6 +1,6 @@
 # Runbook
 
-Operating procedures for the platform. Each entry follows the same pattern: **symptom → check → action**. Slices add entries as they are built.
+Operating procedures for the platform. Each entry follows the same pattern: **symptom → check → action**.
 
 ## Start, stop, reset
 - **Start:** `make run`. It's ready when `make smoke` passes.
@@ -115,7 +115,4 @@ Operating procedures for the platform. Each entry follows the same pattern: **sy
 - **Symptom:** Runs end `limit_exceeded:rate_limited`, or `rate_limited` events (live mode only). **Check:** the event's `value`: the Agent's `model_calls_per_minute` (default 60). The gateway answers 429 with `retry-after`, which OpenCode honours; the Run fails only if retries run out. **Action:** raise the Agent's limit if the call rate is expected (several Runs of one Agent share it).
 - **Symptom:** a Run ended `failed:cassette_miss` (replay mode, `make eval` or no API key). **Check:** the `cassette_miss` event names the request key and model; the gateway answers 400 at once, so the Run fails in seconds. **Action:** record the missing calls with `make eval-record` (needs `ANTHROPIC_API_KEY`), or set the key to run live. A prompt change changes the keys of every call after it.
 - **Symptom:** the first Step of an Agent is slow (tens of seconds) and later ones are fast. **Check:** `SELECT config_hash, slot, step_id, last_used_at FROM runtime_slots ORDER BY last_used_at DESC;`. **Action:** none: the first Step of an Agent version boots an OpenCode instance in a new runtime slot; later Steps reuse it until it has been idle for `RUNTIME_SLOT_IDLE_SECONDS` (300) or more than `RUNTIME_SLOTS_KEPT_IDLE` (8) other slots are idle. Editing the Agent (a new version) starts a new slot. To free memory at once, `docker compose restart opencode` (slots rebuild on demand).
-
 - **Symptom:** every Step fails `runtime unavailable: HTTPStatusError` and the OpenCode log shows `All fibers interrupted without error` (in `getModel`). **Check:** `SELECT data, created_at FROM events WHERE type = 'runtime_warmup' ORDER BY id DESC LIMIT 3;`. **Action:** `docker compose restart opencode worker`. The worker warms OpenCode with one uninterrupted prompt before it runs Steps (ISS-080); if OpenCode alone restarts, the next runtime error marks it cold, but a Step aborted in that window can still break the fresh process.
-
-_The remaining slices add their entries here._

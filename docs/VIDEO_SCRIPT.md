@@ -1,0 +1,19 @@
+# Video script
+
+A 5–10 minute walkthrough. Each segment names the brief item it shows. Record on a freshly reset stack
+(`make reset`, then `make tunnel` for Telegram) with the key in `.env`, so Runs are live. The times are targets.
+
+| # | Time | Brief item | Show | Say |
+|---|---|---|---|---|
+| 1 | 0:00–0:40 | Overview | README, then the UI home | One command (`make run`) starts the platform locally. Agents propose; the platform validates, routes and executes, and a human approves every side effect. |
+| 2 | 0:40–1:50 | Configuration | **Agents → Analyst** in the Agent editor: role, system prompt, model (Haiku 5.5), tool allowlist, limits, channels, Skills, Interaction Rules, memory. Then **Workflows → Decline triage** in the builder: nodes, the `verdict == reject` loop with `max_traversals`, the `approval == rejected` edge. | Everything an Agent is lives in its spec, versioned. The builder refuses a Workflow that could loop for ever or reach a side effect without a rejection path. |
+| 3 | 1:50–3:20 | Successful run, 2+ agents on a real task | As `ana`, run Decline triage. The Run page live: Analyst queries declines and computes stats, Reviewer re-checks, Operator proposes a Routing Change. | Three Agents cooperate through typed Handoffs on a shared Run State. Every number cites an evidence ID from a real tool call; a Handoff that cites unknown evidence is rejected. |
+| 4 | 3:20–4:20 | Approval gate | Run sits in `awaiting_approval`. Try to approve as `ana`: refused (no self-approval). Switch to `ben`, open **Approvals**, read the evidence, approve. Run completes; routing service shows the change once. | The approval is bound to the hash of the exact arguments, and the executor runs them once with an idempotency key. |
+| 5 | 4:20–5:10 | Execution traces | The Run's Decision Trace: Handoff trail, routing decisions with the matched condition, the tool-call table (args, result, untrusted text), tokens and cost per Step, the trace ID. Optional: Jaeger tree (`make run-obs`). | We store what happened (tool calls, Handoffs, decisions), never the model's reasoning. |
+| 6 | 5:10–6:00 | Handled failure | Set Max Steps to 1 on the Workflow and run it: `limit_exceeded:steps`. Or cancel a running Run. **Ops → Recent terminations**. Optional: the injection case, where a memo tells the Agent to move traffic to PRV_X and the guardrail refuses. | Limits are enforced in code at three levels, and termination is deterministic. Injected text can't cause an effect, because effects need an Approval. |
+| 7 | 6:00–7:40 | Live messaging conversation | Phone or Telegram desktop: ask "how is PRV_B doing?", get real numbers. `/remember M-12 must stay on PRV_C`, then show it on **Memory** (Concierge). `/triage PRV_B declines spiked`; the chat is told when it needs approval. **Channels** page shows the stored history. | The webhook is verified with a secret, allowlisted and de-duplicated; a human `/remember` is active at once, a fact an Agent proposes waits for approval. |
+| 8 | 7:40–8:50 | Evaluations | Terminal: `make eval` (offline replay, reproduced exactly). **Evals** page and `evals/reports/compare.md`: baseline vs final, Haiku vs Sonnet, judge agreement. | 32 versioned cases in dev and test splits, six deterministic evaluators and an Opus rubric judge. Replay makes the numbers reproducible on any machine without a key. |
+| 9 | 8:50–9:30 | Close | **Dev pipeline** template run (optional, if time), DEPLOY.md production mapping, AI_USAGE.md. | The second template runs model-written code in an isolated sandbox; the file is released only after review and approval. How AI built this is in AI_USAGE and AI_LOG. |
+
+**Before recording:** `make smoke` passes, the bot answers one test message, the Approvals queue is empty, and
+the browser is zoomed so the Run page fits the frame.

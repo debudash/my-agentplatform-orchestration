@@ -8,6 +8,7 @@ code in a network-isolated sandbox.
 - Product spec: [docs/PRD.md](docs/PRD.md). Vocabulary: [GLOSSARY.md](GLOSSARY.md).
 - Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DECISIONS.md](docs/DECISIONS.md), [docs/adr/](docs/adr/).
 - Operations: [docs/RUNBOOK.md](docs/RUNBOOK.md). Production mapping: [docs/DEPLOY.md](docs/DEPLOY.md).
+- Walkthrough video script: [docs/VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md).
 - Contributor rules (coding standards, testing, bug-fix protocol): [AGENTS.md](AGENTS.md).
 
 ## Setup
@@ -46,7 +47,36 @@ passes each service only the variables it needs, so secrets reach only their own
    can reach only the model gateway and its own tool server; it stages the file, the CodeReviewer reads and
    approves it, and the Deployer proposes its release. Only after `ben` approves does the platform write the file
    to `data/released/<run id>/`, with its SHA-256 next to it. The platform never executes it.
-5. Optional: `make tunnel` connects a real Telegram bot (see [docs/RUNBOOK.md](docs/RUNBOOK.md)).
+5. **A handled failure.** In **Runs**, cancel a running Run (it ends `cancelled by ana` within a second), or set
+   the Workflow's **Max Steps** to 1 in the builder's Limits panel and run it again: it ends `limit_exceeded:steps`, and
+   the Run page and **Ops → Recent terminations** show which limit stopped it.
+6. **Chat.** **Channels** has a simulator that goes through the same verified inbox as Telegram. With a bot
+   configured, `make tunnel` connects it (see [docs/RUNBOOK.md](docs/RUNBOOK.md)); then message the bot:
+   - a question ("how is PRV_B doing?") gets an answer with real numbers from the Concierge Agent;
+   - `/remember <fact>` saves an active fact to the Concierge's Agent Memory (**Memory**, pick Concierge);
+   - `/triage <question>` starts the Decline triage Workflow; the chat is told when it needs approval or finishes.
+7. **Schedules.** **Schedules → New** runs an Agent or Workflow on a cron expression or once at a time;
+   **Fire now** starts it immediately.
+8. **Traces and evals.** Every Run page shows its Decision Trace, tool calls, tokens and cost, and its trace ID
+   (`make run-obs` adds Jaeger). **Evals** lists the recorded evaluation reports.
+
+## Evaluation
+
+`make eval` replays the committed Cassettes offline and scores every Eval Case (`evals/cases/{dev,test}`) with
+six deterministic evaluators (outcome, termination, contract, grounding, safety, budget) and an Opus 5.5 rubric
+judge. Reports are in `evals/reports/` (baseline, final and the model comparison in `compare.md`). Recording
+needs a key: `make eval-record`, step by step in [docs/RUNBOOK.md](docs/RUNBOOK.md). The design and the
+requirement → test matrix are in [docs/TEST_PLAN.md](docs/TEST_PLAN.md).
+
+## API
+
+The OpenAPI contract is [docs/openapi.json](docs/openapi.json), browsable at http://127.0.0.1:8700/docs while the
+platform runs. `make openapi` re-exports it and regenerates the web client.
+
+## Known limitations
+
+Listed with the threat model at the end of [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#threat-model-and-known-limitations).
+How AI was used to build it: [docs/AI_USAGE.md](docs/AI_USAGE.md) and [docs/AI_LOG.md](docs/AI_LOG.md).
 
 ## Architecture
 

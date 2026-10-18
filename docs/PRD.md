@@ -281,7 +281,8 @@ Actors: **Operator** (configures and runs agents), **Approver** (risk/ops lead w
   - PDF: working end-to-end demo 40, architecture and code quality 30, UI/UX and configurability 20, documentation 10.
 - **Build method:** a tracer bullet (S0), then vertical slices S1–S14. Each slice is built test-first from its acceptance criteria, reviewed with `/code-review` (standards and spec), and merged only when its definition of done in AGENTS.md is met.
 - **Morning dependency:** Cassettes and the eval reports need one live recording run with `ANTHROPIC_API_KEY` set (`make eval-record`). Live Telegram needs `TELEGRAM_BOT_TOKEN` and the tunnel.
-- Related documents: [USERS](USERS.md), [ARCHITECTURE](ARCHITECTURE.md), [TEST_PLAN](TEST_PLAN.md), [DEPLOY](DEPLOY.md), [RUNBOOK](RUNBOOK.md), [AI_USAGE](AI_USAGE.md), [AI_LOG](AI_LOG.md), [ISSUE_LOG](ISSUE_LOG.md), [ADRs](adr/).
+- **Parked for later (raised 2026-10-18, no decision yet):** who may read which memories. Today any signed-in user can read every Agent's memories and only operators change them; the Memory page shows one Agent at a time. Options discussed: an "All agents" view, Conversation Memory restricted to operators, and `/remember` aimed at another Agent from chat (which would then have to land as a Pending Memory, per A8).
+- Related documents: [USERS](USERS.md), [VIDEO_SCRIPT](VIDEO_SCRIPT.md), [ARCHITECTURE](ARCHITECTURE.md), [TEST_PLAN](TEST_PLAN.md), [DEPLOY](DEPLOY.md), [RUNBOOK](RUNBOOK.md), [AI_USAGE](AI_USAGE.md), [AI_LOG](AI_LOG.md), [ISSUE_LOG](ISSUE_LOG.md), [ADRs](adr/).
 
 ## Slices & Acceptance Criteria
 
