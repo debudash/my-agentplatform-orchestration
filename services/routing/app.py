@@ -16,7 +16,7 @@ from decimal import Decimal
 from fastapi import FastAPI, Header, HTTPException, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import DateTime, Integer, Numeric, String, func, select
+from sqlalchemy import DateTime, Integer, Numeric, String, func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -133,11 +133,19 @@ async def healthz() -> dict[str, str]:
 @app.post("/routes/changes", status_code=201)
 async def apply_change(body: ChangeIn, idempotency_key: str = Header(min_length=8, max_length=128)) -> ChangeOut:
     request_hash = _hash(body)
-    replay = await _existing(idempotency_key, request_hash)
-    if replay is not None:
-        return replay  # type: ignore[return-value]
     try:
         async with sessions() as s, s.begin():
+            # ISS-031: a duplicate arriving while the first request was still in flight missed the key, waited
+            # for the split's row lock, then found the split drained and got 422 instead of the original. The
+            # key is now locked and looked up inside the transaction, before the split is checked, so the
+            # duplicate waits for the first to commit and then replays it.
+            await s.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"), {"k": idempotency_key})
+            found = (await s.execute(select(RouteChange).where(RouteChange.idempotency_key == idempotency_key)))\
+                .scalar_one_or_none()
+            if found is not None:
+                if found.request_hash != request_hash:
+                    raise HTTPException(422, "this Idempotency-Key was already used for a different request")
+                return JSONResponse(_out(found, replayed=True).model_dump(mode="json"), status_code=200)  # type: ignore[return-value]
             rows = {r.provider: r for r in (await s.execute(
                 select(MerchantRoute).where(MerchantRoute.merchant == body.merchant).with_for_update())).scalars()}
             source = rows.get(body.from_provider)
