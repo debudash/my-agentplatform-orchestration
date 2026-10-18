@@ -4,6 +4,7 @@ import { api, getUser, setUser } from "./api/client";
 import AgentsPage from "./pages/AgentsPage";
 import RunsPage from "./pages/RunsPage";
 import RunPage from "./pages/RunPage";
+import SchedulesPage from "./pages/SchedulesPage";
 
 const USERS = [
   { id: "ana", label: "ana (operator)" },
@@ -24,6 +25,7 @@ export default function App() {
         <nav>
           <NavLink to="/" end>Runs</NavLink>
           <NavLink to="/agents">Agents</NavLink>
+          <NavLink to="/schedules">Schedules</NavLink>
         </nav>
         <span className={`mode mode-${mode}`} title="Model gateway mode">model: {mode}</span>
         <label className="user">user
@@ -36,6 +38,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<RunsPage />} />
           <Route path="/agents" element={<AgentsPage />} />
+          <Route path="/schedules" element={<SchedulesPage />} />
           <Route path="/runs/:id" element={<RunPage />} />
         </Routes>
       </main>
