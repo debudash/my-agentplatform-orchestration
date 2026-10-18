@@ -4433,6 +4433,15 @@
     ],
     "title": "Principal"
    },
+   "ProposedActionKind": {
+    "type": "string",
+    "enum": [
+     "side_effect",
+     "tool_call"
+    ],
+    "title": "ProposedActionKind",
+    "description": "side_effect: carried out by the executor after approval. tool_call: a non-autonomous Tool call held\ninside its Step until a human decides (Interaction Rules, decision A24); the executor never touches it."
+   },
    "ProposedActionOut": {
     "properties": {
      "id": {
@@ -4453,6 +4462,9 @@
      "tool": {
       "type": "string",
       "title": "Tool"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/ProposedActionKind"
      },
      "args": {
       "additionalProperties": true,
@@ -4573,6 +4585,7 @@
      "run_id",
      "step_id",
      "tool",
+     "kind",
      "args",
      "args_hash",
      "idempotency_key",
@@ -4618,6 +4631,9 @@
       "type": "string",
       "title": "Tool"
      },
+     "kind": {
+      "$ref": "#/components/schemas/ProposedActionKind"
+     },
      "args": {
       "additionalProperties": true,
       "type": "object",
@@ -4655,6 +4671,7 @@
     "required": [
      "id",
      "tool",
+     "kind",
      "args",
      "status",
      "evidence_ids",

@@ -6,7 +6,16 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from yuno.domain.models import AgentSpec, Decision, FieldType, Op, OutputContract, ProposedActionStatus, WorkflowSpec
+from yuno.domain.models import (
+    AgentSpec,
+    Decision,
+    FieldType,
+    Op,
+    OutputContract,
+    ProposedActionKind,
+    ProposedActionStatus,
+    WorkflowSpec,
+)
 
 
 class AgentOut(BaseModel):
@@ -136,6 +145,7 @@ class RunSummary(BaseModel):
 class ProposedActionSummary(BaseModel):
     id: uuid.UUID
     tool: str
+    kind: ProposedActionKind
     args: dict[str, Any]
     status: ProposedActionStatus
     evidence_ids: list[str]
@@ -201,6 +211,7 @@ class ProposedActionOut(BaseModel):
     run_id: uuid.UUID
     step_id: uuid.UUID
     tool: str
+    kind: ProposedActionKind
     args: dict[str, Any]
     args_hash: str
     idempotency_key: str

@@ -12,7 +12,16 @@ from yuno.api.app import db
 from yuno.api.identity import current_principal, require
 from yuno.db.events import emit
 from yuno.db.models import AgentVersion, Approval, ProposedAction, Run, Step, ToolCall
-from yuno.domain.models import Decision, DecisionIn, Principal, ProposedActionStatus, Role, RunState, RunStatus
+from yuno.domain.models import (
+    Decision,
+    DecisionIn,
+    Principal,
+    ProposedActionKind,
+    ProposedActionStatus,
+    Role,
+    RunState,
+    RunStatus,
+)
 from yuno.orchestrator import engine
 
 router = APIRouter(prefix="/proposed-actions", tags=["approvals"])
@@ -26,7 +35,7 @@ async def _out(session: AsyncSession, a: ProposedAction) -> schemas.ProposedActi
     calls = {c.evidence_id: c for c in (await session.execute(select(ToolCall).where(
         ToolCall.run_id == a.run_id, ToolCall.ok.is_(True), ToolCall.evidence_id.in_(a.evidence_ids or [])))).scalars()}
     return schemas.ProposedActionOut(
-        id=a.id, run_id=a.run_id, step_id=a.step_id, tool=a.tool, args=a.args, args_hash=a.args_hash,
+        id=a.id, run_id=a.run_id, step_id=a.step_id, tool=a.tool, kind=a.kind, args=a.args, args_hash=a.args_hash,
         idempotency_key=a.idempotency_key, evidence_ids=list(a.evidence_ids or []),
         evidence=[schemas.EvidenceLink(evidence_id=e, tool=calls[e].tool if e in calls else None,
                                        tool_call_id=calls[e].id if e in calls else None) for e in a.evidence_ids or []],
@@ -79,14 +88,16 @@ async def decide(action_id: uuid.UUID, body: DecisionIn, session: AsyncSession =
         raise HTTPException(409, "the action's arguments hash differs from the one you reviewed; reload and decide again")
     if action.expires_at <= engine.now():
         raise HTTPException(409, "this Proposed Action has expired")
-    if run.status != RunStatus.awaiting_approval:
-        raise HTTPException(409, f"the Run is {run.status}, not awaiting approval")
+    # A held tool call (A24) is decided while its Run is running; a side effect once the Run awaits approval.
+    tool_call = action.kind == ProposedActionKind.tool_call
+    if run.status != (RunStatus.running if tool_call else RunStatus.awaiting_approval):
+        raise HTTPException(409, f"the Run is {run.status}, not {'running' if tool_call else 'awaiting approval'}")
     approval = Approval(proposed_action_id=action.id, decision=body.decision.value, decided_by=principal.user,
                         reason=body.reason, args_hash=action.args_hash, created_at=engine.now())
     session.add(approval)
     approved = body.decision == Decision.approve
     action.status = ProposedActionStatus.approved if approved else ProposedActionStatus.rejected
-    if not approved:
+    if not approved and not tool_call:  # the waiting Agent gets a tool call's reason directly
         state = RunState.model_validate(run.state)
         state.approval_feedback.append(body.reason or "rejected without a reason")
         run.state = state.model_dump(mode="json")

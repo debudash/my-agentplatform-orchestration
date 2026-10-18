@@ -239,6 +239,7 @@ class ProposedAction(Base):
     run_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("runs.id"), index=True)
     step_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("steps.id"))
     tool: Mapped[str] = mapped_column(String(64))
+    kind: Mapped[str] = mapped_column(String(16), default="side_effect", server_default="side_effect")
     args: Mapped[dict[str, Any]]
     args_hash: Mapped[str] = mapped_column(String(64))
     idempotency_key: Mapped[str] = mapped_column(String(64), unique=True)

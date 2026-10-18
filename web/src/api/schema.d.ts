@@ -1274,6 +1274,13 @@ export interface components {
             /** Roles */
             roles: components["schemas"]["Role"][];
         };
+        /**
+         * ProposedActionKind
+         * @description side_effect: carried out by the executor after approval. tool_call: a non-autonomous Tool call held
+         *     inside its Step until a human decides (Interaction Rules, decision A24); the executor never touches it.
+         * @enum {string}
+         */
+        ProposedActionKind: "side_effect" | "tool_call";
         /** ProposedActionOut */
         ProposedActionOut: {
             /**
@@ -1293,6 +1300,7 @@ export interface components {
             step_id: string;
             /** Tool */
             tool: string;
+            kind: components["schemas"]["ProposedActionKind"];
             /** Args */
             args: {
                 [key: string]: unknown;
@@ -1350,6 +1358,7 @@ export interface components {
             id: string;
             /** Tool */
             tool: string;
+            kind: components["schemas"]["ProposedActionKind"];
             /** Args */
             args: {
                 [key: string]: unknown;

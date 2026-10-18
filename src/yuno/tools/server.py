@@ -31,7 +31,7 @@ from yuno.executor import proposals
 from yuno.memory import store as memory_store
 from yuno.observability.logging import get_logger, log_fields, step_id_var
 from yuno.settings import get_settings
-from yuno.tools import guardrails, handoffs, payments, providers
+from yuno.tools import guardrails, handoffs, interaction, payments, providers
 from yuno.tools.context import StepContext, ToolDenied, admit, error, load_step_context, record
 from yuno.tools.evidence import evidence_id
 from yuno.tools.untrusted import UNTRUSTED_NOTE, wrap
@@ -55,11 +55,15 @@ async def _run(ctx: Context, tool: str, args: dict[str, Any],
                body: Callable[[StepContext], Awaitable[ToolResult]], read_only: bool = True) -> str:
     started = time.monotonic()
     step_ctx: StepContext | None = None
+    held: interaction.Held | None = None
     attempts = 0
     try:
         step_ctx = await load_step_context(_step_header(ctx))
         step_id_var.set(str(step_ctx.step_id))
         await admit(step_ctx, tool)
+        held = await interaction.hold_if_required(step_ctx, tool, args)
+        if held is not None and held.refusal is not None:
+            raise ToolDenied(held.refusal.code, held.refusal.message)
         delay = 0.2
         while True:
             attempts += 1
@@ -80,6 +84,8 @@ async def _run(ctx: Context, tool: str, args: dict[str, Any],
     except Exception as exc:  # noqa: BLE001 - typed error back to the agent, details in the log
         log.exception("tool failed", extra=log_fields(tool=tool))
         result = error(ToolErrorCode.UPSTREAM_ERROR, f"{tool} failed: {type(exc).__name__}")
+    if held is not None and held.refusal is None:
+        await interaction.carried_out(held, result)
     await record(step_ctx, tool, args, result, started, attempts or 1)
     return result.model_dump_json(exclude_none=True)
 

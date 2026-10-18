@@ -361,6 +361,7 @@ class ToolErrorCode(StrEnum):
     NOT_ALLOWED = "NOT_ALLOWED"
     LIMIT_EXCEEDED = "LIMIT_EXCEEDED"
     UPSTREAM_ERROR = "UPSTREAM_ERROR"
+    NOT_APPROVED = "NOT_APPROVED"
 
 
 class ToolError(Strict):
@@ -412,6 +413,14 @@ class ToolResult(Strict):
 
 
 # ---------------------------------------------------------------- Approvals
+
+class ProposedActionKind(StrEnum):
+    """side_effect: carried out by the executor after approval. tool_call: a non-autonomous Tool call held
+    inside its Step until a human decides (Interaction Rules, decision A24); the executor never touches it."""
+
+    side_effect = "side_effect"
+    tool_call = "tool_call"
+
 
 class ProposedActionStatus(StrEnum):
     pending = "pending"

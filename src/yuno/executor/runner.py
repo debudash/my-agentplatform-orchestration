@@ -14,7 +14,13 @@ from sqlalchemy import select, text, update
 from yuno.db.events import emit
 from yuno.db.models import Approval, ProposedAction, Run, Step
 from yuno.db.session import session_scope
-from yuno.domain.models import RESOLVED_ACTION_STATUSES, RoutingChange, RoutingChangeReceipt, RunStatus
+from yuno.domain.models import (
+    RESOLVED_ACTION_STATUSES,
+    ProposedActionKind,
+    RoutingChange,
+    RoutingChangeReceipt,
+    RunStatus,
+)
 from yuno.domain.models import ProposedActionStatus as Status
 from yuno.executor.proposals import args_hash
 from yuno.observability.logging import get_logger, log_fields
@@ -82,7 +88,8 @@ async def claim() -> Claim | None:
             SELECT pa.id FROM proposed_actions pa
             JOIN approvals a ON a.proposed_action_id = pa.id AND a.decision = 'approve' AND a.args_hash = pa.args_hash
             JOIN runs r ON r.id = pa.run_id AND r.status = 'awaiting_approval'
-            WHERE pa.status = 'approved' OR (pa.status = 'executing' AND pa.lease_until < now())
+            WHERE pa.kind = 'side_effect'
+              AND (pa.status = 'approved' OR (pa.status = 'executing' AND pa.lease_until < now()))
             ORDER BY pa.created_at FOR UPDATE OF pa SKIP LOCKED LIMIT 1"""))).first()
         if row is None:
             return None
@@ -190,7 +197,8 @@ async def resume_decided() -> None:
                 continue
             step = (await s.execute(select(Step).where(Step.run_id == run_id).order_by(Step.seq.desc())
                                     .limit(1))).scalar_one()
-            actions = (await s.execute(select(ProposedAction).where(ProposedAction.step_id == step.id))).scalars().all()
+            actions = (await s.execute(select(ProposedAction).where(
+                ProposedAction.step_id == step.id, ProposedAction.kind == ProposedActionKind.side_effect))).scalars().all()
             if not actions or any(a.status not in RESOLVED_ACTION_STATUSES for a in actions):
                 continue
             await engine.resume_after_decisions(s, run, step, list(actions))
