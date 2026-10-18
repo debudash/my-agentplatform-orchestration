@@ -7,10 +7,10 @@ Other periodic jobs (executor, scheduler, inbox, watchdog) register as ticks and
 
 import asyncio
 import contextlib
+import functools
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import timedelta
-from pathlib import Path
 from typing import Any
 
 import httpx
@@ -22,7 +22,7 @@ from yuno.db.session import session_scope
 from yuno.domain.models import AgentSpec, Limits, RunState, RunStatus, SkillCall, StepFailure, StepStatus
 from yuno.observability.logging import get_logger, log_fields, run_id_var, setup_logging, step_id_var
 from yuno.orchestrator import engine, prompts
-from yuno.runtime.opencode import StepOutcome, StepSpec, runtime_for
+from yuno.runtime.opencode import RuntimeSession, StepOutcome, StepSpec, runtime_for
 from yuno.settings import get_settings
 
 log = get_logger("yuno.worker")
@@ -90,7 +90,8 @@ async def _retries_exhausted(run_id: uuid.UUID, step_id: uuid.UUID) -> bool:
                                                        Event.type == "handoff_retries_exhausted"))).first() is not None
 
 
-async def _supervise(step_id: uuid.UUID, run_id: uuid.UUID, task: asyncio.Task, deadline: float) -> str | None:
+async def _supervise(step_id: uuid.UUID, run_id: uuid.UUID, task: asyncio.Task, deadline: float,
+                     renew: Callable[[], Awaitable[None]]) -> str | None:
     """Renew the lease while the runtime works. Returns why we must stop it (cancelled, timeout, ...), if so."""
     settings = get_settings()
     loop = asyncio.get_running_loop()
@@ -106,6 +107,7 @@ async def _supervise(step_id: uuid.UUID, run_id: uuid.UUID, task: asyncio.Task, 
                 return "cancelled"
             if step.status != StepStatus.running:  # the watchdog took it over
                 return "taken_over"
+        await renew()  # the runtime slot's lease, alongside the Step's
         if await _retries_exhausted(run_id, step_id):
             return "no_valid_handoff"
         if loop.time() > deadline:
@@ -161,29 +163,30 @@ async def execute_step(step_id: uuid.UUID) -> None:
     except StepFailure as failure:  # S10 (ISS-066): e.g. a pinned Skill version that no longer exists
         await _fail_before_start(step_id, failure.reason)
         return
-    spec = StepSpec(step_id=str(step.id), agent=agent, system_prompt=prompts.system_prompt(agent, memory),
+    spec = StepSpec(step_id=str(step.id), agent=agent, system_prompt=prompts.system_prompt(agent), step_system=memory,
                     user_message=prompts.step_input(state, step.node_id, extra),
                     timeout_seconds=float(limits.step_timeout_seconds or 180), skills=skills)
     runtime = runtime_for(agent)
     async with session_scope() as s:
         await emit(s, run.id, "step_started", {"node": step.node_id, "agent": agent.name, "model": agent.model,
                                                "runtime": agent.runtime_profile.value}, step_id=step.id)
-    directory: Path | None = None
+    session: RuntimeSession | None = None
     stop_reason: tuple[RunStatus, str] | None = None
     skills_seen: set[str] = set()
     try:
-        session_id, directory = await runtime.create_session(spec)
-        await _set_step(step.id, session_id=session_id, runtime=agent.runtime_profile.value)
+        session = await runtime.create_session(spec)
+        await _set_step(step.id, session_id=session.session_id, runtime=agent.runtime_profile.value)
         deadline = asyncio.get_running_loop().time() + spec.timeout_seconds
         text_ = spec.user_message
         retries = limits.effective("handoff_retries")
         for attempt in range(retries + 1):
-            task = asyncio.create_task(runtime.prompt(session_id, directory, spec, text_))
-            verdict = await _supervise(step.id, run.id, task, deadline)
+            task = asyncio.create_task(runtime.prompt(session, spec, text_))
+            verdict = await _supervise(step.id, run.id, task, deadline,
+                                       functools.partial(runtime.renew, session, step.id))
             if verdict:
                 task.cancel()
                 with contextlib.suppress(Exception):
-                    await runtime.abort(session_id, directory)
+                    await runtime.abort(session)
                 with contextlib.suppress(BaseException):
                     await task
                 stop_reason = {"cancelled": (RunStatus.cancelled, "cancelled"),
@@ -210,16 +213,15 @@ async def execute_step(step_id: uuid.UUID) -> None:
         log.exception("runtime call failed")
         stop_reason = (RunStatus.failed, f"runtime unavailable: {type(exc).__name__}")
     finally:
-        if directory is not None:
+        if session is not None:
             # ISS-067: loads were read only from a finished prompt, so a Step cut off by timeout, cancel, takeover
             # or a runtime error lost them, and the event time was when we read them. Read the session once more
-            # before dispose (seen call IDs aren't repeated); each load carries the runtime's own start time (`at`).
+            # before release (seen call IDs aren't repeated); each load carries the runtime's own start time (`at`).
             if spec.skills:
                 with contextlib.suppress(Exception):
-                    await _record_skills(run.id, step.id, spec, await runtime.skill_calls(session_id, directory),
-                                         skills_seen)
+                    await _record_skills(run.id, step.id, spec, await runtime.skill_calls(session), skills_seen)
             with contextlib.suppress(Exception):
-                await runtime.dispose(directory)
+                await runtime.release(session, step.id, reusable=stop_reason is None)
 
     async with session_scope() as s:
         step = await s.get(Step, step_id, with_for_update=True)

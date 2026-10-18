@@ -158,6 +158,22 @@ class Step(Base):
     __table_args__ = (UniqueConstraint("run_id", "seq"),)
 
 
+class RuntimeSlot(Base):
+    """A warm agent-runtime workspace for one static config, leased to one Step at a time (ISS-070)."""
+
+    __tablename__ = "runtime_slots"
+    token: Mapped[str] = mapped_column(String(64), primary_key=True)  # sent by the runtime as X-Yuno-Step
+    config_hash: Mapped[str] = mapped_column(String(64))
+    slot: Mapped[int] = mapped_column(Integer)
+    base_url: Mapped[str] = mapped_column(String(200))
+    directory: Mapped[str] = mapped_column(Text)
+    step_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True, index=True)
+    leased_until: Mapped[datetime | None] = _ts(nullable=True)
+    last_used_at: Mapped[datetime] = _ts()
+    created_at: Mapped[datetime] = _ts()
+    __table_args__ = (UniqueConstraint("config_hash", "slot"),)
+
+
 class ToolCall(Base):
     __tablename__ = "tool_calls"
     id: Mapped[uuid.UUID] = _id()

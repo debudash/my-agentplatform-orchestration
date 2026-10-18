@@ -368,10 +368,19 @@ class StepSpec(Strict):
 
     step_id: str
     agent: AgentSpec
-    system_prompt: str
+    system_prompt: str = Field(description="The Agent's static instructions, the same for every Step")
+    step_system: str = Field(default="", description="Step-specific system text (e.g. memory), sent with each prompt")
     user_message: str
     timeout_seconds: float
     skills: list[SkillFile] = Field(default_factory=list)
+
+
+class RuntimeSession(Strict):
+    """The runtime session a Step runs in, and the runtime slot (warm workspace) that hosts it."""
+
+    session_id: str
+    directory: str
+    slot_token: str
 
 
 class StepOutcome(Strict):

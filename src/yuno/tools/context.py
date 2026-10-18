@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy import update
 
 from yuno.db.events import emit
-from yuno.db.models import AgentVersion, Run, Step, ToolCall
+from yuno.db.models import AgentVersion, Run, RuntimeSlot, Step, ToolCall
 from yuno.db.session import session_scope
 from yuno.domain.models import AgentSpec, Limits, StepStatus, ToolError, ToolErrorCode, ToolResult
 from yuno.observability.logging import redact_obj
@@ -36,7 +36,11 @@ async def load_step_context(step_header: str | None) -> StepContext:
     if not step_header:
         raise ToolDenied(ToolErrorCode.NOT_ALLOWED, "tool called outside a Step")
     async with session_scope() as s:
-        step = await s.get(Step, uuid.UUID(step_header))
+        # ISS-070: the header holds the runtime slot's token; the slot says which Step is leasing it right now.
+        slot = await s.get(RuntimeSlot, step_header)
+        if slot is None or slot.step_id is None:
+            raise ToolDenied(ToolErrorCode.NOT_ALLOWED, "no Step is running in this runtime slot")
+        step = await s.get(Step, slot.step_id)
         if step is None:
             raise ToolDenied(ToolErrorCode.NOT_ALLOWED, "unknown Step")
         if step.status != StepStatus.running:

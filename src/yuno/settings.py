@@ -61,7 +61,10 @@ class Settings(BaseSettings):
 
     # Worker behaviour.
     worker_poll_seconds: float = 0.5
+    worker_concurrency: int = Field(default=4, ge=1)
     lease_seconds: int = 30
+    # Runtime slots (warm OpenCode workspaces, ISS-070): an idle slot's instance is disposed after this long.
+    runtime_slot_idle_seconds: int = Field(default=600, ge=10)
     approval_ttl_hours: float = 24.0
     # How long a non-autonomous tool call waits for a decision (A24); capped at the Step timeout minus 20 s.
     interaction_approval_wait_seconds: float = Field(default=300.0, gt=0)
