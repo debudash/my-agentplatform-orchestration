@@ -181,18 +181,30 @@ async def run_case(client: httpx.AsyncClient, case: EvalCase, mode: str) -> dict
     return result
 
 
-async def run_demo(client: httpx.AsyncClient, targets: str) -> list[str]:
+async def resolve_demo_targets(client: httpx.AsyncClient, targets: str) -> list[tuple[str, str]]:
+    """Parse `kind:name,...` and check each target exists, so a wrong name stops the runner up front."""
+    # ISS-051: DEMO_TARGETS named the template id `decline-triage` instead of the Workflow's name, and a
+    # missing target was only reported as "skipped", so `make eval-record` recorded no Workflow demo
+    # without anyone noticing. Root cause: targets were resolved lazily and a miss was not an error.
+    # Every target is now resolved before any case runs, and a missing one is a RunnerError (exit 2).
+    resolved = []
+    for target in [t.strip() for t in targets.split(",") if t.strip()]:
+        kind, _, name = target.partition(":")
+        if kind not in ("agent", "workflow") or not name:
+            raise RunnerError(f"demo target {target!r} is not agent:<name> or workflow:<name>")
+        await _target_id(client, kind, name)
+        resolved.append((kind, name))
+    return resolved
+
+
+async def run_demo(client: httpx.AsyncClient, targets: list[tuple[str, str]]) -> list[str]:
     """Run the flagship targets once on the default seed with the UI's default input ({}), so a stack
     without a key can replay them (`make run` + Cassettes from `make eval-record`)."""
     lines = []
     await seed.main(reset=True)
-    for target in [t for t in targets.split(",") if t]:
-        kind, name = target.split(":", 1)
-        try:
-            run_id = await _start(client, kind, name, {})
-        except RunnerError as exc:
-            lines.append(f"demo {target}: skipped ({exc})")
-            continue
+    for kind, name in targets:
+        target = f"{kind}:{name}"
+        run_id = await _start(client, kind, name, {})
         run = await _finish(client, run_id, 600)
         lines.append(f"demo {target}: Run {run_id} {run['status']}")
     return lines
@@ -220,6 +232,7 @@ async def main(argv: list[str] | None = None) -> int:
         try:
             await _preflight(client, args.mode)
             cases = load_cases(args.split)
+            demo_targets = await resolve_demo_targets(client, args.demo_targets) if args.demo else []
         except (RunnerError, ValidationError, ValueError) as exc:
             print(f"eval runner: {exc}", file=sys.stderr)
             return 2
@@ -230,7 +243,7 @@ async def main(argv: list[str] | None = None) -> int:
                 results.append(await run_case(client, case, args.mode))
         finally:
             await seed.main(reset=True)  # leave the default demo data behind
-        demo = await run_demo(client, args.demo_targets) if args.demo else []
+        demo = await run_demo(client, demo_targets) if args.demo else []
 
     summary = report.summarise(results, mode=args.mode, split=args.split, dataset_version=dataset_version(args.split))
     json_path, md_path = report.write(args.out, label, summary, results)
