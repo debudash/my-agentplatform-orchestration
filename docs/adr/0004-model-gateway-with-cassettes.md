@@ -19,6 +19,8 @@ Evaluations therefore measure real model behaviour and still run offline and ide
 
 ## Consequences
 - The gateway is also where budgets are enforced before each call, where tokens and cost are metered, where requests are cleaned for the target model (sampling parameters the model rejects are removed, thinking display is forced to `omitted`), and where a refused call falls back to a second model.
-- Cassette keys hash a normalised request: run IDs, timestamps and OpenCode's environment block are removed, and eval mode uses seeded IDs and a frozen clock. Pinning the OpenCode version is part of keeping keys stable.
+- Cassette keys hash a normalised request: run, step, session and tool-use IDs, timestamps, dates and OpenCode's environment block are removed. An earlier draft added an eval mode with seeded IDs and a frozen clock; it isn't needed, because none of those values reach a key, and the seeded transactions end at a fixed data clock so tool results repeat. `tests/integration/test_s4_key_stability.py` runs one Agent twice through OpenCode and gets the same keys. Pinning the OpenCode version is part of keeping keys stable.
 - Changing a prompt invalidates its Cassettes. `make eval-record` re-records them, which needs an API key.
-- Cassettes are committed with bodies only (no headers), and a test scans them for secrets.
+- Cassettes are committed with bodies only (no headers), and a test scans them, the eval reports and the test fixtures for secrets.
+- Live spend per UTC day is also kept in a ledger file outside the database (`data/spend/`), so recreating the database never resets the daily budget.
+- Scripted runs of the eval runner prove the harness only: their reports carry a banner, they can't be gated, and they are never stored as eval results.

@@ -198,7 +198,7 @@ Actors: **Operator** (configures and runs agents), **Approver** (risk/ops lead w
   - `scripted`: behaviour defined per test.
 - The gateway holds the API key. It meters tokens and cost against a versioned price table, enforces cost budgets before each call, retries 429/529/5xx with backoff, and falls back to a second model when a call is refused.
 - It cleans requests for the target model (removing sampling parameters the model rejects) and forces thinking display to `omitted`, rejecting any request that asks for summarised or progress-update thinking.
-- Cassette keys are hashes of requests with run-specific content removed (IDs, timestamps, OpenCode's environment block). Eval mode uses seeded IDs and a frozen clock.
+- Cassette keys are hashes of requests with run-specific content removed (IDs, timestamps, OpenCode's environment block). Eval mode needs no seeded IDs: Run, Step and Session IDs, tool-use IDs, timestamps and dates are scrubbed from keys, and the seeded transactions end at a fixed data clock (`frozen_clock`), so tool results repeat.
 - If no API key is set, the gateway starts in replay mode.
 - Models: agents default to Claude Haiku 5.5, with Claude Sonnet 5.5 as the fallback after a refusal. The rubric judge uses Claude Opus 5.5. Every Agent can choose its own model and effort.
 
