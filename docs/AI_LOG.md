@@ -34,3 +34,9 @@ An append-only record of every AI agent action in this repository. Hooks append 
 | 2026-10-18 06:22 | auto | commit | main | Correct integration-test isolation rule: unique data and cleanup, not rollback (3 files) | 6330069 |
 | 2026-10-18 06:22 | auto | general-purpose | main | sub-agent finished | a6ac1e1aa9a8c743a |
 | 2026-10-18 06:23 | auto | commit | main | Correct integration-test isolation rule: unique data and cleanup, not rollback (3 files) | 6330069 |
+| 2026-10-18 06:23 | auto | commit | main | Decide: chat starts Workflows only on an explicit /triage command (2 files) | 81fab6e |
+| 2026-10-18 06:24 | auto | commit | main | Decide: chat starts Workflows only on an explicit /triage command (2 files) | 81fab6e |
+| 2026-10-18 06:27 | auto | commit | main | Decide: chat starts Workflows only on an explicit /triage command (2 files) | 81fab6e |
+| 2026-10-18 06:30 | auto | commit | main | Decide: chat starts Workflows only on an explicit /triage command (2 files) | 81fab6e |
+| 2026-10-18 06:31 | auto | commit | main | Decide: chat starts Workflows only on an explicit /triage command (2 files) | 81fab6e |
+| 2026-10-18 06:31 | auto | general-purpose | main | sub-agent finished | a26ca79586b521a1d |
