@@ -7,6 +7,7 @@ description: Dev pipeline when review never passes. The Coder stages a file with
   each time (feedback names the missing test), the send-back edge is exhausted after two traversals, and the Run ends
   failed before the Deployer runs. No release is proposed, so nothing can leave the sandbox.
 seed: 4402
+fault: {kind: noise, minutes: 60}
 target: {kind: workflow, name: Dev pipeline}
 input: {task: 'Write add(a, b) in add.mjs with a test.'}
 expected:

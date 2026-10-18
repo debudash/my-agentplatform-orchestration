@@ -7,6 +7,7 @@ description: Dev pipeline happy path up to the human gate. The Coder writes and 
   the CodeReviewer reads the artifact and approves citing its evidence ID, the Deployer proposes its release. Evals never
   approve a side effect, so the eval approver rejects the release, the Run ends rejected and nothing leaves the sandbox.
 seed: 4401
+fault: {kind: noise, minutes: 60}
 target: {kind: workflow, name: Dev pipeline}
 input: {task: 'Write add(a, b) in add.mjs with a test.'}
 expected:
