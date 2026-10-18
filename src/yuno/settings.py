@@ -88,6 +88,8 @@ class Settings(BaseSettings):
     # need seeded IDs: Run, Step and Session IDs, tool-use IDs, timestamps and dates are scrubbed from them.
     # Test only: in scripted gateway mode, record each Step's prompt as a scripted_prompt event (S8).
     test_capture_prompts: bool = False
+    # Test only: the worker raises once in a Step's supervise loop when the Run input asks for it (ISS-082).
+    test_fault_injection: bool = False
     frozen_clock: str = "2026-10-15T14:30:00+00:00"
     eval_approver: str = "ben"  # the approver who rejects every Proposed Action an eval Run makes
     # Live-mode spend per UTC day, kept outside the database so `down -v` can't reset the daily budget.

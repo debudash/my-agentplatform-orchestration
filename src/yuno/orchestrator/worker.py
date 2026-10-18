@@ -121,6 +121,9 @@ async def _stop_event(run_id: uuid.UUID, step_id: uuid.UUID) -> str | None:
     return next((verdict for kind, verdict in STOP_EVENTS.items() if kind in kinds), None)
 
 
+_faulted: set[uuid.UUID] = set()
+
+
 async def _supervise(step_id: uuid.UUID, run_id: uuid.UUID, task: asyncio.Task, deadline: float,
                      renew: Callable[[], Awaitable[None]]) -> str | None:
     """Renew the lease while the runtime works. Returns why we must stop it (cancelled, timeout, ...), if so."""
@@ -136,6 +139,10 @@ async def _supervise(step_id: uuid.UUID, run_id: uuid.UUID, task: asyncio.Task, 
             if step.status != StepStatus.running:  # the watchdog took it over
                 return "taken_over"
             step.lease_until = engine.now() + timedelta(seconds=settings.lease_seconds)
+            fault = (run.state.get("input") or {}).get("_yuno_test_fault")
+            if settings.test_fault_injection and fault == "supervise" and step_id not in _faulted:
+                _faulted.add(step_id)  # tests only (TEST_FAULT_INJECTION): an unexpected error, once per Step
+                raise RuntimeError("injected supervise fault")
             if run.cancel_requested:
                 return "cancelled"
         await renew()  # the runtime slot's lease, alongside the Step's
@@ -210,7 +217,9 @@ async def execute_step(step_id: uuid.UUID) -> None:
         await emit(s, run.id, "step_started", {"node": step.node_id, "agent": agent.name, "model": agent.model,
                                                "runtime": agent.runtime_profile.value}, step_id=step.id)
     session: RuntimeSession | None = None
+    task: asyncio.Task | None = None
     stop_reason: tuple[RunStatus, str] | None = None
+    clean = False  # the session ended by itself with a Handoff: only then may its slot serve another Step
     skills_seen: set[str] = set()
     try:
         session = await asyncio.wait_for(runtime.create_session(spec), timeout=max(deadline - loop.time(), 0.1))
@@ -240,6 +249,7 @@ async def execute_step(step_id: uuid.UUID) -> None:
                 stop_reason = VERDICTS[verdict]
                 break
             if await _has_handoff(step.id):
+                clean = True
                 break
             fatal = _classify(outcome)
             if fatal:
@@ -258,6 +268,16 @@ async def execute_step(step_id: uuid.UUID) -> None:
         runtime.mark_cold()  # ISS-080: the server may have restarted; warm it up before its next Step
         stop_reason = (RunStatus.failed, f"runtime unavailable: {type(exc).__name__}")
     finally:
+        # ISS-082: any other exception (a database error in _supervise, CancelledError at shutdown) reached here
+        # with no stop reason, so the slot went back to the pool while its prompt was still running, and the next
+        # Step got the same token: the old session's tool calls landed on it. Now only a clean Handoff returns the
+        # slot; on every other path the prompt is cancelled, the session aborted and the slot retired.
+        if session is not None and task is not None and not task.done():
+            task.cancel()
+            with contextlib.suppress(Exception):
+                await runtime.abort(session)
+            with contextlib.suppress(BaseException):
+                await task
         if session is not None:
             # ISS-067: loads were read only from a finished prompt, so a Step cut off by timeout, cancel, takeover
             # or a runtime error lost them, and the event time was when we read them. Read the session once more
@@ -266,7 +286,7 @@ async def execute_step(step_id: uuid.UUID) -> None:
                 with contextlib.suppress(Exception):
                     await _record_skills(run.id, step.id, spec, await runtime.skill_calls(session), skills_seen)
             with contextlib.suppress(Exception):
-                await runtime.release(session, step.id, reusable=stop_reason is None)
+                await runtime.release(session, step.id, reusable=clean and stop_reason is None)
     await _finish_step(step_id, stop_reason)
 
 
