@@ -19,3 +19,15 @@ th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid var(--
 .events li { margin: .15rem 0; }
 .meta { color: var(--muted); }
 button { cursor: pointer; }
+.channel-status { margin-bottom: 1rem; }
+.channels { display: grid; grid-template-columns: 280px 1fr; gap: 1rem; }
+.conv-list { list-style: none; padding: 0; margin: 0; background: #fff; border: 1px solid var(--line); }
+.conv-list li { padding: .5rem .6rem; border-bottom: 1px solid var(--line); cursor: pointer; font-size: .9rem; }
+.conv-list li.active { background: #ece6ff; }
+.bubbles { display: flex; flex-direction: column; gap: .4rem; background: #fff; border: 1px solid var(--line); padding: .75rem; min-height: 12rem; }
+.bubble { max-width: 70%; padding: .45rem .65rem; border-radius: .6rem; white-space: pre-wrap; font-size: .9rem; }
+.bubble.in { align-self: flex-start; background: #f0f0f3; }
+.bubble.out { align-self: flex-end; background: #e6e0ff; }
+.simulator { margin-top: .75rem; display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.simulator h3 { margin: 0 .5rem 0 0; font-size: 1rem; }
+.simulator .draft { flex: 1; min-width: 16rem; }
