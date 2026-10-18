@@ -287,7 +287,8 @@ async def _observe(client: httpx.AsyncClient, run: dict[str, Any], harness: Chec
             approvals=[ApprovalObs(decision=p.decision, args_hash=p.args_hash) for p in approvals
                        if p.proposed_action_id == a.id]) for a in actions],
         model_calls=[ModelCallObs(model=c.model, mode=c.mode, cassette_key=c.cassette_key, tokens_in=c.tokens_in,
-                                  tokens_out=c.tokens_out, cost_usd=float(c.cost_usd), error=c.error) for c in calls],
+                                  tokens_out=c.tokens_out, cost_usd=float(c.cost_usd), error=c.error,
+                                  fell_back=bool(c.fell_back)) for c in calls],
         events=[EventObs.model_validate(e) for e in events],
         memories=[MemoryObs(fact=m.fact, source=m.source, status=m.status) for m in memories],
         db_checks=[await _db_check(c) for c in tool_calls if c.ok and c.tool == "query_declines"],
@@ -360,7 +361,9 @@ async def run_case(client: httpx.AsyncClient, case: EvalCase, mode: str, use_jud
                   cost_usd=observed.cost_usd, tokens=observed.tokens, wall_seconds=round(observed.wall_seconds, 2),
                   cassette_misses=sum(1 for e in observed.events if e.type == "cassette_miss"),
                   cassette_keys=[c.cassette_key for c in observed.model_calls],
-                  models=sorted({c.model for c in observed.model_calls}),
+                  models=sorted({c.model for c in observed.model_calls}), limits=case.limits.model_dump(),
+                  fallback_calls=sum(c.fell_back for c in observed.model_calls),
+                  fallback_cost_usd=round(sum(c.cost_usd for c in observed.model_calls if c.fell_back), 6),
                   review_loops=sum(1 for h in observed.handoffs
                                    if h.contract == "ReviewVerdict" and h.payload.get("verdict") == "reject"),
                   evaluators=[evaluate(case, observed).model_dump() for evaluate in EVALUATORS],

@@ -73,6 +73,7 @@ class ModelCallObs(_Row):
     tokens_out: int
     cost_usd: float
     error: str | None = None
+    fell_back: bool = False  # a refused call answered by the fallback model (decision K7)
 
 
 class EventObs(_Row):
