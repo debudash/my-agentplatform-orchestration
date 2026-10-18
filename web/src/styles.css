@@ -53,3 +53,20 @@ button { cursor: pointer; }
 .versions { margin: 0; padding-left: 1rem; font-size: .85rem; }
 button.link { background: none; border: none; color: var(--accent); padding: 0; text-decoration: underline; }
 .panel textarea { width: 100%; font-family: monospace; }
+/* Decision Trace */
+tfoot th { border-top: 2px solid var(--line); }
+.trail { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; }
+.handoff { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: .4rem; padding: .6rem .9rem; }
+.handoff p { margin: .25rem 0; font-size: .9rem; }
+.field { display: inline-block; min-width: 6.5rem; color: var(--muted); font-size: .8rem; }
+.v-approve, .v-no_issue { background: #dff5e3; } .v-reject, .v-provider_issue { background: #fde2e2; } .v-merchant_issue { background: #fff4d6; }
+.chip { font: .78rem ui-monospace, monospace; margin-right: .3rem; padding: .05rem .45rem; border-radius: 1rem; border: 1px solid #cfc6ff; background: #f1edff; color: var(--accent); }
+.chip-unknown { border-color: #f3b4b4; background: #fde2e2; color: #a01d1d; }
+.routes { background: #fff; padding: .6rem 2rem; font-size: .9rem; }
+.calls code.args { font-size: .78rem; word-break: break-all; }
+.calls tr.selected td { background: #f1edff; }
+.calls tr.detail td { background: #fafafa; }
+.calls pre { margin: .3rem 0; font-size: .78rem; white-space: pre-wrap; max-height: 18rem; overflow: auto; }
+.untrusted { border-left: 3px solid #ccc; padding-left: .5rem; margin-top: .4rem; }
+.untrusted.suspect { border-color: #e0a100; background: #fff8e1; }
+.warn { color: #b06d00; }

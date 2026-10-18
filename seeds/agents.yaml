@@ -23,6 +23,7 @@
   tools: [query_declines, compute_stats, get_provider_status]
   output_contract:
     name: Findings
+    requires_evidence: true
     fields:
       - {name: summary, type: text, description: "What you found, citing evidence IDs"}
       - {name: classification, type: enum, description: "Where the problem is",
@@ -47,6 +48,7 @@
   tools: [query_declines, compute_stats]
   output_contract:
     name: ReviewVerdict
+    requires_evidence: true
     fields:
       - {name: verdict, type: enum, enum_values: [approve, reject]}
       - {name: feedback, type: text, description: "Specific, actionable feedback citing evidence IDs"}

@@ -296,7 +296,7 @@ Each criterion is proved by a test or eval that names its ID.
 
 **S1: Two Agents and a typed Handoff.**
 - S1-AC1: Analyst → Reviewer runs on seeded transaction data using `query_declines` and `compute_stats`.
-- S1-AC2: An invalid `submit_handoff` is returned to the Agent with validation errors and accepted once it is fixed. After the retry limit, the Step fails.
+- S1-AC2: An invalid `submit_handoff` is returned to the Agent with validation errors and accepted once it is fixed. After the retry limit, the Step fails. Each rejected `submit_handoff` counts against the Agent's `handoff_retries`; ending a turn without any submission triggers a reminder re-prompt, which is a separate budget of the same size.
 - S1-AC3: The Decision Trace lists tool calls with results and query IDs, and each Handoff's evidence IDs refer to tool results from that Run.
 - S1-AC4: Tokens and cost are recorded per Step and per Run.
 - S1-AC5: No reasoning or narration text is stored anywhere, and the gateway rejects requests asking for thinking summaries.

@@ -6,30 +6,28 @@ record the call as evidence in the Decision Trace.
 """
 
 import asyncio
-import json
+import re
 import time
 from collections.abc import Awaitable, Callable
 from typing import Any
 
 from mcp.server.mcpserver import Context, MCPServer
 from pydantic import ValidationError
-from sqlalchemy import select
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from yuno.db.events import emit
-from yuno.db.models import Handoff
-from yuno.db.session import session_scope
 from yuno.domain.models import ToolErrorCode, ToolResult
 from yuno.observability.logging import get_logger, log_fields, step_id_var
-from yuno.tools import payments
+from yuno.tools import handoffs, payments, providers
 from yuno.tools.context import StepContext, ToolDenied, admit, error, load_step_context, record
+from yuno.tools.evidence import evidence_id
 from yuno.tools.untrusted import UNTRUSTED_NOTE, wrap
 
 log = get_logger("yuno.tools")
 mcp = MCPServer(name="yuno", instructions="Yuno platform tools. " + UNTRUSTED_NOTE)
 
-TIMEOUTS = {"query_declines": 5.0, "compute_stats": 2.0, "submit_handoff": 5.0}
+TIMEOUTS = {"query_declines": 5.0, "compute_stats": 2.0, "get_provider_status": 4.0, "submit_handoff": 5.0}
+PROVIDER_CODE = re.compile(r"^[A-Z0-9_]{1,20}$")
 RETRYABLE = (TimeoutError, ConnectionError, OSError)
 
 
@@ -74,7 +72,7 @@ async def _run(ctx: Context, tool: str, args: dict[str, Any],
 @mcp.tool(description="Decline counts and rates over a recent window, grouped by provider, merchant or "
                       "decline_code, with a baseline from the preceding days. Returns an evidence_id (query ID) "
                       "to cite. Sample memos are returned as untrusted_text.")
-async def query_declines(ctx: Context, window_minutes: int = 60, group_by: str = "provider",
+async def query_declines(ctx: Context, window_minutes: int = 60, group_by: payments.GroupBy = "provider",
                          provider: str | None = None, merchant: str | None = None,
                          baseline_days: int = 7) -> str:
     args = {"window_minutes": window_minutes, "group_by": group_by, "provider": provider,
@@ -85,9 +83,9 @@ async def query_declines(ctx: Context, window_minutes: int = 60, group_by: str =
             return error(ToolErrorCode.INVALID_ARGS, "group_by must be provider, merchant or decline_code")
         if not 5 <= window_minutes <= 10080 or not 0 <= baseline_days <= 30:
             return error(ToolErrorCode.INVALID_ARGS, "window_minutes 5..10080, baseline_days 0..30")
-        data = await payments.query_declines(window_minutes, group_by, provider, merchant, baseline_days)  # type: ignore[arg-type]
+        data = await payments.query_declines(window_minutes, group_by, provider, merchant, baseline_days)
         memos = data.pop("memos")
-        eid = payments.evidence_id("q", {"args": args, "rows": data["rows"], "as_of": data["as_of"]})
+        eid = evidence_id("q", {"args": args, "rows": data["rows"], "as_of": data["as_of"]})
         untrusted = [wrap(f"transaction:{m['id']}:memo", m["memo"]) for m in memos]
         return ToolResult(ok=True, data=data, evidence_id=eid, untrusted_text=untrusted)
 
@@ -104,9 +102,21 @@ async def compute_stats(ctx: Context, observed_declined: int, observed_total: in
         if observed_declined < 0 or observed_total < 0 or not 0 <= baseline_rate <= 1:
             return error(ToolErrorCode.INVALID_ARGS, "counts must be >= 0 and baseline_rate in 0..1")
         data = payments.compute_stats(observed_declined, observed_total, baseline_rate)
-        return ToolResult(ok=True, data=data, evidence_id=payments.evidence_id("c", {"args": args}))
+        return ToolResult(ok=True, data=data, evidence_id=evidence_id("c", {"args": args}))
 
     return await _run(ctx, "compute_stats", args, body)
+
+
+@mcp.tool(description="Current status of a Provider (operational, degraded or outage) and its recent incidents, "
+                      "from the Provider status service. Returns an evidence_id to cite. Incident titles and "
+                      "notes are returned as untrusted_text.")
+async def get_provider_status(ctx: Context, provider: str) -> str:
+    async def body(_: StepContext) -> ToolResult:
+        if not PROVIDER_CODE.match(provider):
+            return error(ToolErrorCode.INVALID_ARGS, "provider must be a Provider code such as PRV_B")
+        return await providers.get_provider_status(provider, http_seconds=TIMEOUTS["get_provider_status"] - 1.0)
+
+    return await _run(ctx, "get_provider_status", {"provider": provider}, body)
 
 
 @mcp.tool(description="Finish your Step by submitting your result. `payload` must match the output contract "
@@ -118,21 +128,9 @@ async def submit_handoff(ctx: Context, payload: dict[str, Any]) -> str:
         try:
             valid = model.model_validate(payload).model_dump(mode="json")
         except ValidationError as exc:
-            problems = [{"field": ".".join(map(str, e["loc"])), "problem": e["msg"]} for e in exc.errors()]
-            async with session_scope() as s:
-                await emit(s, step.run_id, "handoff_rejected", {"problems": problems}, step_id=step.step_id)
-            return error(ToolErrorCode.INVALID_ARGS, "Handoff does not match the output contract: "
-                         + json.dumps(problems)[:900])
-        async with session_scope() as s:
-            existing = (await s.execute(select(Handoff).where(Handoff.step_id == step.step_id))).scalar_one_or_none()
-            if existing:
-                return ToolResult(ok=True, data={"accepted": True, "note": "already submitted; stop now"})
-            s.add(Handoff(run_id=step.run_id, step_id=step.step_id, node_id=step.node_id, agent=step.agent.name,
-                          contract=step.agent.output_contract.name, payload=valid))
-            await emit(s, step.run_id, "handoff", {"agent": step.agent.name, "contract":
-                                                   step.agent.output_contract.name, "payload": valid},
-                       step_id=step.step_id)
-        return ToolResult(ok=True, data={"accepted": True, "note": "Handoff accepted. Your Step is complete; stop."})
+            return await handoffs.decide(step, None, [{"field": ".".join(map(str, e["loc"])), "problem": e["msg"]}
+                                                      for e in exc.errors()])
+        return await handoffs.decide(step, valid, await handoffs.grounding_problems(step, valid))
 
     return await _run(ctx, "submit_handoff", {"payload": payload}, body, read_only=False)
 

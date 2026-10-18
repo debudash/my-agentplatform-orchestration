@@ -214,7 +214,9 @@ async def route_from(session: AsyncSession, run: Run, spec: WorkflowSpec, state:
             state.loop_counts[edge.id] = used + 1
     await emit(session, run.id, "routed", {"from": node_id, "edge": edge.id, "to": target,
                                            "loop": state.loop_counts.get(edge.id), "max": edge.max_traversals,
-                                           "label": edge.label})
+                                           "label": edge.label, "default": edge.is_default,
+                                           "condition": edge.condition.model_dump(mode="json")
+                                           if edge.condition else None})
     node = next(n for n in spec.nodes if n.id == target)
     state.current_node = target
     run.state = state.model_dump(mode="json")

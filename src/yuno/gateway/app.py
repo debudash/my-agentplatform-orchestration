@@ -223,7 +223,7 @@ async def messages(request: Request) -> Response:
                 return JSONResponse(error_body("overloaded_error", "scripted transient error"),
                                     status_code=int(turn["status"]))
             turn = scripted.pick_turn(turns, index + 1) if index + 1 < len(turns) else {"text": "Done."}
-        message = scripted.render_turn(turn, body, requested)
+        message = scripted.render_turn(scripted.resolve_placeholders(turn, body), body, requested)
         text = message_sse(message) if streamed else json.dumps(message)
         await _record(run_id, step_id, purpose, "scripted", requested, requested, None,
                       parse_json_usage(message), int((time.monotonic() - started) * 1000))

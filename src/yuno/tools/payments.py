@@ -1,7 +1,5 @@
 """Fixed, parameterised queries over the payments schema, run with the read-only role."""
 
-import hashlib
-import json
 import math
 from datetime import timedelta
 from typing import Any, Literal
@@ -14,11 +12,6 @@ from yuno.settings import get_settings
 GroupBy = Literal["provider", "merchant", "decline_code"]
 _GROUP_COLUMNS = {"provider": "provider", "merchant": "merchant", "decline_code": "coalesce(decline_code, '-')"}
 ROW_LIMIT = 50
-
-
-def evidence_id(prefix: str, payload: Any) -> str:
-    digest = hashlib.sha256(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()
-    return f"{prefix}-{digest[:8]}"
 
 
 async def data_clock(session) -> Any:  # noqa: ANN001

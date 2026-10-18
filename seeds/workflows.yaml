@@ -1,0 +1,21 @@
+# Seed Workflows. Loaded by `yuno seed` when missing; `template` marks a Workflow Template users can copy.
+
+- name: Decline triage
+  template: decline-triage
+  description: The Analyst investigates a decline spike, the Reviewer checks the findings against the evidence.
+  start: analyst
+  nodes:
+    - {id: analyst, kind: agent, agent: Analyst, label: Analyse declines, position: {x: 0, y: 0}}
+    - {id: review, kind: agent, agent: Reviewer, label: Review findings, position: {x: 260, y: 0}}
+    - {id: done, kind: end, end_status: completed, label: Done, position: {x: 520, y: 0}}
+    - {id: failed, kind: end, end_status: failed, label: No agreement, position: {x: 260, y: 160}}
+  edges:
+    - {id: to_review, source: analyst, target: review, is_default: true}
+    - id: send_back
+      source: review
+      target: analyst
+      label: send back with feedback
+      condition: {predicates: [{field: verdict, op: "==", value: reject}]}
+      max_traversals: 2
+      on_exhausted: failed
+    - {id: approved, source: review, target: done, is_default: true, label: approved}

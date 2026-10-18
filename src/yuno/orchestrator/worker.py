@@ -16,7 +16,7 @@ import httpx
 from sqlalchemy import select, text
 
 from yuno.db.events import emit
-from yuno.db.models import AgentVersion, Handoff, Run, Step
+from yuno.db.models import AgentVersion, Event, Handoff, Run, Step
 from yuno.db.session import session_scope
 from yuno.domain.models import AgentSpec, Limits, RunState, RunStatus, StepStatus
 from yuno.observability.logging import get_logger, log_fields, run_id_var, setup_logging, step_id_var
@@ -54,6 +54,9 @@ async def claim_step() -> uuid.UUID | None:
         if run.status == RunStatus.queued:
             run.status = RunStatus.running
             run.started_at = run.started_at or engine.now()
+            # ISS-022: the Run turned running here without an event, so SSE clients kept showing it queued until
+            # some later event triggered a reload. Emitting run_started makes the change visible live.
+            await emit(s, run.id, "run_started", {"status": RunStatus.running.value})
         return step.id
 
 
@@ -77,8 +80,15 @@ async def _has_handoff(step_id: uuid.UUID) -> bool:
         return (await s.execute(select(Handoff.id).where(Handoff.step_id == step_id))).first() is not None
 
 
+async def _retries_exhausted(run_id: uuid.UUID, step_id: uuid.UUID) -> bool:
+    """submit_handoff records this once the Step has used up its handoff retries."""
+    async with session_scope() as s:
+        return (await s.execute(select(Event.id).where(Event.run_id == run_id, Event.step_id == step_id,
+                                                       Event.type == "handoff_retries_exhausted"))).first() is not None
+
+
 async def _supervise(step_id: uuid.UUID, run_id: uuid.UUID, task: asyncio.Task, deadline: float) -> str | None:
-    """Renew the lease while the runtime works. Returns 'cancelled' or 'timeout' if we must stop it."""
+    """Renew the lease while the runtime works. Returns why we must stop it (cancelled, timeout, ...), if so."""
     settings = get_settings()
     loop = asyncio.get_running_loop()
     while not task.done():
@@ -93,6 +103,8 @@ async def _supervise(step_id: uuid.UUID, run_id: uuid.UUID, task: asyncio.Task, 
                 return "cancelled"
             if step.status != StepStatus.running:  # the watchdog took it over
                 return "taken_over"
+        if await _retries_exhausted(run_id, step_id):
+            return "no_valid_handoff"
         if loop.time() > deadline:
             return "timeout"
     return None
@@ -131,7 +143,7 @@ async def execute_step(step_id: uuid.UUID) -> None:
         await _set_step(step.id, session_id=session_id, runtime=agent.runtime_profile.value)
         deadline = asyncio.get_running_loop().time() + spec.timeout_seconds
         text_ = spec.user_message
-        retries = limits.handoff_retries if limits.handoff_retries is not None else 2
+        retries = limits.effective("handoff_retries")
         for attempt in range(retries + 1):
             task = asyncio.create_task(runtime.prompt(session_id, directory, spec, text_))
             verdict = await _supervise(step.id, run.id, task, deadline)
@@ -143,7 +155,8 @@ async def execute_step(step_id: uuid.UUID) -> None:
                     await task
                 stop_reason = {"cancelled": (RunStatus.cancelled, "cancelled"),
                                "timeout": (RunStatus.limit_exceeded, "step_timeout"),
-                               "taken_over": (RunStatus.failed, "lease_lost")}[verdict]
+                               "taken_over": (RunStatus.failed, "lease_lost"),
+                               "no_valid_handoff": (RunStatus.failed, "no valid handoff")}[verdict]
                 break
             outcome = task.result()
             await _set_step(step.id, handoff_attempts=attempt + 1)
@@ -153,7 +166,7 @@ async def execute_step(step_id: uuid.UUID) -> None:
             if fatal:
                 stop_reason = fatal
                 break
-            if attempt == retries:
+            if attempt == retries or await _retries_exhausted(run.id, step.id):
                 stop_reason = (RunStatus.failed, "no valid handoff")
                 break
             async with session_scope() as s:

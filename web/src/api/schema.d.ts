@@ -824,6 +824,12 @@ export interface components {
             name: string;
             /** Fields */
             fields: components["schemas"]["ContractField"][];
+            /**
+             * Requires Evidence
+             * @description A Handoff must cite at least one evidence ID
+             * @default false
+             */
+            requires_evidence: boolean;
         };
         /** Predicate */
         Predicate: {

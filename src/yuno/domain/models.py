@@ -44,6 +44,7 @@ class OutputContract(Strict):
 
     name: str
     fields: list[ContractField]
+    requires_evidence: bool = Field(default=False, description="A Handoff must cite at least one evidence ID")
 
     def field(self, name: str) -> ContractField | None:
         return next((f for f in self.fields if f.name == name), None)
@@ -75,7 +76,7 @@ def _f(name: str, type_: str, desc: str = "", required: bool = True, **kw: Any) 
 
 
 BUILTIN_CONTRACTS: dict[str, OutputContract] = {
-    "Findings": OutputContract(name="Findings", fields=[
+    "Findings": OutputContract(name="Findings", requires_evidence=True, fields=[
         _f("summary", "text", "What you found, citing evidence IDs"),
         _f("classification", "enum", "Where the problem is",
            enum_values=["provider_issue", "merchant_issue", "no_issue", "inconclusive"]),
@@ -86,7 +87,7 @@ BUILTIN_CONTRACTS: dict[str, OutputContract] = {
         _f("confidence", "number", "0-1"),
         _f("rationale", "text", "Max ~280 chars, cite evidence IDs"),
     ]),
-    "ReviewVerdict": OutputContract(name="ReviewVerdict", fields=[
+    "ReviewVerdict": OutputContract(name="ReviewVerdict", requires_evidence=True, fields=[
         _f("verdict", "enum", "approve or reject the findings", enum_values=["approve", "reject"]),
         _f("feedback", "text", "Specific, actionable feedback citing evidence IDs"),
         _f("rationale", "text", "Max ~280 chars, cite evidence IDs"),
@@ -137,6 +138,11 @@ class Limits(Strict):
             values = [v for v in values if v is not None]
             out[name] = min(values) if values else None
         return Limits(**out)
+
+    def effective(self, name: str) -> Any:
+        """This limit's value, or the platform default when it is unset."""
+        value = getattr(self, name)
+        return value if value is not None else getattr(DEFAULT_LIMITS, name)
 
 
 DEFAULT_LIMITS = Limits(max_steps=12, max_wall_seconds=600, max_cost_usd=0.5, max_tokens=400_000,
@@ -340,6 +346,22 @@ class UntrustedText(Strict):
     text: str
     injection_suspected: bool = False
     truncated: bool = False
+
+
+class ProviderIncident(BaseModel):
+    """An incident as the Provider status service reports it. `title` and `note` are outside text."""
+
+    started_at: str
+    title: str = ""
+    note: str = ""
+
+
+class ProviderStatus(BaseModel):
+    """The Provider status service's answer for one Provider (see services/provider_sandbox)."""
+
+    provider: str
+    status: Literal["operational", "degraded", "outage"]
+    incidents: list[ProviderIncident] = Field(default_factory=list)
 
 
 class ToolResult(Strict):
