@@ -46,7 +46,7 @@ async def _events(api: httpx.AsyncClient, run_id: str, kind: str) -> list[dict[s
 async def _run(api: httpx.AsyncClient, workflow_id: str) -> dict[str, Any]:
     r = await api.post("/runs", json={"workflow_id": workflow_id, "input": {"question": "why?"}})
     assert r.status_code == 201, r.text
-    return await wait_for_run(api, r.json()["id"])
+    return await wait_for_run(api, r.json()["id"], timeout=300)  # a loop is up to 6 Steps, each a fresh session
 
 
 async def test_s6_ac1_canvas_workflow_saves_edits_and_runs_as_drawn(api: httpx.AsyncClient) -> None:
