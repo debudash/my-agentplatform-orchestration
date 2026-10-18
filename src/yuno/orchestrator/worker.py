@@ -107,6 +107,7 @@ VERDICTS = {"cancelled": (RunStatus.cancelled, "cancelled"),
             "timeout": (RunStatus.limit_exceeded, "step_timeout"),
             "tool_calls": (RunStatus.limit_exceeded, "tool_calls"),
             "taken_over": (RunStatus.failed, "lease_lost"),
+            "run_ended": (RunStatus.failed, "run ended"),  # _finish_step sees the ended Run and aborts the Step
             "no_valid_handoff": (RunStatus.failed, "no valid handoff")}
 
 
@@ -138,6 +139,8 @@ async def _supervise(step_id: uuid.UUID, run_id: uuid.UUID, task: asyncio.Task, 
             step = await s.get(Step, step_id)
             if step.status != StepStatus.running:  # the watchdog took it over
                 return "taken_over"
+            if RunStatus(run.status) in TERMINAL_RUN_STATUSES:  # ISS-085: the Run ended elsewhere; stop its Agent
+                return "run_ended"
             step.lease_until = engine.now() + timedelta(seconds=settings.lease_seconds)
             fault = (run.state.get("input") or {}).get("_yuno_test_fault")
             if settings.test_fault_injection and fault == "supervise" and step_id not in _faulted:

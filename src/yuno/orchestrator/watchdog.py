@@ -8,7 +8,7 @@ OpenCode session is aborted. The worker's own final write sees the Step is no lo
 
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from yuno.db.events import emit
 from yuno.db.models import Run, Step
@@ -43,10 +43,17 @@ async def tick() -> None:
         for candidate in candidates:
             if not engine.past_wall_clock(candidate):
                 continue
-            # Lock order matches the worker's (Step, then Run); a Run or Step busy elsewhere waits for the next tick.
+            # Steps before their Run, as the worker's final write locks them; nothing here waits on a lock.
             running = (await s.execute(select(Step).where(Step.run_id == candidate.id,
                                                           Step.status == StepStatus.running)
                                        .with_for_update(skip_locked=True))).scalars().all()
+            # ISS-085: a running Step locked elsewhere was skipped, yet the Run was finished, so that Step's Agent
+            # kept working (and calling tools) for a Run that was over. The Run is now ended only when every one of
+            # its running Steps is locked here and ended with it; otherwise the next tick tries again.
+            total = (await s.execute(select(func.count()).select_from(Step).where(
+                Step.run_id == candidate.id, Step.status == StepStatus.running))).scalar_one()
+            if len(running) != total:
+                continue
             run = (await s.execute(select(Run).where(Run.id == candidate.id, Run.status == RunStatus.running)
                                    .with_for_update(skip_locked=True))).scalar_one_or_none()
             if run is None:
