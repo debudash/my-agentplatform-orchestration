@@ -3,7 +3,17 @@
 from dataclasses import dataclass
 from typing import Any
 
-from yuno.domain.models import AgentSpec, Edge, FieldType, Op, Predicate, WorkflowSpec
+from yuno.domain.models import (
+    APPROVAL_FIELD,
+    APPROVAL_VALUES,
+    SIDE_EFFECTING_TOOLS,
+    AgentSpec,
+    Edge,
+    FieldType,
+    Op,
+    Predicate,
+    WorkflowSpec,
+)
 
 _ANY_VALUE = [Op.is_empty, Op.not_empty]
 # Which operators a condition may use on each field type. The editor reads this table from GET /contracts.
@@ -54,7 +64,21 @@ def _value_fits(ftype: FieldType, p: Predicate) -> bool:
     return _scalar_fits(ftype, p.value)
 
 
+def proposes(agent: AgentSpec) -> bool:
+    return bool(SIDE_EFFECTING_TOOLS & set(agent.tools))
+
+
+def _approval_problems(p: Predicate) -> list[str]:
+    """`approval` is injected when the Run resumes after its Proposed Actions are decided."""
+    if p.op not in (Op.eq, Op.ne, Op.in_):
+        return [f"operator {p.op.value} does not apply to {APPROVAL_FIELD}"]
+    values = p.value if p.op == Op.in_ and isinstance(p.value, list) else [p.value]
+    return [f"{v!r} is not one of {list(APPROVAL_VALUES)}" for v in values if v not in APPROVAL_VALUES]
+
+
 def _predicate_problems(agent: AgentSpec, p: Predicate) -> list[str]:
+    if p.field == APPROVAL_FIELD and proposes(agent):
+        return _approval_problems(p)
     ftype = _contract_field_type(agent, p.field)
     if ftype is None:
         return [f"field {p.field!r} is not in {agent.output_contract.name} (Agent {agent.name})"]

@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from yuno.db.events import emit
 from yuno.db.models import Agent, AgentVersion, Handoff, ProposedAction, Run, Step, Workflow, WorkflowVersion
 from yuno.domain.models import (
+    APPROVAL_FIELD,
     DEFAULT_LIMITS,
     TERMINAL_RUN_STATUSES,
     AgentSpec,
@@ -155,7 +156,8 @@ def limit_breach(run: Run) -> str | None:
     """Run-level limits checked before every Step. Returns the limit name if one is exceeded."""
     limits = Limits(**run.limits)
     if run.started_at and limits.max_wall_seconds is not None:
-        if (now() - run.started_at).total_seconds() > limits.max_wall_seconds:
+        waited = float(run.state.get("approval_wait_seconds", 0.0))  # a human's decision time is not Run time
+        if (now() - run.started_at).total_seconds() - waited > limits.max_wall_seconds:
             return "time"
     if limits.max_cost_usd is not None and float(run.cost_usd) >= limits.max_cost_usd:
         return "cost"
@@ -232,6 +234,35 @@ async def route_from(session: AsyncSession, run: Run, spec: WorkflowSpec, state:
         await finish_run(session, run, RunStatus.limit_exceeded, breach)
         return
     await _queue_step(session, run, spec, target)
+
+
+async def resume_after_decisions(session: AsyncSession, run: Run, step: Step,
+                                 actions: list[ProposedAction]) -> None:
+    """Every Proposed Action of the awaiting Step is decided and carried out: walk on from the proposing node.
+
+    Edges see the Step's Handoff payload plus `approval` ("approved", or "rejected" if any was rejected).
+    A failed execution fails the Run; an expired action ends it as approval_expired.
+    """
+    if run.status != RunStatus.awaiting_approval:
+        return
+    statuses = {a.status for a in actions}
+    state = RunState.model_validate(run.state)
+    if step.ended_at is not None:
+        state.approval_wait_seconds += max((now() - step.ended_at).total_seconds(), 0.0)
+    run.state = state.model_dump(mode="json")
+    if "expired" in statuses:
+        await finish_run(session, run, RunStatus.approval_expired, "a Proposed Action expired")
+        return
+    if "failed" in statuses:
+        await finish_run(session, run, RunStatus.failed, "a Proposed Action failed to execute")
+        return
+    approval = "rejected" if "rejected" in statuses else "approved"
+    handoff = (await session.execute(select(Handoff).where(Handoff.step_id == step.id))).scalar_one()
+    run.status = RunStatus.running
+    await emit(session, run.id, "approval_resolved", {"node": step.node_id, APPROVAL_FIELD: approval,
+                                                      "actions": len(actions)})
+    await route_from(session, run, WorkflowSpec.model_validate(run.spec), state, step.node_id,
+                     {**handoff.payload, APPROVAL_FIELD: approval})
 
 
 async def request_cancel(session: AsyncSession, run_id: uuid.UUID, by: str) -> Run | None:
