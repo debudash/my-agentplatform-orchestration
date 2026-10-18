@@ -29,7 +29,8 @@ export function EdgePanel({ spec, edge, agents, problems, onChange, onDelete }: 
       <label>Order <input type="number" min={0} value={edge.order}
         onChange={(e) => onChange({ order: Number(e.target.value) })} /> <span className="meta">checked lowest first</span></label>
       <label><input type="checkbox" checked={edge.is_default}
-        onChange={(e) => onChange(e.target.checked ? { is_default: true, condition: null } : { is_default: false })} /> default (else): taken when no other edge matches</label>
+        onChange={(e) => onChange(e.target.checked ? { is_default: true, condition: null } : { is_default: false })} /> default (else)</label>
+      <p className="meta">The default edge is taken when no other edge matches; every Agent node needs one.</p>
       {!edge.is_default && (
         <fieldset>
           <legend>Condition on {source?.agent ?? source?.id}'s {contract?.name ?? "output"}</legend>
