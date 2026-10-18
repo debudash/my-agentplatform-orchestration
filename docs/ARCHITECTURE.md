@@ -42,9 +42,10 @@ flowchart TB
     routing[routing<br/>service]
     psb[provider-sandbox]
   end
-  subgraph sandbox["sandbox network (isolated)"]
-    ocs[opencode-sandbox<br/>bash + edit, no secrets]
+  subgraph sandbox["sandbox network (internal; shared with gateway, sandbox-tools, worker)"]
+    ocs[opencode-sandbox<br/>bash + edit, no secrets,<br/>read-only root, own volume]
   end
+  stools[sandbox-tools<br/>MCP: stage_artifact, submit_handoff]
   web --> api
   api --> pg
   ingress --> pg
@@ -54,9 +55,12 @@ flowchart TB
   opencode --> gateway
   opencode --> tools
   ocs --> gateway
+  ocs --> stools
+  stools --> pg
   tools --> pg
   tools --> psb
   worker -->|approved actions only| routing
+  worker -->|approved releases only| released[(data/released)]
   routing --> pg
   gateway -->|live mode| anthropic[(Anthropic API)]
 ```
@@ -68,9 +72,10 @@ flowchart TB
 | `ingress` | Verifies Telegram webhooks, applies the allowlist and rate limit, writes the inbox | **Tunnel only** |
 | `worker` | Claims Steps, drives OpenCode, applies conditions and limits, runs the executor, scheduler, watchdog and inbox processor | Internal |
 | `gateway` | The only path to the model: replay/record, metering, budgets, request cleaning, fallback after refusals | `opencode`, `opencode-sandbox`, eval runner |
-| `tools` | MCP server with the platform tools, guardrails and untrusted-text handling | `opencode` |
+| `tools` | MCP server with the platform tools, guardrails and untrusted-text handling; serves standard Agents only | `opencode` |
+| `sandbox-tools` | The sandbox's MCP server: `stage_artifact` and `submit_handoff` only, sandboxed Agents only, through the `yuno_sandbox_tools` role (A26) | `opencode-sandbox` |
 | `opencode` | Runs one Step per session, with MCP tools only (bash and edit off) | `worker` |
-| `opencode-sandbox` | Runs sandboxed Steps, with bash and edit inside a throwaway workspace | `worker`; can reach only `gateway` |
+| `opencode-sandbox` | Runs sandboxed Steps, one at a time, with bash and edit inside a throwaway workspace on its own volume; read-only root, no capabilities, no environment | `worker`; can reach only `gateway` and `sandbox-tools` |
 | `routing` | The routing-config system that side effects target. Idempotent by key. | `worker` (executor) |
 | `provider-sandbox` | Simulated Provider status API with seeded incidents | `tools` |
 | `postgres` | All state | Internal |
@@ -79,7 +84,7 @@ flowchart TB
 1. **Internet → ingress.** Only Telegram, with the shared secret, reaches ingress, and only allowlisted chats get any further.
 2. **Model output → platform.** Everything a model produces is a *proposal*: tool calls are checked against the allowlist and guardrails, Handoffs are validated against the Output Contract, and side effects need a human Approval.
 3. **Outside text → model.** Memos, status notes and chat text are labelled untrusted and kept in a separate field.
-4. **Sandbox → everything.** Model-written code runs where it can reach nothing but the gateway.
+4. **Sandbox → everything.** Model-written code runs where it can reach nothing but the gateway (only as a Step: unattributed calls are refused, ISS-121) and `sandbox-tools`. Its code leaves only as a staged artifact, released after review and an Approval.
 5. **Browser → API.** Identity comes from upstream headers (simulated locally). Roles are checked on every write.
 
 ---
@@ -335,6 +340,7 @@ STRIDE summary. The Telegram-specific threats are covered in detail in [ADR 0001
 - Injection detection is rule-based and only a signal. Safety comes from the design, not from detection.
 - Evaluation numbers depend on recorded Cassettes. Re-recording against a changed model can change them.
 - No production deployment. See [DEPLOY.md](DEPLOY.md) for the AWS mapping and why Railway was rejected.
+- One long-lived `opencode-sandbox` serves every sandboxed Step, one at a time (ISS-122). A Step's workspace is removed after it, but OpenCode's own storage in the container's tmpfs home (session history of earlier sandboxed Steps) lives until the container restarts, so a Coder's bash can read earlier Coders' transcripts (Run inputs and code; the sandbox holds no secrets). Production runs one sandbox per Step ([DEPLOY.md](DEPLOY.md)); locally, `docker compose restart opencode-sandbox` clears it.
 
 ---
 
@@ -453,3 +459,25 @@ Each slice adds what it built here.
   - **Runtime warm-up (ISS-080).** Aborting a session while a fresh OpenCode process loads its model provider for the first time breaks that process for every later prompt. `OpenCodeRuntime.ensure_warm` therefore runs one complete prompt per OpenCode server, in `/workspace/slots/warmup` with a provider header `x-yuno-purpose: warmup` that the gateway answers itself (no model call, not metered), before any Step there; the worker does it at start, and a runtime HTTP error marks the server cold again (`runtime_warmup` events).
   - **Claiming (ISS-081).** `claim_step` locks the Run (`FOR UPDATE OF r SKIP LOCKED`) and then the queued Step (`SKIP LOCKED`), the same order as cancel and `finish_run`; a failed claim is logged and the loop goes on.
   - **Boundary types.** `StepSpec`, `StepOutcome`, `SkillFile` and `RuntimeSession` are Pydantic models in `domain` (re-exported by `runtime.opencode`); `tools.context.StepContext` and the gateway's `Attribution` are Pydantic models.
+- **S11 (Templates and sandbox):**
+  - **Templates** (`src/yuno/templates.py`, `api/routes_templates.py`). A Workflow Template is an entry of `seeds/workflows.yaml` with `template:` (story 104). `GET /templates` lists them with their description, the Agents they need and any that are missing; `POST /templates/{name}/instantiate {name}` copies the spec into a new Workflow through `catalog.save_workflow` (same validation, 404 unknown template, 409 taken name, operator role). The seeded Workflow rows stay marked `template` and are not changed by instantiating. UI: **New from template** on the Workflows page (picker, name, then the S6 editor). Two templates: `decline-triage` and `dev-pipeline` (Coder → CodeReviewer → Deployer; reject loops back to the Coder at most twice, then `failed`; `approval == rejected` from the Deployer → `declined`).
+  - **Sandbox network** (`compose.yaml`). `opencode-sandbox` (same pinned image) is on the internal `sandbox` network only; members are the gateway, `sandbox-tools` and the worker (which drives the sandbox's OpenCode API and listens on nothing). Hardening: `user: node`, `read_only` root, tmpfs `/tmp` and `/home/node` (256 MB each), `cap_drop: [ALL]`, `no-new-privileges`, `pids_limit 256`, `mem_limit 1g`, `cpus 1.0`, no environment, and its own `sandbox-workspace` volume that the standard `opencode` never mounts. Sandboxed slots live at `/sandbox-workspace/slots` (`slots.SANDBOX_SLOT_ROOT`, `runtime_for`), their MCP config points at `SANDBOX_TOOLS_URL`, and each Step's directory is removed after it (ISS-084, ISS-120). Leases on the sandbox are exclusive: one sandboxed Step at a time (ISS-122), and the worker renews a Step's lease while it waits.
+
+    ```mermaid
+    flowchart LR
+      subgraph sandbox["sandbox (internal)"]
+        ocs[opencode-sandbox]
+      end
+      ocs -->|/v1/messages, attributed to its Step| gateway
+      ocs -->|MCP: stage_artifact, submit_handoff| stools[sandbox-tools]
+      worker -->|OpenCode API| ocs
+      stools -->|yuno_sandbox_tools role| pg[(postgres)]
+      gateway --> pg
+      ocs -. no route .-> pg
+      ocs -. no route .-> tools
+      ocs -. no route .-> routing
+      ocs -. no route .-> internet((internet))
+    ```
+  - **Tools.** `tools/sandbox_server.py` (`yuno sandbox-tools`, port 8110) reuses the tools server's `_run`, so allowlist, limits, Interaction Rules and the Decision Trace are the same; `_run` refuses a Step of the other runtime profile on each server. `stage_artifact(name, content)` checks one file name and UTF-8 text up to 64 KB (`tools/artifacts.py`), stores it with its SHA-256 and records only name, hash and size in the tool call. `read_artifact(artifact_id | name)` (read-only) returns the content as `untrusted_text` with evidence ID `a-…` (a hash of the artifact ID and SHA-256). `release_artifact(artifact_id, reason, evidence_ids)` runs `guardrails.check_artifact_release` and proposes an `ArtifactRelease {artifact_id, name, sha256, reason}`; the executor's `release_artifact` target (`executor/runner.py`) re-hashes the stored content against the approved hash and writes `RELEASED_DIR/<run id>/<name>` atomically with `<name>.sha256`, records `released_path`, `released_at` and `released_by_action`, and replays harmlessly on the same key. `GET /runs/{id}/artifacts` and `GET /artifacts/{id}` show them; approval cards for a release show the content.
+  - **Gateway (ISS-121).** A call from the sandbox's address with no Step attribution gets 403 `policy`; OpenCode's session header attributes the runtime's own calls, so whatever the sandbox spends counts against its Run.
+  - **Scripted model.** `$data[i].field` (a field from an earlier tool result's `data`) and `$tool_text[i]` (what a tool printed) let tests use IDs the script can't know and stage the sandbox's bash output.
