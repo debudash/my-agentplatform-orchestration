@@ -30,6 +30,8 @@ export default function SchedulesPage() {
   const [agents, setAgents] = useState<Schemas["AgentOut"][]>([]);
   const [workflows, setWorkflows] = useState<Schemas["WorkflowOut"][]>([]);
   const [form, setForm] = useState<Spec>(EMPTY);
+  const [inputText, setInputText] = useState("{}");
+  const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [now, setNow] = useState(Date.now());
   const nav = useNavigate();
@@ -46,15 +48,36 @@ export default function SchedulesPage() {
   const targets = form.target_kind === "agent" ? agents : workflows;
   const set = (patch: Partial<Spec>) => setForm({ ...form, ...patch });
 
-  async function create(e: FormEvent) {
+  function reset() {
+    setEditing(null); setError(""); setInputText("{}");
+    setForm({ ...EMPTY, target_id: form.target_id, target_kind: form.target_kind });
+  }
+  function edit(s: Schemas["ScheduleOut"]) {
+    setEditing(s.id); setError(""); setInputText(JSON.stringify(s.input ?? {}, null, 2));
+    setForm({ name: s.name, kind: s.kind as Spec["kind"], expr: s.expr, timezone: s.timezone,
+      target_kind: s.target_kind as Spec["target_kind"], target_id: s.target_id,
+      catch_up: s.catch_up as Spec["catch_up"], enabled: s.enabled, input: s.input });
+  }
+  async function save(e: FormEvent) {
     e.preventDefault();
-    const { error: err } = await api.POST("/schedules", { body: form });
+    let input: Record<string, unknown>;
+    try {
+      input = JSON.parse(inputText || "{}");
+      if (typeof input !== "object" || input === null || Array.isArray(input)) throw new Error();
+    } catch {
+      setError("Input must be a JSON object, e.g. {\"question\": \"status?\"}");
+      return;
+    }
+    const body = { ...form, input };
+    const { error: err } = editing
+      ? await api.PUT("/schedules/{schedule_id}", { params: { path: { schedule_id: editing } }, body })
+      : await api.POST("/schedules", { body });
     if (err) {
       const detail = (err as { detail?: unknown }).detail;
       setError(typeof detail === "string" ? detail : JSON.stringify(detail ?? err));
       return;
     }
-    setError(""); setForm({ ...EMPTY, target_id: form.target_id, target_kind: form.target_kind }); load();
+    reset(); load();
   }
   async function toggle(s: Schemas["ScheduleOut"]) {
     const params = { path: { schedule_id: s.id } };
@@ -87,14 +110,15 @@ export default function SchedulesPage() {
             <td><input type="checkbox" checked={s.enabled} onChange={() => toggle(s)} aria-label="enabled" /></td>
             <td>
               <button onClick={() => fireNow(s.id)}>Fire now</button>{" "}
+              <button onClick={() => edit(s)}>Edit</button>{" "}
               {!s.system && <button onClick={() => remove(s.id)}>Delete</button>}
             </td>
           </tr>))}
         </tbody>
       </table>
 
-      <h3>New schedule</h3>
-      <form className="schedule-form" onSubmit={create}>
+      <h3>{editing ? `Edit schedule ${form.name}` : "New schedule"}</h3>
+      <form className="schedule-form" onSubmit={save}>
         <label>Name <input required value={form.name} onChange={(e) => set({ name: e.target.value })} /></label>
         <label>Target
           <select value={form.target_kind} onChange={(e) => set({ target_kind: e.target.value as Spec["target_kind"], target_id: "" })}>
@@ -118,7 +142,11 @@ export default function SchedulesPage() {
             <option value="once">catch up once</option><option value="skip">skip</option>
           </select>
         </label>
-        <button type="submit">Create</button>
+        <label className="wide">Input (JSON)
+          <textarea rows={3} value={inputText} onChange={(e) => setInputText(e.target.value)} />
+        </label>
+        <button type="submit">{editing ? "Save" : "Create"}</button>
+        {editing && <button type="button" onClick={reset}>Cancel</button>}
         {error && <p className="error">{error}</p>}
       </form>
     </section>

@@ -22,3 +22,4 @@ button { cursor: pointer; }
 .schedule-form { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; background: #fff; padding: .75rem; }
 .schedule-form label { display: flex; gap: .35rem; align-items: center; }
 .error { color: #b42318; width: 100%; margin: 0; }
+.schedule-form .wide { width: 100%; align-items: flex-start; } .schedule-form textarea { flex: 1; font-family: monospace; }
