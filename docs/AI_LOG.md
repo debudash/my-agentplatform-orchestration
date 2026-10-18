@@ -159,3 +159,6 @@ An append-only record of every AI agent action in this repository. Hooks append 
 | 2026-10-18 09:08 | auto | general-purpose | main | sub-agent finished | a6814becbddc85e25 |
 | 2026-10-18 | summary | builder sub-agent (Opus 5.5) | S1 | Built Analyst → Reviewer with typed Handoffs: grounding at submit (cited and in-text evidence IDs, requires_evidence), handoff retry limit under a Step row lock, provider-sandbox and get_provider_status (titles and notes untrusted), seeded decline-triage Workflow, Decision Trace UI, scripted-gateway evidence placeholders and narration turns. Review found: S0 findings needed the bug protocol (now ISS-020..022), untrusted incident titles, untyped sandbox response, duplicated retry default, retry race, regex-based placeholders, non-unique anchors, routing view without the matched condition; all fixed. Also fixed ISS-008 (postgres healthcheck). | worktree branch |
 | 2026-10-18 09:08 | auto | commit | main | Record hook-written AI log entries (1 files) | d7f8e51 |
+| 2026-10-18 09:09 | auto | commit | main | Merge slice S1: two Agents, typed Handoffs, Decision Trace (reviewed) (8 files) | aaa4020 |
+| 2026-10-18 09:14 | auto | commit | main | Merge slice S1: two Agents, typed Handoffs, Decision Trace (reviewed) (8 files) | aaa4020 |
+| 2026-10-18 09:31 | auto | general-purpose | main | sub-agent finished | ac9fe34ae420a6039 |
