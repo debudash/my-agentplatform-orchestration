@@ -1,7 +1,9 @@
 # Thin front door: every target calls docker compose or uv. Logic lives in Python and compose files.
 SHELL := bash
 COMPOSE := docker compose
-TEST_COMPOSE = YUNO_DB=platform_test GATEWAY_MODE=$${GATEWAY_MODE:-scripted} docker compose -p $${YUNO_TEST_PROJECT:-yuno-test} -f compose.yaml -f compose.test.yaml
+# ISS-063: images were tagged `-local` unless YUNO_IMAGE_TAG was exported, so two test projects built over each
+# other's images. The tag now defaults to the test project's name, so each project runs the images it built.
+TEST_COMPOSE = YUNO_DB=platform_test GATEWAY_MODE=$${GATEWAY_MODE:-scripted} YUNO_IMAGE_TAG=$${YUNO_IMAGE_TAG:-$${YUNO_TEST_PROJECT:-yuno-test}} docker compose -p $${YUNO_TEST_PROJECT:-yuno-test} -f compose.yaml -f compose.test.yaml
 
 .PHONY: help env run run-detached down reset logs smoke test test-unit test-integration lint eval eval-gate \
         eval-record bench tunnel clean-clone openapi web-api ps

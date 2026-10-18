@@ -84,6 +84,7 @@ export function summarise(e: Ev): string {
       return `${d.model} (${d.mode}) ${d.tokens_in}→${d.tokens_out} tok $${Number(d.cost_usd).toFixed(5)}`;
     case "handoff": return `${d.agent} → ${d.contract}`;
     case "handoff_rejected": return (d.problems ?? []).map((p: any) => `${p.field}: ${p.problem}`).join("; ");
+    case "skill_loaded": return `📘 loaded skill ${d.skill} v${d.version}`;
     case "routed": return describeRoute(d);
     case "run_finished": return `${d.status}${d.reason ? " · " + d.reason : ""}`;
     default: return JSON.stringify(d).slice(0, 160);

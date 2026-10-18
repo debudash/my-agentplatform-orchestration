@@ -2606,6 +2606,384 @@
      }
     }
    }
+  },
+  "/skills": {
+   "get": {
+    "tags": [
+     "skills"
+    ],
+    "summary": "List Skills",
+    "operationId": "list_skills_skills_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/SkillOut"
+         },
+         "title": "Response List Skills Skills Get"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "skills"
+    ],
+    "summary": "Create Skill",
+    "operationId": "create_skill_skills_post",
+    "parameters": [
+     {
+      "name": "x-user",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-User"
+      }
+     },
+     {
+      "name": "x-roles",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Roles"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SkillSpec"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SkillOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/skills/validate": {
+   "post": {
+    "tags": [
+     "skills"
+    ],
+    "summary": "The Tools a Skill mentions and the problems that would block saving it",
+    "operationId": "validate_skill_skills_validate_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SkillSpec"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SkillCheck"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/skills/{skill_id}": {
+   "get": {
+    "tags": [
+     "skills"
+    ],
+    "summary": "Get Skill",
+    "operationId": "get_skill_skills__skill_id__get",
+    "parameters": [
+     {
+      "name": "skill_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Skill Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SkillOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "skills"
+    ],
+    "summary": "Update Skill",
+    "operationId": "update_skill_skills__skill_id__put",
+    "parameters": [
+     {
+      "name": "skill_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Skill Id"
+      }
+     },
+     {
+      "name": "x-user",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-User"
+      }
+     },
+     {
+      "name": "x-roles",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Roles"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SkillSpec"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SkillOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "skills"
+    ],
+    "summary": "Delete Skill",
+    "operationId": "delete_skill_skills__skill_id__delete",
+    "parameters": [
+     {
+      "name": "skill_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Skill Id"
+      }
+     },
+     {
+      "name": "x-user",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-User"
+      }
+     },
+     {
+      "name": "x-roles",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Roles"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/skills/{skill_id}/versions": {
+   "get": {
+    "tags": [
+     "skills"
+    ],
+    "summary": "Skill Versions",
+    "operationId": "skill_versions_skills__skill_id__versions_get",
+    "parameters": [
+     {
+      "name": "skill_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Skill Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/SkillVersionOut"
+         },
+         "title": "Response Skill Versions Skills  Skill Id  Versions Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -4641,6 +5019,162 @@
      "text"
     ],
     "title": "SimulatorMessage"
+   },
+   "SkillCheck": {
+    "properties": {
+     "tools_mentioned": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Tools Mentioned"
+     },
+     "problems": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationProblem"
+      },
+      "type": "array",
+      "title": "Problems"
+     }
+    },
+    "type": "object",
+    "required": [
+     "tools_mentioned",
+     "problems"
+    ],
+    "title": "SkillCheck"
+   },
+   "SkillOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description"
+     },
+     "body": {
+      "type": "string",
+      "title": "Body"
+     },
+     "tools_mentioned": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Tools Mentioned"
+     },
+     "attached_to": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Attached To"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "version",
+     "description",
+     "body",
+     "tools_mentioned",
+     "attached_to",
+     "updated_at"
+    ],
+    "title": "SkillOut"
+   },
+   "SkillSpec": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "title": "Name"
+     },
+     "description": {
+      "type": "string",
+      "maxLength": 1024,
+      "minLength": 1,
+      "title": "Description"
+     },
+     "body": {
+      "type": "string",
+      "maxLength": 20000,
+      "minLength": 1,
+      "title": "Body",
+      "description": "Markdown, step-by-step; text only"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "name",
+     "description",
+     "body"
+    ],
+    "title": "SkillSpec",
+    "description": "A Skill as an Operator writes it. OpenCode loads it by `name`; `description` is what the model sees first."
+   },
+   "SkillVersionOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description"
+     },
+     "body": {
+      "type": "string",
+      "title": "Body"
+     },
+     "tools_mentioned": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Tools Mentioned"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "version",
+     "description",
+     "body",
+     "tools_mentioned",
+     "created_at"
+    ],
+    "title": "SkillVersionOut"
    },
    "StartRun": {
     "properties": {

@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from yuno.db.models import Agent, AgentVersion, Workflow, WorkflowVersion
 from yuno.domain.models import AgentSpec, WorkflowSpec
 from yuno.orchestrator.validation import Problem, validate_workflow
+from yuno.skills.checks import agent_skill_problems
 
 
 class CatalogError(Exception):
@@ -26,6 +27,9 @@ async def agent_specs(session: AsyncSession) -> dict[str, AgentSpec]:
 
 
 async def save_agent(session: AsyncSession, spec: AgentSpec, by: str, agent_id: uuid.UUID | None = None) -> Agent:
+    problems = await agent_skill_problems(session, spec)  # S10: every Tool an attached Skill mentions is usable
+    if problems:
+        raise CatalogError("agent is invalid", problems, status=422)
     if agent_id is None:
         existing = (await session.execute(select(Agent).where(Agent.name == spec.name))).scalar_one_or_none()
         if existing and not existing.deleted:

@@ -19,7 +19,7 @@ from sqlalchemy import select, text
 from yuno.db.events import emit
 from yuno.db.models import AgentVersion, Event, Handoff, Run, Step
 from yuno.db.session import session_scope
-from yuno.domain.models import AgentSpec, Limits, RunState, RunStatus, StepStatus
+from yuno.domain.models import AgentSpec, Limits, RunState, RunStatus, SkillCall, StepFailure, StepStatus
 from yuno.observability.logging import get_logger, log_fields, run_id_var, setup_logging, step_id_var
 from yuno.orchestrator import engine, prompts
 from yuno.runtime.opencode import StepOutcome, StepSpec, runtime_for
@@ -113,6 +113,21 @@ async def _supervise(step_id: uuid.UUID, run_id: uuid.UUID, task: asyncio.Task, 
     return None
 
 
+async def _record_skills(run_id: uuid.UUID, step_id: uuid.UUID, spec: StepSpec, calls: list[SkillCall],
+                         seen: set[str]) -> None:
+    """S10: OpenCode's built-in `skill` tool bypasses our MCP server, so its calls are read from the session."""
+    versions = {f.name: f.version for f in spec.skills}
+    new = [c for c in calls if c.status == "completed" and c.call_id not in seen]
+    if not new:
+        return
+    async with session_scope() as s:
+        for call in new:
+            seen.add(call.call_id)
+            at = call.started_at.isoformat() if call.started_at else None
+            await emit(s, run_id, "skill_loaded", {"skill": call.skill, "version": versions.get(call.skill),
+                                                   "at": at}, step_id=step_id)
+
+
 def _classify(outcome: StepOutcome) -> tuple[RunStatus, str] | None:
     """Map a runtime error to a Run outcome. None means 'not fatal by itself'."""
     if not outcome.error:
@@ -124,6 +139,15 @@ def _classify(outcome: StepOutcome) -> tuple[RunStatus, str] | None:
     return RunStatus.failed, f"runtime error: {outcome.error_kind}"
 
 
+async def _fail_before_start(step_id: uuid.UUID, reason: str) -> None:
+    async with session_scope() as s:
+        step = await s.get(Step, step_id, with_for_update=True)
+        run = await s.get(Run, step.run_id, with_for_update=True)
+        step.status, step.status_reason, step.ended_at, step.lease_until = StepStatus.failed, reason, engine.now(), None
+        await emit(s, run.id, "step_finished", {"status": step.status, "reason": reason}, step_id=step.id)
+        await engine.finish_run(s, run, RunStatus.failed, reason)
+
+
 async def execute_step(step_id: uuid.UUID) -> None:
     step, run, agent = await _load(step_id)
     run_id_var.set(str(run.id))
@@ -132,7 +156,11 @@ async def execute_step(step_id: uuid.UUID) -> None:
     state = RunState.model_validate(run.state)
     memory = await memory_section_for(agent, run) if memory_section_for else ""
     extra = await step_input_extra_for(agent, run) if step_input_extra_for else None
-    skills = await skills_for(agent, run) if skills_for else []
+    try:
+        skills = await skills_for(agent, run) if skills_for else []
+    except StepFailure as failure:  # S10 (ISS-066): e.g. a pinned Skill version that no longer exists
+        await _fail_before_start(step_id, failure.reason)
+        return
     spec = StepSpec(step_id=str(step.id), agent=agent, system_prompt=prompts.system_prompt(agent, memory),
                     user_message=prompts.step_input(state, step.node_id, extra),
                     timeout_seconds=float(limits.step_timeout_seconds or 180), skills=skills)
@@ -142,6 +170,7 @@ async def execute_step(step_id: uuid.UUID) -> None:
                                                "runtime": agent.runtime_profile.value}, step_id=step.id)
     directory: Path | None = None
     stop_reason: tuple[RunStatus, str] | None = None
+    skills_seen: set[str] = set()
     try:
         session_id, directory = await runtime.create_session(spec)
         await _set_step(step.id, session_id=session_id, runtime=agent.runtime_profile.value)
@@ -163,6 +192,7 @@ async def execute_step(step_id: uuid.UUID) -> None:
                                "no_valid_handoff": (RunStatus.failed, "no valid handoff")}[verdict]
                 break
             outcome = task.result()
+            await _record_skills(run.id, step.id, spec, outcome.skills, skills_seen)
             await _set_step(step.id, handoff_attempts=attempt + 1)
             if await _has_handoff(step.id):
                 break
@@ -181,6 +211,13 @@ async def execute_step(step_id: uuid.UUID) -> None:
         stop_reason = (RunStatus.failed, f"runtime unavailable: {type(exc).__name__}")
     finally:
         if directory is not None:
+            # ISS-067: loads were read only from a finished prompt, so a Step cut off by timeout, cancel, takeover
+            # or a runtime error lost them, and the event time was when we read them. Read the session once more
+            # before dispose (seen call IDs aren't repeated); each load carries the runtime's own start time (`at`).
+            if spec.skills:
+                with contextlib.suppress(Exception):
+                    await _record_skills(run.id, step.id, spec, await runtime.skill_calls(session_id, directory),
+                                         skills_seen)
             with contextlib.suppress(Exception):
                 await runtime.dispose(directory)
 

@@ -184,6 +184,31 @@ class AgentSpec(Strict):
         default=None, ge=0, le=50, description="Conversation Memory exchanges; null uses CONVERSATION_MAX_EXCHANGES")
 
 
+class StepFailure(Exception):
+    """A Step can't run as configured (e.g. a pinned Skill version is gone); the Run fails with `reason`."""
+
+    def __init__(self, reason: str):
+        super().__init__(reason)
+        self.reason = reason
+
+
+class SkillCall(Strict):
+    """One call of the runtime's built-in skill tool, read back from the session (S10 Decision Trace)."""
+
+    call_id: str
+    skill: str | None = None
+    status: str | None = None  # pending | running | completed | error
+    started_at: datetime | None = None  # when the runtime started the call, not when we read it
+
+
+class SkillSpec(Strict):
+    """A Skill as an Operator writes it. OpenCode loads it by `name`; `description` is what the model sees first."""
+
+    name: str = Field(min_length=1, max_length=64, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")
+    description: str = Field(min_length=1, max_length=1024)
+    body: str = Field(min_length=1, max_length=20000, description="Markdown, step-by-step; text only")
+
+
 # ---------------------------------------------------------------- Workflows
 
 class Op(StrEnum):

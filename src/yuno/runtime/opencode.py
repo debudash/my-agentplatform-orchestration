@@ -9,18 +9,20 @@ written to `.opencode/skills/<name>/SKILL.md` in the same directory.
 import json
 import shutil
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import httpx
 
-from yuno.domain.models import AgentSpec, RuntimeProfile
+from yuno.domain.models import AgentSpec, RuntimeProfile, SkillCall
 from yuno.settings import get_settings
 
 WORKSPACE_ROOT = Path("/workspace/steps")
 AGENT_KEY = "yuno"
 PROVIDER = "yuno"
 MCP_NAME = "yuno"
+PROMPT_TIMEOUT_HEADROOM = 15.0  # seconds past the Step timeout before the prompt HTTP call gives up
 
 # Every built-in OpenCode tool, off by default. Sandboxed Agents get the shell/file ones back.
 BUILTIN_TOOLS = ["bash", "edit", "write", "read", "grep", "glob", "list", "patch", "webfetch", "websearch",
@@ -33,6 +35,7 @@ class SkillFile:
     name: str
     description: str
     body: str
+    version: int = 0
 
 
 @dataclass
@@ -50,9 +53,21 @@ class StepOutcome:
     session_id: str
     error: str | None = None
     error_kind: str | None = None
-    tool_parts: list[dict[str, Any]] = field(default_factory=list)
-    reasoning_parts: int = 0
     finish: str | None = None
+    skills: list[SkillCall] = field(default_factory=list)  # built-in `skill` tool calls in the session
+
+
+def skills_loaded(parts: list[dict[str, Any]]) -> list[SkillCall]:
+    """OpenCode's built-in `skill` tool calls: which Skill (from the call input) and whether it loaded."""
+    calls = []
+    for p in parts:
+        if p.get("type") == "tool" and p.get("tool") == "skill":
+            state = p.get("state") or {}
+            started = (state.get("time") or {}).get("start")  # epoch milliseconds
+            calls.append(SkillCall(call_id=p.get("callID") or p.get("id") or "", status=state.get("status"),
+                                   skill=(state.get("input") or {}).get("name"),
+                                   started_at=datetime.fromtimestamp(started / 1000, UTC) if started else None))
+    return calls
 
 
 def mcp_tool_name(tool: str) -> str:
@@ -63,7 +78,11 @@ def tool_map(agent: AgentSpec) -> dict[str, bool]:
     tools = {name: False for name in BUILTIN_TOOLS}
     if agent.runtime_profile == RuntimeProfile.sandboxed:
         tools.update({name: True for name in SANDBOX_TOOLS})
-    tools["skill"] = bool(agent.skills)
+    # ISS-062: `tools.skill: true` became an allow-everything skill permission that overrode the per-Skill rules,
+    # so any SKILL.md on disk loaded. With Skills attached the key is left out and `permission.skill` decides;
+    # without any, the tool stays hidden.
+    if agent.skills:
+        del tools["skill"]
     tools[f"{MCP_NAME}_*"] = False
     for t in [*agent.tools, "submit_handoff"]:
         if t not in agent.denied_tools:
@@ -92,7 +111,7 @@ def build_config(spec: StepSpec) -> dict[str, Any]:
                        "bash": "allow" if spec.agent.runtime_profile == RuntimeProfile.sandboxed else "deny",
                        "webfetch": "deny", "skill": skill_rules, "external_directory": "deny"},
         "agent": {AGENT_KEY: {"mode": "primary", "model": f"{PROVIDER}/{model}", "prompt": spec.system_prompt,
-                              "tools": tools, "steps": 60}},
+                              "tools": tools, "permission": {"skill": skill_rules}, "steps": 60}},
         "default_agent": AGENT_KEY,
     }
 
@@ -104,8 +123,12 @@ def write_workspace(spec: StepSpec) -> Path:
     for skill in spec.skills:
         skill_dir = directory / ".opencode" / "skills" / skill.name
         skill_dir.mkdir(parents=True, exist_ok=True)
+        # ISS-060: the description was written as a bare YAML scalar, so ": " or " #" in it broke or cut the
+        # frontmatter and OpenCode could not list the Skill. A JSON string is a valid double-quoted YAML scalar,
+        # so any text round-trips. Names are already restricted to [a-z0-9-] by SkillSpec.
         (skill_dir / "SKILL.md").write_text(
-            f"---\nname: {skill.name}\ndescription: {skill.description}\n---\n\n{skill.body}\n", encoding="utf-8")
+            f"---\nname: {skill.name}\ndescription: {json.dumps(skill.description)}\n---\n\n{skill.body}\n",
+            encoding="utf-8")
     return directory
 
 
@@ -134,22 +157,30 @@ class OpenCodeRuntime:
     async def prompt(self, session_id: str, directory: Path, spec: StepSpec, text: str) -> StepOutcome:
         body = {"parts": [{"type": "text", "text": text}], "agent": AGENT_KEY,
                 "model": {"providerID": PROVIDER, "modelID": spec.agent.model}}
-        async with self._client(spec.timeout_seconds) as c:
+        # ISS-068: the HTTP read timeout equalled the Step timeout and the supervisor's deadline starts earlier
+        # (after session creation) but is checked every 2 s, so either could fire first: a timed-out Step ended as
+        # "runtime unavailable: ReadTimeout". The worker owns the deadline; the call gets headroom past it.
+        async with self._client(spec.timeout_seconds + PROMPT_TIMEOUT_HEADROOM) as c:
             r = await c.post(f"/session/{session_id}/message", params={"directory": str(directory)}, json=body)
             r.raise_for_status()
             data = r.json()
-        info, parts = data.get("info", {}), data.get("parts", [])
+        info = data.get("info", {})
         err = info.get("error")
         message = None
         kind = None
         if err:
             kind = err.get("name") or err.get("type") or "error"
             message = json.dumps(err.get("data", err))[:2000]
-        return StepOutcome(
-            session_id=session_id, error=message, error_kind=kind, finish=info.get("finish"),
-            tool_parts=[{"tool": p.get("tool"), "status": (p.get("state") or {}).get("status")}
-                        for p in parts if p.get("type") == "tool"],
-            reasoning_parts=sum(1 for p in parts if p.get("type") == "reasoning"))
+        return StepOutcome(session_id=session_id, error=message, error_kind=kind, finish=info.get("finish"),
+                           skills=await self.skill_calls(session_id, directory))
+
+    async def skill_calls(self, session_id: str, directory: Path) -> list[SkillCall]:
+        """The prompt reply holds only the last assistant message; earlier tool calls are in the session history."""
+        async with self._client(10.0) as c:
+            r = await c.get(f"/session/{session_id}/message", params={"directory": str(directory)})
+            r.raise_for_status()
+        return skills_loaded([p for m in r.json() if (m.get("info") or {}).get("role") == "assistant"
+                              for p in m.get("parts", [])])
 
     async def abort(self, session_id: str, directory: Path) -> None:
         async with self._client(10.0) as c:

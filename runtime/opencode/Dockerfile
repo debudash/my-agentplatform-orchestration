@@ -1,7 +1,13 @@
 # Pinned OpenCode server (ADR 0002). Built from npm so it works on x64 and arm64.
-FROM node:22-slim
+# Base pinned by digest (node:22-slim, Debian 12, multi-arch index). To bump: `docker pull node:22-slim`, then
+# `docker image inspect node:22-slim --format '{{index .RepoDigests 0}}'` and paste the digest here; set the ripgrep
+# pin below to what `apt-cache policy ripgrep` shows in the new base; run `make test` (test_s10_opencode_skills).
+FROM node:22-slim@sha256:c3de60bf2f9dd0ac6370e6117950ff62d6e339527e7472301c9c78a017978392
 ARG OPENCODE_VERSION=1.19.3
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git \
+# ISS-061: the built-in `skill` tool lists the Skill's directory with ripgrep. Without `rg` on PATH OpenCode
+# downloads it from GitHub at first use, which fails on the internal-only network, so every Skill load failed
+# ("ripgrep execution failed"). Installing it here means nothing is fetched at run time.
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git ripgrep=13.0.0-4+b2 \
     && rm -rf /var/lib/apt/lists/* \
     && npm install -g opencode-ai@${OPENCODE_VERSION}
 ENV HOME=/home/node XDG_CONFIG_HOME=/home/node/.config XDG_DATA_HOME=/home/node/.local/share \

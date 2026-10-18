@@ -137,7 +137,10 @@ services:
 
   opencode:
     build: { context: runtime/opencode }
-    image: yuno-opencode:1.19.3
+    # ISS-063: the fixed tag yuno-opencode:1.19.3 was shared by every checkout, so a parallel test project's
+    # build replaced this one's image (S10's ran without ripgrep). Tagging per checkout, like the platform
+    # image, keeps each project on the image it built.
+    image: yuno-opencode:1.19.3-${YUNO_IMAGE_TAG:-local}
     volumes: [workspace:/workspace]
     networks: [core]
     restart: unless-stopped
