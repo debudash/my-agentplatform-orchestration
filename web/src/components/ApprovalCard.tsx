@@ -40,6 +40,9 @@ export default function ApprovalCard({ action, onDecided }: { action: Action; on
     <div className="approval">
       <div className="approval-head">
         <b>{action.tool}</b> <span className={`badge s-${action.status}`}>{action.status}</span>{" "}
+        {action.kind === "tool_call" && <span className="badge s-running"
+          title="An Interaction Rule says this tool needs a human; the Agent is waiting inside its Step">
+          tool call — agent is waiting</span>}{" "}
         <span className="meta">
           <Link to={`/runs/${action.run_id}`}>{action.workflow}</Link> · {action.agent} · started by {action.run_triggered_by}
           {" "}· expires {new Date(action.expires_at).toLocaleString()}
@@ -60,7 +63,7 @@ export default function ApprovalCard({ action, onDecided }: { action: Action; on
       {action.status === "pending" && (blocked
         ? <p className="notice">{blocked}</p>
         : <div className="decide">
-            <input placeholder="reason (sent back to the Workflow on reject)" value={reason}
+            <input placeholder={action.kind === "tool_call" ? "reason (sent to the waiting Agent on reject)" : "reason (sent back to the Workflow on reject)"} value={reason}
               onChange={(e) => setReason(e.target.value)} />
             <button onClick={() => decide("approve")}>Approve</button>
             <button onClick={() => decide("reject")}>Reject</button>

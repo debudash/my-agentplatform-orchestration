@@ -363,6 +363,7 @@ class ToolErrorCode(StrEnum):
     NOT_ALLOWED = "NOT_ALLOWED"
     LIMIT_EXCEEDED = "LIMIT_EXCEEDED"
     UPSTREAM_ERROR = "UPSTREAM_ERROR"
+    NOT_APPROVED = "NOT_APPROVED"
 
 
 class ToolError(Strict):
@@ -396,6 +397,15 @@ class ProviderStatus(BaseModel):
     incidents: list[ProviderIncident] = Field(default_factory=list)
 
 
+class ToolInfo(Strict):
+    """One entry of the platform tool catalogue: what an Agent's allowlist may name."""
+
+    name: str
+    description: str
+    read_only: bool = Field(description="Only reads; changes nothing, not even a proposal")
+    side_effecting: bool = Field(description="Always needs an Approval, whatever the Interaction Rules say")
+
+
 class ToolResult(Strict):
     ok: bool
     data: dict[str, Any] | None = None
@@ -405,6 +415,14 @@ class ToolResult(Strict):
 
 
 # ---------------------------------------------------------------- Approvals
+
+class ProposedActionKind(StrEnum):
+    """side_effect: carried out by the executor after approval. tool_call: a non-autonomous Tool call held
+    inside its Step until a human decides (Interaction Rules, decision A24); the executor never touches it."""
+
+    side_effect = "side_effect"
+    tool_call = "tool_call"
+
 
 class ProposedActionStatus(StrEnum):
     pending = "pending"

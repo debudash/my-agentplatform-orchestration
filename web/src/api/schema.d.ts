@@ -656,6 +656,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tools an Agent's allowlist may name; side-effecting ones always need approval */
+        get: operations["list_tools_tools_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Models an Agent may choose (decision K7), with prices from the versioned table */
+        get: operations["list_models_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -738,6 +772,35 @@ export interface components {
              * @description Conversation Memory exchanges; null uses CONVERSATION_MAX_EXCHANGES
              */
             conversation_max_exchanges?: number | null;
+        };
+        /** AgentVersionOut */
+        AgentVersionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Spec
+             * @description As stored; an AgentSpec when `valid`
+             */
+            spec: {
+                [key: string]: unknown;
+            };
+            /**
+             * Valid
+             * @description The stored spec still validates as today's AgentSpec
+             */
+            valid: boolean;
         };
         /** ApprovalOut */
         ApprovalOut: {
@@ -1133,6 +1196,22 @@ export interface components {
             /** Expires At */
             expires_at?: string | null;
         };
+        /** ModelInfo */
+        ModelInfo: {
+            /** Name */
+            name: string;
+            /** Input Usd Per Mtok */
+            input_usd_per_mtok: number;
+            /** Output Usd Per Mtok */
+            output_usd_per_mtok: number;
+        };
+        /** ModelsOut */
+        ModelsOut: {
+            /** Price Table Version */
+            price_table_version: string;
+            /** Models */
+            models: components["schemas"]["ModelInfo"][];
+        };
         /** Node */
         Node: {
             /** Id */
@@ -1195,6 +1274,13 @@ export interface components {
             /** Roles */
             roles: components["schemas"]["Role"][];
         };
+        /**
+         * ProposedActionKind
+         * @description side_effect: carried out by the executor after approval. tool_call: a non-autonomous Tool call held
+         *     inside its Step until a human decides (Interaction Rules, decision A24); the executor never touches it.
+         * @enum {string}
+         */
+        ProposedActionKind: "side_effect" | "tool_call";
         /** ProposedActionOut */
         ProposedActionOut: {
             /**
@@ -1214,6 +1300,7 @@ export interface components {
             step_id: string;
             /** Tool */
             tool: string;
+            kind: components["schemas"]["ProposedActionKind"];
             /** Args */
             args: {
                 [key: string]: unknown;
@@ -1271,6 +1358,7 @@ export interface components {
             id: string;
             /** Tool */
             tool: string;
+            kind: components["schemas"]["ProposedActionKind"];
             /** Args */
             args: {
                 [key: string]: unknown;
@@ -1337,6 +1425,13 @@ export interface components {
             created_at: string;
             /** Ended At */
             ended_at: string | null;
+            /**
+             * Agent Versions
+             * @description Agent name -> pinned AgentVersion id
+             */
+            agent_versions?: {
+                [key: string]: unknown;
+            };
             /** Input */
             input: {
                 [key: string]: unknown;
@@ -1348,10 +1443,6 @@ export interface components {
             spec: components["schemas"]["WorkflowSpec"];
             /** Limits */
             limits: {
-                [key: string]: unknown;
-            };
-            /** Agent Versions */
-            agent_versions: {
                 [key: string]: unknown;
             };
             /** Skill Versions */
@@ -1401,6 +1492,13 @@ export interface components {
             created_at: string;
             /** Ended At */
             ended_at: string | null;
+            /**
+             * Agent Versions
+             * @description Agent name -> pinned AgentVersion id
+             */
+            agent_versions?: {
+                [key: string]: unknown;
+            };
         };
         /**
          * RuntimeProfile
@@ -1678,6 +1776,26 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * ToolInfo
+         * @description One entry of the platform tool catalogue: what an Agent's allowlist may name.
+         */
+        ToolInfo: {
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /**
+             * Read Only
+             * @description Only reads; changes nothing, not even a proposal
+             */
+            read_only: boolean;
+            /**
+             * Side Effecting
+             * @description Always needs an Approval, whatever the Interaction Rules say
+             */
+            side_effecting: boolean;
         };
         /** ValidationError */
         ValidationError: {
@@ -2018,9 +2136,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["AgentVersionOut"][];
                 };
             };
             /** @description Validation Error */
@@ -2281,6 +2397,8 @@ export interface operations {
                 status?: string | null;
                 workflow?: string | null;
                 trigger?: string | null;
+                /** @description Only Runs that pinned a version of this Agent */
+                agent_id?: string | null;
                 limit?: number;
             };
             header?: never;
@@ -3371,6 +3489,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tools_tools_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolInfo"][];
+                };
+            };
+        };
+    };
+    list_models_models_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelsOut"];
                 };
             };
         };

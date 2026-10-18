@@ -63,6 +63,8 @@ class Settings(BaseSettings):
     worker_poll_seconds: float = 0.5
     lease_seconds: int = 30
     approval_ttl_hours: float = 24.0
+    # How long a non-autonomous tool call waits for a decision (A24); capped at the Step timeout minus 20 s.
+    interaction_approval_wait_seconds: float = Field(default=300.0, gt=0)
 
     # Routing Change guardrails, checked before a Proposed Action is created (S2-AC7).
     max_route_shift_pct: float = Field(default=50.0, gt=0, le=100)

@@ -12,9 +12,12 @@ from sqlalchemy import select
 from yuno.db.events import emit
 from yuno.db.models import ProposedAction
 from yuno.db.session import session_scope
-from yuno.domain.models import ProposedActionStatus
+from yuno.domain.models import ProposedActionKind, ProposedActionStatus
 from yuno.orchestrator.engine import now
 from yuno.settings import get_settings
+
+# ISS-092: past the tool's own deadline, so the expiry tick only cleans up calls whose tool server went away.
+HELD_CALL_GRACE_SECONDS = 30.0
 
 
 def canonical_args(args: BaseModel) -> dict[str, Any]:
@@ -54,5 +57,25 @@ async def propose(run_id: uuid.UUID, step_id: uuid.UUID, tool: str, args: BaseMo
         await emit(s, run_id, "action_proposed", {"proposed_action_id": str(action.id), "tool": tool,
                                                   "args": canonical, "args_hash": hash_,
                                                   "evidence_ids": list(evidence_ids),
+                                                  "expires_at": action.expires_at.isoformat()}, step_id=step_id)
+        return action
+
+
+async def hold_tool_call(run_id: uuid.UUID, step_id: uuid.UUID, tool: str, args: dict[str, Any],
+                         wait_seconds: float) -> ProposedAction:
+    """Record a non-autonomous tool call for a decision. Every call asks: the key is never reused."""
+    canonical = json.loads(json.dumps(args, sort_keys=True, default=str))
+    hash_ = args_hash(canonical)
+    async with session_scope() as s:
+        action = ProposedAction(run_id=run_id, step_id=step_id, tool=tool, kind=ProposedActionKind.tool_call,
+                                args=canonical, args_hash=hash_,
+                                idempotency_key=idempotency_key(run_id, step_id, f"{hash_}:{uuid.uuid4()}"),
+                                evidence_ids=[], status=ProposedActionStatus.pending, execution_attempts=0,
+                                expires_at=now() + timedelta(seconds=wait_seconds + HELD_CALL_GRACE_SECONDS))
+        s.add(action)
+        await s.flush()
+        await emit(s, run_id, "action_proposed", {"proposed_action_id": str(action.id), "tool": tool,
+                                                  "kind": ProposedActionKind.tool_call.value, "args": canonical,
+                                                  "args_hash": hash_, "evidence_ids": [],
                                                   "expires_at": action.expires_at.isoformat()}, step_id=step_id)
         return action

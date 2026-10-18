@@ -22,6 +22,7 @@ from yuno.domain.models import (
     HandoffRecord,
     Limits,
     Node,
+    ProposedActionKind,
     ProposedActionStatus,
     RunState,
     RunStatus,
@@ -199,7 +200,8 @@ async def advance(session: AsyncSession, run: Run, step: Step) -> None:
         state.review_feedback.append(str(handoff.payload.get("feedback", "")))
 
     pending = (await session.execute(select(func.count()).select_from(ProposedAction).where(
-        ProposedAction.step_id == step.id, ProposedAction.status == ProposedActionStatus.pending))).scalar()
+        ProposedAction.step_id == step.id, ProposedAction.kind == ProposedActionKind.side_effect,
+        ProposedAction.status == ProposedActionStatus.pending))).scalar()
     if pending:
         run.state = state.model_dump(mode="json")
         run.status = RunStatus.awaiting_approval

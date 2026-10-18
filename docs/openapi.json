@@ -438,8 +438,7 @@
         "schema": {
          "type": "array",
          "items": {
-          "type": "object",
-          "additionalProperties": true
+          "$ref": "#/components/schemas/AgentVersionOut"
          },
          "title": "Response Agent Versions Agents  Agent Id  Versions Get"
         }
@@ -990,6 +989,25 @@
        ],
        "title": "Trigger"
       }
+     },
+     {
+      "name": "agent_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Only Runs that pinned a version of this Agent",
+       "title": "Agent Id"
+      },
+      "description": "Only Runs that pinned a version of this Agent"
      },
      {
       "name": "limit",
@@ -2984,6 +3002,52 @@
      }
     }
    }
+  },
+  "/tools": {
+   "get": {
+    "tags": [
+     "agents"
+    ],
+    "summary": "Tools an Agent's allowlist may name; side-effecting ones always need approval",
+    "operationId": "list_tools_tools_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ToolInfo"
+         },
+         "type": "array",
+         "title": "Response List Tools Tools Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/models": {
+   "get": {
+    "tags": [
+     "agents"
+    ],
+    "summary": "Models an Agent may choose (decision K7), with prices from the versioned table",
+    "operationId": "list_models_models_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ModelsOut"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -3142,6 +3206,49 @@
      "name"
     ],
     "title": "AgentSpec"
+   },
+   "AgentVersionOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "created_by": {
+      "type": "string",
+      "title": "Created By"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "spec": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Spec",
+      "description": "As stored; an AgentSpec when `valid`"
+     },
+     "valid": {
+      "type": "boolean",
+      "title": "Valid",
+      "description": "The stored spec still validates as today's AgentSpec"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "version",
+     "created_by",
+     "created_at",
+     "spec",
+     "valid"
+    ],
+    "title": "AgentVersionOut"
    },
    "ApprovalOut": {
     "properties": {
@@ -4136,6 +4243,50 @@
     ],
     "title": "MemoryUpdate"
    },
+   "ModelInfo": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "input_usd_per_mtok": {
+      "type": "number",
+      "title": "Input Usd Per Mtok"
+     },
+     "output_usd_per_mtok": {
+      "type": "number",
+      "title": "Output Usd Per Mtok"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "input_usd_per_mtok",
+     "output_usd_per_mtok"
+    ],
+    "title": "ModelInfo"
+   },
+   "ModelsOut": {
+    "properties": {
+     "price_table_version": {
+      "type": "string",
+      "title": "Price Table Version"
+     },
+     "models": {
+      "items": {
+       "$ref": "#/components/schemas/ModelInfo"
+      },
+      "type": "array",
+      "title": "Models"
+     }
+    },
+    "type": "object",
+    "required": [
+     "price_table_version",
+     "models"
+    ],
+    "title": "ModelsOut"
+   },
    "Node": {
     "properties": {
      "id": {
@@ -4282,6 +4433,15 @@
     ],
     "title": "Principal"
    },
+   "ProposedActionKind": {
+    "type": "string",
+    "enum": [
+     "side_effect",
+     "tool_call"
+    ],
+    "title": "ProposedActionKind",
+    "description": "side_effect: carried out by the executor after approval. tool_call: a non-autonomous Tool call held\ninside its Step until a human decides (Interaction Rules, decision A24); the executor never touches it."
+   },
    "ProposedActionOut": {
     "properties": {
      "id": {
@@ -4302,6 +4462,9 @@
      "tool": {
       "type": "string",
       "title": "Tool"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/ProposedActionKind"
      },
      "args": {
       "additionalProperties": true,
@@ -4422,6 +4585,7 @@
      "run_id",
      "step_id",
      "tool",
+     "kind",
      "args",
      "args_hash",
      "idempotency_key",
@@ -4467,6 +4631,9 @@
       "type": "string",
       "title": "Tool"
      },
+     "kind": {
+      "$ref": "#/components/schemas/ProposedActionKind"
+     },
      "args": {
       "additionalProperties": true,
       "type": "object",
@@ -4504,6 +4671,7 @@
     "required": [
      "id",
      "tool",
+     "kind",
      "args",
      "status",
      "evidence_ids",
@@ -4617,6 +4785,12 @@
       ],
       "title": "Ended At"
      },
+     "agent_versions": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Agent Versions",
+      "description": "Agent name -> pinned AgentVersion id"
+     },
      "input": {
       "additionalProperties": true,
       "type": "object",
@@ -4634,11 +4808,6 @@
       "additionalProperties": true,
       "type": "object",
       "title": "Limits"
-     },
-     "agent_versions": {
-      "additionalProperties": true,
-      "type": "object",
-      "title": "Agent Versions"
      },
      "skill_versions": {
       "additionalProperties": true,
@@ -4693,7 +4862,6 @@
      "state",
      "spec",
      "limits",
-     "agent_versions",
      "skill_versions",
      "steps",
      "handoffs",
@@ -4779,6 +4947,12 @@
        }
       ],
       "title": "Ended At"
+     },
+     "agent_versions": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Agent Versions",
+      "description": "Agent name -> pinned AgentVersion id"
      }
     },
     "type": "object",
@@ -5455,6 +5629,38 @@
      "created_at"
     ],
     "title": "ToolCallOut"
+   },
+   "ToolInfo": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description"
+     },
+     "read_only": {
+      "type": "boolean",
+      "title": "Read Only",
+      "description": "Only reads; changes nothing, not even a proposal"
+     },
+     "side_effecting": {
+      "type": "boolean",
+      "title": "Side Effecting",
+      "description": "Always needs an Approval, whatever the Interaction Rules say"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "name",
+     "description",
+     "read_only",
+     "side_effecting"
+    ],
+    "title": "ToolInfo",
+    "description": "One entry of the platform tool catalogue: what an Agent's allowlist may name."
    },
    "ValidationError": {
     "properties": {

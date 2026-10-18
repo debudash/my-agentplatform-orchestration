@@ -1,6 +1,7 @@
 """Additional routers registered by later slices: `ROUTERS.append(router)`."""
 
 from yuno.api.app import ROUTERS
+from yuno.api.routes_agents import router as agents_router
 from yuno.api.routes_approvals import router as approvals_router
 from yuno.api.routes_channels import router as channels_router
 from yuno.api.routes_memory import router as memory_router
@@ -12,3 +13,4 @@ ROUTERS.append(channels_router)  # S5
 ROUTERS.append(approvals_router)  # S2, S7
 ROUTERS.append(memory_router)  # S8
 ROUTERS.append(skills_router)  # S10
+ROUTERS.append(agents_router)  # S6b

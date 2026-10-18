@@ -12,6 +12,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 from mcp.server.mcpserver import Context, MCPServer
+from mcp.types import ToolAnnotations
 from pydantic import ValidationError
 from starlette.requests import Request
 from starlette.responses import JSONResponse
@@ -30,7 +31,7 @@ from yuno.executor import proposals
 from yuno.memory import store as memory_store
 from yuno.observability.logging import get_logger, log_fields, step_id_var
 from yuno.settings import get_settings
-from yuno.tools import guardrails, handoffs, payments, providers
+from yuno.tools import guardrails, handoffs, interaction, payments, providers
 from yuno.tools.context import StepContext, ToolDenied, admit, error, load_step_context, record
 from yuno.tools.evidence import evidence_id
 from yuno.tools.untrusted import UNTRUSTED_NOTE, wrap
@@ -42,6 +43,7 @@ TIMEOUTS = {"query_declines": 5.0, "compute_stats": 2.0, "get_provider_status": 
             "propose_routing_change": 5.0}
 PROVIDER_CODE = re.compile(r"^[A-Z0-9_]{1,20}$")
 RETRYABLE = (TimeoutError, ConnectionError, OSError)
+READ_ONLY = ToolAnnotations(read_only_hint=True)  # shown as read-only in the tool catalogue (tools.catalogue)
 
 
 def _step_header(ctx: Context) -> str | None:
@@ -53,11 +55,15 @@ async def _run(ctx: Context, tool: str, args: dict[str, Any],
                body: Callable[[StepContext], Awaitable[ToolResult]], read_only: bool = True) -> str:
     started = time.monotonic()
     step_ctx: StepContext | None = None
+    held: interaction.Held | None = None
     attempts = 0
     try:
         step_ctx = await load_step_context(_step_header(ctx))
         step_id_var.set(str(step_ctx.step_id))
         await admit(step_ctx, tool)
+        held = await interaction.hold_if_required(step_ctx, tool, args)
+        if held is not None and held.refusal is not None:
+            raise ToolDenied(held.refusal.code, held.refusal.message)
         delay = 0.2
         while True:
             attempts += 1
@@ -78,13 +84,15 @@ async def _run(ctx: Context, tool: str, args: dict[str, Any],
     except Exception as exc:  # noqa: BLE001 - typed error back to the agent, details in the log
         log.exception("tool failed", extra=log_fields(tool=tool))
         result = error(ToolErrorCode.UPSTREAM_ERROR, f"{tool} failed: {type(exc).__name__}")
+    if held is not None and held.refusal is None:
+        await interaction.carried_out(held, result)
     await record(step_ctx, tool, args, result, started, attempts or 1)
     return result.model_dump_json(exclude_none=True)
 
 
 @mcp.tool(description="Decline counts and rates over a recent window, grouped by provider, merchant or "
                       "decline_code, with a baseline from the preceding days. Returns an evidence_id (query ID) "
-                      "to cite. Sample memos are returned as untrusted_text.")
+                      "to cite. Sample memos are returned as untrusted_text.", annotations=READ_ONLY)
 async def query_declines(ctx: Context, window_minutes: int = 60, group_by: payments.GroupBy = "provider",
                          provider: str | None = None, merchant: str | None = None,
                          baseline_days: int = 7) -> str:
@@ -106,7 +114,7 @@ async def query_declines(ctx: Context, window_minutes: int = 60, group_by: payme
 
 
 @mcp.tool(description="Statistics for an observed decline rate against a baseline: rate change and z-score "
-                      "(significant when |z| >= 3). Use this instead of doing arithmetic yourself.")
+                      "(significant when |z| >= 3). Use this instead of doing arithmetic yourself.", annotations=READ_ONLY)
 async def compute_stats(ctx: Context, observed_declined: int, observed_total: int, baseline_rate: float) -> str:
     args = {"observed_declined": observed_declined, "observed_total": observed_total,
             "baseline_rate": baseline_rate}
@@ -122,7 +130,7 @@ async def compute_stats(ctx: Context, observed_declined: int, observed_total: in
 
 @mcp.tool(description="Current status of a Provider (operational, degraded or outage) and its recent incidents, "
                       "from the Provider status service. Returns an evidence_id to cite. Incident titles and "
-                      "notes are returned as untrusted_text.")
+                      "notes are returned as untrusted_text.", annotations=READ_ONLY)
 async def get_provider_status(ctx: Context, provider: str) -> str:
     async def body(_: StepContext) -> ToolResult:
         if not PROVIDER_CODE.match(provider):

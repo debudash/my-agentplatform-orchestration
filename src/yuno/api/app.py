@@ -9,7 +9,8 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from sqlalchemy import desc, select, text
+from pydantic import ValidationError
+from sqlalchemy import desc, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sse_starlette.sse import EventSourceResponse
 
@@ -139,11 +140,24 @@ async def delete_agent(agent_id: uuid.UUID, session: AsyncSession = Depends(db, 
 
 
 @app.get("/agents/{agent_id}/versions", tags=["agents"])
-async def agent_versions(agent_id: uuid.UUID, session: AsyncSession = Depends(db, scope="function")) -> list[dict]:
+async def agent_versions(agent_id: uuid.UUID,
+                         session: AsyncSession = Depends(db, scope="function")) -> list[schemas.AgentVersionOut]:
+    if await session.get(Agent, agent_id) is None:
+        raise HTTPException(404, "unknown Agent")
     rows = (await session.execute(select(AgentVersion).where(AgentVersion.agent_id == agent_id)
                                   .order_by(desc(AgentVersion.version)))).scalars()
-    return [{"id": v.id, "version": v.version, "created_by": v.created_by, "created_at": v.created_at,
-             "spec": v.spec} for v in rows]
+    # ISS-091: every stored spec was validated as today's AgentSpec, so one old version that no longer fits
+    # (a renamed or retired field) made the whole history a 500. History is a record, not configuration:
+    # each version is returned as stored, with `valid` saying whether it still validates.
+    out = []
+    for v in rows:
+        try:
+            spec, valid = AgentSpec.model_validate(v.spec).model_dump(mode="json"), True
+        except ValidationError:
+            spec, valid = v.spec, False
+        out.append(schemas.AgentVersionOut(id=v.id, version=v.version, created_by=v.created_by,
+                                           created_at=v.created_at, spec=spec, valid=valid))
+    return out
 
 
 # ---------------------------------------------------------------- workflows
@@ -223,7 +237,8 @@ def _summary(run: Run) -> schemas.RunSummary:
                               status_reason=run.status_reason, triggered_by=run.triggered_by,
                               trigger_kind=run.trigger.get("kind", "manual"), step_count=run.step_count,
                               tokens_in=run.tokens_in, tokens_out=run.tokens_out, cost_usd=float(run.cost_usd),
-                              trace_id=run.trace_id, created_at=run.created_at, ended_at=run.ended_at)
+                              trace_id=run.trace_id, created_at=run.created_at, ended_at=run.ended_at,
+                              agent_versions=run.agent_versions)
 
 
 @app.post("/runs", tags=["runs"], status_code=201)
@@ -238,8 +253,17 @@ async def start_run(body: StartRun, session: AsyncSession = Depends(db, scope="f
 
 @app.get("/runs", tags=["runs"])
 async def list_runs(status: str | None = None, workflow: str | None = None, trigger: str | None = None,
+                    agent_id: uuid.UUID | None = Query(None, description="Only Runs that pinned a version of this Agent"),
                     limit: int = Query(50, le=200), session: AsyncSession = Depends(db, scope="function")) -> list[schemas.RunSummary]:
     q = select(Run).order_by(desc(Run.created_at)).limit(limit)
+    if agent_id:
+        versions = (await session.execute(select(AgentVersion.id, AgentVersion.spec["name"].astext)
+                                          .where(AgentVersion.agent_id == agent_id))).all()
+        if not versions:
+            return []
+        # Runs pin {Agent name: AgentVersion id}; match this Agent's own version ids, never just its name.
+        q = q.where(or_(Run.agent_version_id.in_([v for v, _ in versions]),
+                        *[Run.agent_versions.contains({name: str(v)}) for v, name in versions]))
     if status:
         q = q.where(Run.status == status)
     if workflow:
@@ -266,7 +290,7 @@ async def get_run(run_id: uuid.UUID, session: AsyncSession = Depends(db, scope="
     base = _summary(run).model_dump()
     return schemas.RunDetail(
         **base, input=run.state.get("input", {}), state=run.state, spec=WorkflowSpec.model_validate(run.spec),
-        limits=run.limits, agent_versions=run.agent_versions, skill_versions=run.skill_versions,
+        limits=run.limits, skill_versions=run.skill_versions,
         steps=[schemas.StepOut(id=s.id, seq=s.seq, node_id=s.node_id, agent=versions.get(s.agent_version_id, "?"),
                                status=s.status, status_reason=s.status_reason, tool_calls=s.tool_calls,
                                handoff_attempts=s.handoff_attempts, tokens_in=s.tokens_in, tokens_out=s.tokens_out,

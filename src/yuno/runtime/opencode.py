@@ -105,7 +105,9 @@ def build_config(spec: StepSpec) -> dict[str, Any]:
                                "limit": {"context": 200000, "output": 16000}}},
         }},
         "mcp": {MCP_NAME: {"type": "remote", "url": f"{s.tools_url}/mcp", "enabled": True, "oauth": False,
-                           "headers": {"X-Yuno-Step": spec.step_id}, "timeout": 30000}},
+                           "headers": {"X-Yuno-Step": spec.step_id},
+                           # a held tool call (A24) may wait most of the Step; the Step timeout still bounds it
+                           "timeout": int((spec.timeout_seconds + PROMPT_TIMEOUT_HEADROOM) * 1000)}},
         "tools": tools,
         "permission": {"edit": "allow" if spec.agent.runtime_profile == RuntimeProfile.sandboxed else "deny",
                        "bash": "allow" if spec.agent.runtime_profile == RuntimeProfile.sandboxed else "deny",
