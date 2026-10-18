@@ -19,7 +19,16 @@ from sqlalchemy import select, text
 from yuno.db.events import emit
 from yuno.db.models import AgentVersion, Event, Handoff, Run, Step
 from yuno.db.session import session_scope
-from yuno.domain.models import AgentSpec, Limits, RunState, RunStatus, SkillCall, StepFailure, StepStatus
+from yuno.domain.models import (
+    AgentSpec,
+    GatewayErrorCode,
+    Limits,
+    RunState,
+    RunStatus,
+    SkillCall,
+    StepFailure,
+    StepStatus,
+)
 from yuno.observability.logging import get_logger, log_fields, run_id_var, setup_logging, step_id_var
 from yuno.orchestrator import engine, prompts
 from yuno.runtime.opencode import RuntimeSession, StepOutcome, StepSpec, runtime_for
@@ -131,13 +140,14 @@ async def _record_skills(run_id: uuid.UUID, step_id: uuid.UUID, spec: StepSpec, 
 
 
 def _classify(outcome: StepOutcome) -> tuple[RunStatus, str] | None:
-    """Map a runtime error to a Run outcome. None means 'not fatal by itself'."""
+    """Map a runtime error to a Run outcome by the gateway's typed code. None means 'not fatal by itself'."""
     if not outcome.error:
         return None
-    if "yuno_budget_exceeded" in outcome.error:
-        return RunStatus.limit_exceeded, "cost"
-    if "cassette_miss" in outcome.error:
-        return RunStatus.failed, "cassette_miss"
+    match outcome.gateway_error:
+        case GatewayErrorCode.budget_exceeded:
+            return RunStatus.limit_exceeded, outcome.gateway_limit or "cost"
+        case GatewayErrorCode.cassette_miss | GatewayErrorCode.rate_limited | GatewayErrorCode.policy:
+            return RunStatus.failed, outcome.gateway_error.value
     return RunStatus.failed, f"runtime error: {outcome.error_kind}"
 
 

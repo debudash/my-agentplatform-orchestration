@@ -9,6 +9,7 @@ so the behaviour is stateless and deterministic. Turn shapes:
   {"status": 529, "times": 2}                     return an HTTP error (for retry tests)
   {"stop_reason": "refusal"}                      a refusal
   {"repeat_last": true}                           repeat the previous turn forever (loop tests)
+  {"replay": true}                                answer this request as replay mode would (Cassette-miss tests)
 
 Evidence placeholders: evidence IDs are content hashes, unknown until the tools run, so string values in a
 turn's `input` may refer to them. Each tool_result block already in the request is parsed (JSON text, possibly

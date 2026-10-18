@@ -354,6 +354,15 @@ class StartRun(Strict):
 
 # ---------------------------------------------------------------- Agent runtime (worker <-> runtime adapter)
 
+class GatewayErrorCode(StrEnum):
+    """Why the model gateway refused a call. Sent as `error.yuno_error` in the Anthropic error body."""
+
+    budget_exceeded = "budget_exceeded"
+    cassette_miss = "cassette_miss"
+    rate_limited = "rate_limited"
+    policy = "policy"
+
+
 class SkillFile(Strict):
     """A Skill as it is written into a Step's runtime workspace."""
 
@@ -389,6 +398,8 @@ class StepOutcome(Strict):
     session_id: str
     error: str | None = None
     error_kind: str | None = None
+    gateway_error: GatewayErrorCode | None = Field(default=None, description="The gateway's typed refusal, if any")
+    gateway_limit: str | None = Field(default=None, description="For budget_exceeded: cost or tokens")
     finish: str | None = None
     skills: list[SkillCall] = Field(default_factory=list, description="Built-in `skill` tool calls in the session")
 

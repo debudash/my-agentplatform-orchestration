@@ -20,6 +20,7 @@ import httpx
 
 from yuno.domain.models import (
     AgentSpec,
+    GatewayErrorCode,
     RuntimeProfile,
     RuntimeSession,
     SkillCall,
@@ -129,6 +130,18 @@ def write_workspace(spec: StepSpec, directory: Path, slot_token: str) -> Path:
     return directory
 
 
+def gateway_error(err: dict[str, Any]) -> dict[str, Any]:
+    """The gateway's typed error fields from an OpenCode APIError (`data.responseBody` holds our error body)."""
+    raw = (err.get("data") or {}).get("responseBody")
+    try:
+        error = json.loads(raw).get("error") if isinstance(raw, str) else None
+    except ValueError:
+        return {}
+    if not isinstance(error, dict) or error.get("yuno_error") not in set(GatewayErrorCode):
+        return {}
+    return {"yuno_error": error["yuno_error"], "yuno_limit": error.get("yuno_limit")}
+
+
 class OpenCodeRuntime:
     """Drives one OpenCode server (standard or sandboxed) over its HTTP API."""
 
@@ -180,11 +193,14 @@ class OpenCodeRuntime:
         err = info.get("error")
         message = None
         kind = None
+        gateway: dict[str, Any] = {}
         if err:
             kind = err.get("name") or err.get("type") or "error"
             message = json.dumps(err.get("data", err))[:2000]
+            gateway = gateway_error(err)
         return StepOutcome(
             session_id=session.session_id, error=message, error_kind=kind, finish=info.get("finish"),
+            gateway_error=gateway.get("yuno_error"), gateway_limit=gateway.get("yuno_limit"),
             skills=await self.skill_calls(session))
 
     async def skill_calls(self, session: RuntimeSession) -> list[SkillCall]:

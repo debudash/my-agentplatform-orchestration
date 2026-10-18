@@ -24,7 +24,7 @@ from sqlalchemy import func, select, update
 from yuno.db.events import emit
 from yuno.db.models import AgentVersion, GatewayScript, ModelCall, Run, Step
 from yuno.db.session import session_scope
-from yuno.domain.models import Limits
+from yuno.domain.models import GatewayErrorCode, Limits
 from yuno.gateway import scripted
 from yuno.gateway.anthropic_wire import (
     Usage,
@@ -60,8 +60,8 @@ _RETRYABLE = {429, 500, 502, 503, 504, 529}
 
 
 class GatewayRefusal(Exception):
-    def __init__(self, status: int, kind: str, message: str):
-        self.status, self.kind, self.message = status, kind, message
+    def __init__(self, status: int, kind: str, message: str, code: GatewayErrorCode, **detail: Any):
+        self.status, self.kind, self.message, self.code, self.detail = status, kind, message, code, detail
 
 
 @app.get("/healthz")
@@ -85,7 +85,8 @@ def clean_request(body: dict[str, Any]) -> dict[str, Any]:
         display = thinking.get("display")
         if display in ("summarized", "updates"):
             raise GatewayRefusal(400, "invalid_request_error",
-                                 "yuno_policy: thinking display must be 'omitted' (no visible reasoning)")
+                                 "yuno_policy: thinking display must be 'omitted' (no visible reasoning)",
+                                 GatewayErrorCode.policy)
         if thinking.get("type") in ("adaptive", "enabled"):
             thinking["display"] = "omitted"
             thinking.pop("budget_tokens", None)
@@ -132,7 +133,8 @@ async def _check_budget(run_id: uuid.UUID | None, model: str, body: dict[str, An
         spent_today = max(float(spent_today), SpendLedger(settings.spend_ledger_dir).spent())
         if settings.effective_gateway_mode == "live" and spent_today + worst > settings.daily_budget_usd:
             raise GatewayRefusal(400, "invalid_request_error",
-                                 f"yuno_budget_exceeded: daily budget ${settings.daily_budget_usd} reached")
+                                 f"yuno_budget_exceeded: daily budget ${settings.daily_budget_usd} reached",
+                                 GatewayErrorCode.budget_exceeded, yuno_limit="cost")
         if run_id is None:
             return
         run = await s.get(Run, run_id)
@@ -143,7 +145,8 @@ async def _check_budget(run_id: uuid.UUID | None, model: str, body: dict[str, An
             await emit(s, run_id, "budget_exceeded", {"spent": float(run.cost_usd), "worst_case": worst,
                                                       "limit": limit})
             raise GatewayRefusal(400, "invalid_request_error",
-                                 f"yuno_budget_exceeded: run cost limit ${limit} would be exceeded")
+                                 f"yuno_budget_exceeded: run cost limit ${limit} would be exceeded",
+                                 GatewayErrorCode.budget_exceeded, yuno_limit="cost")
 
 
 async def _script_for(step_id: uuid.UUID | None, agent: str | None, run_id: uuid.UUID | None) -> tuple[str, list]:
@@ -225,7 +228,7 @@ async def messages(request: Request) -> Response:
         body = clean_request(body)
         await _check_budget(run_id, requested, body)
     except GatewayRefusal as exc:
-        return JSONResponse(error_body(exc.kind, exc.message), status_code=exc.status)
+        return JSONResponse(error_body(exc.kind, exc.message, exc.code, **exc.detail), status_code=exc.status)
 
     media = "text/event-stream" if streamed else "application/json"
     store = CassetteStore(settings.cassette_dir)
@@ -238,6 +241,9 @@ async def messages(request: Request) -> Response:
             async with session_scope() as s:
                 await emit(s, run_id, "scripted_prompt", scripted.prompt_capture(body), step_id=step_id)
         turn = scripted.pick_turn(turns, index)
+        if turn.get("replay"):
+            mode = "replay"  # a test asks for this one request to be answered as in replay mode
+    if mode == "scripted":
         if "status" in turn:
             seen = _error_counts.get((script_key, index), 0)
             if seen < int(turn.get("times", 1)):
@@ -258,7 +264,10 @@ async def messages(request: Request) -> Response:
             log.error("cassette miss", extra=log_fields(key=key, model=requested))
             async with session_scope() as s:
                 await emit(s, run_id, "cassette_miss", {"key": key, "model": requested}, step_id=step_id)
-            return JSONResponse(error_body("cassette_miss", msg), status_code=409)
+            # ISS-071: a miss answered 409, which the runtime's model client treats as retryable, so one missing
+            # Cassette cost 70-100 s of backoff before the Step failed. A 400 is final: the client gives up at once,
+            # and the typed `yuno_error` lets the worker fail the Run as cassette_miss without reading the text.
+            return JSONResponse(error_body("invalid_request_error", msg, GatewayErrorCode.cassette_miss), status_code=400)
         text = record["response"]
         rec_streamed = record.get("streamed", True)
         if rec_streamed != streamed:  # replay in the shape the client asked for
