@@ -4,7 +4,8 @@ name: yuno
 x-python: &python
   build: { context: ., dockerfile: Dockerfile }
   image: yuno-platform:${YUNO_IMAGE_TAG:-local}
-  env_file: [{ path: .env, required: false }]
+  # ISS-001: no service loads .env wholesale. Compose interpolates the few variables each
+  # service needs from .env, so secrets reach only their owners (the gateway holds the model key).
   environment: &python-env
     DATABASE_URL: postgresql+asyncpg://yuno:yuno@postgres:5432/${YUNO_DB:-platform}
     READONLY_DATABASE_URL: postgresql+asyncpg://yuno_readonly:yuno_readonly@postgres:5432/${YUNO_DB:-platform}
@@ -30,7 +31,6 @@ services:
   migrate:
     build: { context: ., dockerfile: Dockerfile }
     image: yuno-platform:${YUNO_IMAGE_TAG:-local}
-    env_file: [{ path: .env, required: false }]
     environment: *python-env
     entrypoint: ["sh", "-c", "yuno migrate && yuno seed"]
     depends_on: { postgres: { condition: service_healthy } }
@@ -47,6 +47,11 @@ services:
   worker:
     <<: *python
     command: ["worker"]
+    environment:
+      <<: *python-env
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+      TELEGRAM_ALLOWED_CHAT_IDS: ${TELEGRAM_ALLOWED_CHAT_IDS:-}
     volumes: [workspace:/workspace]
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -58,6 +63,10 @@ services:
   gateway:
     <<: *python
     command: ["gateway"]
+    environment:
+      <<: *python-env
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      DAILY_BUDGET_USD: ${DAILY_BUDGET_USD:-10}
     volumes: ["./evals/cassettes:/app/evals/cassettes"]
     healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8200/readyz')"], interval: 3s, timeout: 3s, retries: 40 }
     networks: [core, egress]
