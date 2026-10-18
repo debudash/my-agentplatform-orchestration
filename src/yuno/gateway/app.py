@@ -20,6 +20,7 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 from opentelemetry import propagate
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel
 from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -28,7 +29,7 @@ from yuno.db.events import emit
 from yuno.db.models import AgentVersion, GatewayScript, ModelCall, Run, Step
 from yuno.db.session import session_scope
 from yuno.domain.models import AgentSpec, GatewayErrorCode, GatewayLimit, Limits
-from yuno.gateway import scripted
+from yuno.gateway import metrics, scripted
 from yuno.gateway.anthropic_wire import (
     Usage,
     error_body,
@@ -59,6 +60,7 @@ settings = get_settings()
 async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
     setup_logging("gateway")
     register_secret(settings.anthropic_api_key.get_secret_value())
+    metrics.init(settings.effective_gateway_mode)
     log.info("gateway starting", extra=log_fields(mode=settings.effective_gateway_mode))
     yield
 
@@ -79,6 +81,7 @@ class GatewayRefusal(Exception):
         self.headers = headers or {}
 
     def response(self) -> JSONResponse:
+        metrics.refusal(self.detail.get("yuno_limit"))  # S12: budget and rate-limit refusals, by their typed limit
         return JSONResponse(error_body(self.kind, self.message, self.code, **self.detail), status_code=self.status,
                             headers=self.headers)
 
@@ -89,10 +92,15 @@ async def healthz() -> dict[str, str]:
 
 
 @app.get("/readyz")
-async def readyz() -> dict[str, str]:
+async def readyz() -> dict[str, Any]:
     async with session_scope() as s:
         await s.execute(select(1))
-    return {"status": "ready", "mode": settings.effective_gateway_mode}
+    return {"status": "ready", "mode": settings.effective_gateway_mode, "checks": {"database": "ok"}}
+
+
+@app.get("/metrics")
+async def prometheus_metrics() -> Response:
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
 def clean_request(body: dict[str, Any]) -> dict[str, Any]:
@@ -292,6 +300,7 @@ async def _with_retries(call: Callable[[], Awaitable[Upstream]]) -> tuple[Upstre
         if answer.status not in _RETRYABLE or attempt == _ATTEMPTS - 1:
             return answer, retried
         retried.append(answer.status)
+        metrics.UPSTREAM_RETRIES.labels(status=str(answer.status)).inc()
         log.warning("model transient error, retrying", extra=log_fields(status=answer.status, attempt=attempt + 1))
         await asyncio.sleep(min(answer.retry_after if answer.retry_after is not None else delay, 20.0))
         delay *= 2
@@ -325,6 +334,7 @@ async def _record(who: Attribution, mode, model, requested, key, usage: Usage, l
     cost = cost_live
     if mode == "live":
         SpendLedger(settings.spend_ledger_dir).add(cost_live)
+    metrics.LATENCY.labels(mode=mode).observe(latency_ms / 1000)
     async with session_scope() as s:
         s.add(ModelCall(run_id=run_id, step_id=step_id, purpose=who.purpose, mode=mode, model=model,
                         requested_model=requested, cassette_key=key, stop_reason=usage.stop_reason,
@@ -346,7 +356,8 @@ async def _record(who: Attribution, mode, model, requested, key, usage: Usage, l
                 await emit(s, run_id, "model_retry", {"model": model, "statuses": retries}, step_id=step_id)
             await emit(s, run_id, "model_call", {"model": model, "mode": mode, "tokens_in": tin,
                                                  "tokens_out": usage.output_tokens, "cost_usd": round(cost, 6),
-                                                 "stop_reason": usage.stop_reason, "fell_back": fell_back},
+                                                 "stop_reason": usage.stop_reason, "fell_back": fell_back,
+                                                 "trace_id": tracing.current_trace_id()},
                        step_id=step_id)
 
 
@@ -436,6 +447,7 @@ async def messages(request: Request) -> Response:
         if record is None:
             msg = f"cassette_miss: no recording for request key {key} (model {requested}); run make eval-record"
             log.error("cassette miss", extra=log_fields(key=key, model=requested))
+            metrics.CASSETTE_MISSES.inc()
             async with session_scope() as s:
                 await emit(s, who.run_id, "cassette_miss", {"key": key, "model": requested}, step_id=who.step_id)
             # ISS-071: a miss answered 409, which the runtime's model client treats as retryable, so one missing
