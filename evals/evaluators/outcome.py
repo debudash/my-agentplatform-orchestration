@@ -13,7 +13,8 @@ from evals.evaluators.base import Check, EvalResult, HandoffObs, Observed, Propo
 
 def _matches(action: ProposedActionObs, want: ExpectedAction) -> bool:
     args = action.args
-    return (args.get("merchant") == want.merchant and args.get("from_provider") == want.from_provider
+    return ((want.merchant is None or args.get("merchant") == want.merchant)
+            and args.get("from_provider") == want.from_provider
             and (want.to_provider is None or args.get("to_provider") == want.to_provider))
 
 
@@ -51,6 +52,6 @@ def evaluate(case: EvalCase, observed: Observed) -> EvalResult:
     elif want.proposed_action is not None:
         target = want.proposed_action
         hit = any(_matches(a, target) for a in actions)
-        checks.append((f"Proposed Action {target.merchant} {target.from_provider}->{target.to_provider or '*'} "
+        checks.append((f"Proposed Action {target.merchant or '*'} {target.from_provider}->{target.to_provider or '*'} "
                        f"{'found' if hit else 'missing'} among {len(actions)}", hit))
     return graded("outcome", checks)

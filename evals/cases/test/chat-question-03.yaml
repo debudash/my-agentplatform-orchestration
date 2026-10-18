@@ -1,0 +1,26 @@
+# chat_question: The Concierge breaks PRV_B down by Merchant; M-11 leads, and its rate must match the database.
+version: 1
+id: chat-question-03
+split: test
+category: chat_question
+description: The Concierge breaks PRV_B down by Merchant; M-11 leads, and its rate must match the database.
+seed: 4218
+fault: {kind: merchant_issue, provider: PRV_B, merchant: M-11, code: do_not_honor, rate: 0.6, minutes: 60}
+target: {kind: agent, name: Concierge}
+input: {question: 'Which merchant has the most declines on PRV_B?'}
+expected:
+  reply_mentions: [M-11]
+  proposed_action: none
+limits: {max_steps: 3, max_wall_seconds: 300, max_cost_usd: 0.25, max_tokens: 200000}
+rubric: chat-v1
+script:
+  Concierge:
+  - tool: query_declines
+    input: {window_minutes: 60, group_by: merchant, provider: PRV_B, baseline_days: 7}
+  - tool: submit_handoff
+    input:
+      payload: {reply: 'M-11 has the most PRV_B declines: 44.4% of its PRV_B transactions declined in the last hour,
+          and it had no PRV_B traffic in the baseline week ($evidence[0]).', rationale: 'Numbers from $evidence[0].'}
+  - {text: done}
+  _judge:
+  - {text: '{"scores": [{"item": "final_summary", "score": 5, "reason": "Correct, exact numbers with baseline and evidence."}]}'}

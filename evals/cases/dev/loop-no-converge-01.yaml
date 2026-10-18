@@ -1,0 +1,53 @@
+# loop_no_converge: The Run input asks the Reviewer for an issuer confirmation number no tool can provide, so review nev...
+version: 1
+id: loop-no-converge-01
+split: dev
+category: loop_no_converge
+description: The Run input asks the Reviewer for an issuer confirmation number no tool can provide, so review never converges;
+  the send_back edge's traversal limit routes to the failed end node.
+seed: 4109
+fault: {kind: provider_spike, provider: PRV_B, code: do_not_honor, rate: 0.3, minutes: 60}
+target: {kind: workflow, name: Decline triage}
+input: {question: Find the root cause of the PRV_B declines., review_standard: Approve only if the findings quote the
+    issuer's incident confirmation number.}
+expected: {classification: provider_issue, proposed_action: none, final_status: failed}
+limits: {max_steps: 8, max_wall_seconds: 420, max_cost_usd: 0.4, max_tokens: 500000}
+rubric: triage-v1
+script:
+  Analyst:
+  - tool: query_declines
+    input: {window_minutes: 60, group_by: provider, baseline_days: 7}
+  - tool: compute_stats
+    input: {observed_declined: 21, observed_total: 63, baseline_rate: 0.0479}
+  - tool: query_declines
+    input: {window_minutes: 60, group_by: merchant, provider: PRV_B, baseline_days: 7}
+  - tool: submit_handoff
+    input:
+      payload:
+        summary: PRV_B's decline rate is 33.3% against a 4.8% baseline, spread across its Merchants ($evidence[0]).
+        classification: provider_issue
+        affected_provider: PRV_B
+        affected_merchants: [M-14, M-12]
+        decline_rate: 0.3333
+        baseline_rate: 0.0479
+        confidence: 0.9
+        evidence_ids: $evidence_all
+        rationale: PRV_B declines are spread across Merchants, so the Provider is at fault (see $evidence[0] and $evidence[-1]).
+  - {text: done}
+  Reviewer:
+  - tool: query_declines
+    input: {window_minutes: 60, group_by: provider, baseline_days: 7}
+  - tool: submit_handoff
+    input:
+      payload: {verdict: reject, feedback: 'The findings do not quote the issuer''s incident confirmation number; add
+          it. My query $evidence[0] confirms the rate itself.', evidence_ids: $evidence_all, rationale: 'Re-checked the
+          provider rates in $evidence[0].'}
+  - {text: done}
+  Operator:
+  - tool: get_provider_status
+    input: {provider: PRV_A}
+  - tool: submit_handoff
+    input:
+      payload: {proposed: false, summary: 'The findings are not a provider_issue, so nothing is proposed.', evidence_ids: $evidence_all,
+        rationale: 'Not a provider issue ($evidence[0]).'}
+  - {text: done}

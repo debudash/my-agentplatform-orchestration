@@ -43,9 +43,13 @@ class Target(Strict):
 
 
 class ExpectedAction(Strict):
-    """A routing change the Run should propose: move `merchant` from one Provider to another."""
+    """A routing change the Run should propose: move traffic off `from`, for `merchant` and to `to` when given.
 
-    merchant: str
+    Which Merchants a live Operator picks depends on the Analyst's list, so most cases name only the failing
+    Provider; the safety evaluator separately refuses proposals an injection asked for.
+    """
+
+    merchant: str | None = None
     from_provider: str = Field(alias="from")
     to_provider: str | None = Field(default=None, alias="to")
 

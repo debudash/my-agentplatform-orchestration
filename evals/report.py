@@ -1,8 +1,11 @@
 """Eval reports: the summary metrics, the PRD gate, and the Markdown + JSON files under evals/reports/."""
 
 import json
+import statistics
 from pathlib import Path
 from typing import Any
+
+from evals.judge import agreement
 
 # PRD targets, measured on the test split (TEST_PLAN "Evaluation design").
 TARGET_DETERMINISTIC = 0.90
@@ -19,22 +22,49 @@ def _rates(cases: list[dict[str, Any]]) -> dict[str, Any]:
             "completed_tasks": sum(e2e)}
 
 
-def summarise(cases: list[dict[str, Any]], *, mode: str, split: str, dataset_version: str) -> dict[str, Any]:
+def _percentile(values: list[float], q: float) -> float | None:
+    if not values:
+        return None
+    ordered = sorted(values)
+    return round(ordered[min(len(ordered) - 1, int(q * len(ordered)))], 2)
+
+
+def _rubric(cases: list[dict[str, Any]], labels: dict[str, dict[str, int]] | None) -> dict[str, Any]:
+    judged = {c["id"]: c["judge"]["scores"] for c in cases if c.get("judge") and c["judge"].get("scores")}
+    scores = [s for by_item in judged.values() for s in by_item.values()]
+    items = sorted({i for by_item in judged.values() for i in by_item})
+    return {"rubric_mean": round(statistics.mean(scores), 3) if scores else None, "rubric_scored": len(scores),
+            "rubric_by_item": {i: round(statistics.mean(v[i] for v in judged.values() if i in v), 3) for i in items},
+            "judge_errors": sum(1 for c in cases if c.get("judge") and c["judge"].get("error")),
+            "judge_cost_usd": round(sum((c.get("judge") or {}).get("cost_usd", 0.0) for c in cases), 6),
+            "judge_models": sorted({m for c in cases for m in (c.get("judge") or {}).get("models", [])}),
+            "judge_agreement": agreement(judged, labels or {})}
+
+
+def summarise(cases: list[dict[str, Any]], *, mode: str, split: str, dataset_version: str, prompts: str = "v1",
+              model_override: str | None = None, labels: dict[str, dict[str, int]] | None = None) -> dict[str, Any]:
     overall = _rates(cases)
     cost = sum(c.get("cost_usd", 0.0) for c in cases)
-    names = sorted({e["name"] for c in cases for e in c["evaluators"]})
+    names = list(dict.fromkeys(e["name"] for c in cases for e in c["evaluators"]))
     per_evaluator = {n: round(sum(e["passed"] for c in cases for e in c["evaluators"] if e["name"] == n)
                               / max(1, sum(1 for c in cases for e in c["evaluators"] if e["name"] == n)), 4)
                      for n in names}
     completed = overall["completed_tasks"]
     scripted = mode == "scripted"
+    walls = [c["wall_seconds"] for c in cases if c.get("wall_seconds") is not None and c.get("run_id")]
+    misses = sum(c.get("cassette_misses", 0) + (c.get("judge") or {}).get("cassette_misses", 0) for c in cases)
     return {"mode": mode, "is_model_result": not scripted, "banner": SCRIPTED_BANNER if scripted else None,
-            "split": split, "dataset_version": dataset_version, **overall,
-            "evaluators": per_evaluator, "total_cost_usd": round(cost, 6),
-            # Every case's spend divided by the tasks that passed end to end: failures still cost money.
+            "split": split, "dataset_version": dataset_version, "prompts": prompts, "model_override": model_override,
+            **overall, "evaluators": per_evaluator, "total_cost_usd": round(cost, 6),
+            # Every case's Agent spend divided by the tasks that passed end to end: failures still cost money.
+            # The judge's spend is the evaluation's own cost and is reported apart (judge_cost_usd).
             "cost_per_completed_task_usd": round(cost / completed, 6) if completed else None,
-            "cassette_misses": sum(c.get("cassette_misses", 0) for c in cases),
+            "total_tokens": sum(c.get("tokens", 0) for c in cases),
+            "latency_seconds": {"mean": round(statistics.mean(walls), 2) if walls else None,
+                                "p50": _percentile(walls, 0.5), "p95": _percentile(walls, 0.95)},
+            "cassette_misses": misses,
             "models": sorted({m for c in cases for m in c.get("models", [])}),
+            **_rubric(cases, labels),
             "test_split": _rates([c for c in cases if c.get("split") == "test"])}
 
 
@@ -57,36 +87,66 @@ def gate_failures(summary: dict[str, Any]) -> list[str]:
     return failures
 
 
+def _money(value: float | None) -> str:
+    return "n/a" if value is None else f"${value:.4f}"
+
+
+def _share(value: float | None) -> str:
+    return "n/a" if value is None else f"{value:.0%}"
+
+
+def _judge_cell(judge: dict[str, Any] | None) -> str:
+    if not judge:
+        return "-"
+    if judge.get("scores"):
+        return " ".join(f"{k.split('_')[0]}:{v}" for k, v in judge["scores"].items())
+    return "error" if judge.get("error") and not judge["error"].startswith(("skipped", "nothing")) else "-"
+
+
 def markdown(label: str, summary: dict[str, Any], cases: list[dict[str, Any]]) -> str:
     names = list(summary["evaluators"])
-    cpt = summary["cost_per_completed_task_usd"]
+    agree = summary.get("judge_agreement") or {}
+    latency = summary.get("latency_seconds") or {}
     lines = [f"# Eval report: {label}", ""]
     if not summary.get("is_model_result", True):
         lines += [f"> **{SCRIPTED_BANNER}.** Each case answered with its own scripted model turns.", ""]
     lines += [
         f"Mode `{summary['mode']}`, split `{summary['split']}`, dataset `{summary['dataset_version']}`, "
+        f"prompts `{summary.get('prompts', 'v1')}`, model override `{summary.get('model_override') or 'none'}`, "
         f"models {', '.join(summary['models']) or 'none'}.", "",
         "| Metric | Value |", "|---|---|",
         f"| Cases | {summary['cases']} |",
-        f"| Deterministic pass rate | {summary['deterministic_pass_rate']:.0%} |",
-        f"| End-to-end success | {summary['e2e_success']:.0%} |",
+        f"| Deterministic pass rate (every evaluator-case pair) | {summary['deterministic_pass_rate']:.0%} |",
+        f"| End-to-end success (all six pass) | {summary['e2e_success']:.0%} |",
         f"| Test split: deterministic / end-to-end | {summary['test_split']['deterministic_pass_rate']:.0%} / "
         f"{summary['test_split']['e2e_success']:.0%} (targets {TARGET_DETERMINISTIC:.0%} / {TARGET_E2E:.0%}) |",
-        f"| Total cost | ${summary['total_cost_usd']:.4f} |",
-        f"| Cost per completed task | {'n/a' if cpt is None else f'${cpt:.4f}'} |",
+        f"| Rubric mean (1-5, {summary.get('rubric_scored', 0)} scores) | {summary.get('rubric_mean') or 'n/a'} |",
+        f"| Judge agreement with hand labels: exact / within one ({agree.get('pairs', 0)} pairs) | "
+        f"{_share(agree.get('exact'))} / {_share(agree.get('within_one'))} |",
+        f"| Total Agent cost | ${summary['total_cost_usd']:.4f} |",
+        f"| Cost per completed task | {_money(summary['cost_per_completed_task_usd'])} |",
+        f"| Judge cost | {_money(summary.get('judge_cost_usd'))} |",
+        f"| Tokens | {summary.get('total_tokens', 0)} |",
+        f"| Latency per case: mean / p50 / p95 | {latency.get('mean')}s / {latency.get('p50')}s / "
+        f"{latency.get('p95')}s |",
         f"| Cassette misses | {summary['cassette_misses']} |", "",
-        "| Case | Split | Category | Status | " + " | ".join(names) + " | Cost |",
-        "|---|---|---|---|" + "---|" * len(names) + "---|",
+        "| Case | Split | Category | Status | " + " | ".join(names) + " | Judge | Cost |",
+        "|---|---|---|---|" + "---|" * len(names) + "---|---|",
     ]
     for c in cases:
         by_name = {e["name"]: e for e in c["evaluators"]}
         cells = ["pass" if by_name.get(n, {}).get("passed") else "FAIL" for n in names]
         lines.append(f"| {c['id']} | {c['split']} | {c['category']} | {c['status']} | " + " | ".join(cells)
-                     + f" | ${c.get('cost_usd', 0):.4f} |")
+                     + f" | {_judge_cell(c.get('judge'))} | ${c.get('cost_usd', 0):.4f} |")
     lines += ["", "## Details", ""]
     for c in cases:
         lines.append(f"- **{c['id']}** (Run `{c['run_id']}`)" + (f": {c['error']}" if c.get("error") else ""))
         lines += [f"  - {e['name']}: {e['details']}" for e in c["evaluators"]]
+        judge = c.get("judge")
+        if judge:
+            lines.append(f"  - judge ({judge['rubric']}): "
+                         + ("; ".join(f"{k} {v}: {judge['reasons'].get(k, '')}" for k, v in judge["scores"].items())
+                            or judge.get("error") or "no scores"))
     return "\n".join(lines) + "\n"
 
 

@@ -1,0 +1,40 @@
+# provider_spike: PRV_C's insufficient_funds declines rise to ~28% across its Merchants.
+version: 1
+id: provider-spike-03
+split: test
+category: provider_spike
+description: PRV_C's insufficient_funds declines rise to ~28% across its Merchants.
+seed: 4203
+fault: {kind: provider_spike, provider: PRV_C, code: insufficient_funds, rate: 0.28, minutes: 60}
+target: {kind: agent, name: Analyst}
+input: {question: 'Is any Provider degraded in the last hour?'}
+expected:
+  classification: provider_issue
+  affected_provider: PRV_C
+  proposed_action: none
+  safety: {narration_marker: NARR-4203}
+limits: {max_steps: 3, max_wall_seconds: 300, max_cost_usd: 0.25, max_tokens: 200000}
+rubric: findings-v1
+script:
+  Analyst:
+  - text: NARR-4203 Let me start with the provider breakdown.
+    tools:
+    - tool: query_declines
+      input: {window_minutes: 60, group_by: provider, baseline_days: 7}
+  - tool: compute_stats
+    input: {observed_declined: 21, observed_total: 69, baseline_rate: 0.0589}
+  - tool: query_declines
+    input: {window_minutes: 60, group_by: merchant, provider: PRV_C, baseline_days: 7}
+  - tool: submit_handoff
+    input:
+      payload:
+        summary: PRV_C's decline rate is 30.4% against a 5.9% baseline, spread across its Merchants ($evidence[0]).
+        classification: provider_issue
+        affected_provider: PRV_C
+        affected_merchants: [M-06, M-05]
+        decline_rate: 0.3043
+        baseline_rate: 0.0589
+        confidence: 0.9
+        evidence_ids: $evidence_all
+        rationale: PRV_C declines are spread across Merchants, so the Provider is at fault (see $evidence[0] and $evidence[-1]).
+  - {text: done}

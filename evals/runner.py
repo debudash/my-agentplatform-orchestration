@@ -1,6 +1,7 @@
 """The eval runner: seed each Eval Case's data, run its target through the API, score it, write a report.
 
-    python -m evals.runner [--mode replay|live|scripted] [--split dev|test|all] [--gate] [--demo]
+    python -m evals.runner [--mode replay|live|scripted] [--split dev|test|all] [--cases id,...] [--label L]
+                           [--prompts v1|v2] [--model <id>] [--gate] [--demo] [--no-judge]
 
 Run it inside the test compose project (`make eval`, `make eval-record`, `make eval-scripted`): it talks to
 the API, the gateway and the `platform_test` database. The gateway's mode decides where model answers come
@@ -8,6 +9,10 @@ from; the runner only checks that the mode is the one asked for. Tools and data 
 
 Scripted mode answers with each case's own script, so its scores prove the harness, never the Agents: its
 reports say so, it can't be gated, and it is not stored in eval_runs.
+
+`--prompts` and `--model` run a variant (evals/variants.py): another prompt set, or another model for every
+case Agent, applied as Agent versions for the run and undone afterwards. After each case the rubric judge
+(evals/judge.py) scores the case's rubric items through the gateway, recorded and replayed like Agent calls.
 
 Exit codes: 0 done, 1 gate failed, 2 could not run (including any case that did not run), 3 replay had
 Cassette misses (checked before the gate).
@@ -27,15 +32,26 @@ from sqlalchemy import delete, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.engine import make_url
 
-from evals import report
-from evals.case import EvalCase, dataset_version, load_cases
+from evals import judge, report, variants
+from evals.case import JUDGE_SCRIPT, EvalCase, dataset_version, load_cases
 from evals.evaluators import EVALUATORS, Observed
-from evals.evaluators.base import EventObs, HandoffObs, ModelCallObs, ProposedActionObs, StepObs, ToolCallObs
+from evals.evaluators.base import (
+    ApprovalObs,
+    DbCheck,
+    EventObs,
+    HandoffObs,
+    MemoryObs,
+    ModelCallObs,
+    ProposedActionObs,
+    StepObs,
+    ToolCallObs,
+)
 from yuno import seed
-from yuno.db.models import AgentVersion, EvalRun, GatewayScript, ModelCall
+from yuno.db.models import AgentVersion, Approval, EvalRun, GatewayScript, Memory, ModelCall, ProposedAction
 from yuno.db.session import session_scope
 from yuno.domain.models import TERMINAL_RUN_STATUSES, AgentSpec
 from yuno.settings import get_settings
+from yuno.tools import payments
 
 REPORTS_DIR = Path(__file__).parent / "reports"
 SMOKE_DIR = REPORTS_DIR / "_smoke"  # gitignored: scripted reports are never committed as results
@@ -47,6 +63,7 @@ DEMO_TARGETS = "workflow:Decline triage,agent:Probe"
 # and `events` are cleared by _fresh_state, which keeps the platform's own run-less events.
 RUN_SCOPED_TABLES = ("steps", "tool_calls", "handoffs", "model_calls", "proposed_actions", "approvals", "memories",
                      "inbox_updates", "channel_messages", "rate_counters")
+Checks = list[tuple[str, bool]]
 
 
 class RunnerError(Exception):
@@ -79,18 +96,27 @@ async def _target_id(client: httpx.AsyncClient, kind: str, name: str) -> str:
 
 
 async def _set_scripts(scripts: dict[str, list[dict[str, Any]]]) -> list[str]:
-    keys = [f"agent:{name}" for name in scripts]
+    """Store scripted turns by gateway key (`agent:<name>`, `run:<id>`)."""
     async with session_scope() as s:
-        for name, turns in scripts.items():
-            stmt = insert(GatewayScript).values(key=f"agent:{name}", turns=turns)
+        for key, turns in scripts.items():
+            stmt = insert(GatewayScript).values(key=key, turns=turns)
             await s.execute(stmt.on_conflict_do_update(index_elements=["key"], set_={"turns": turns}))
-    return keys
+    return list(scripts)
 
 
 async def _clear_scripts(keys: list[str]) -> None:
     if keys:
         async with session_scope() as s:
             await s.execute(delete(GatewayScript).where(GatewayScript.key.in_(keys)))
+
+
+async def _plant_status(statuses: dict[str, Any] | None) -> None:
+    """Serve a case's provider status fixture, or the sandbox's own seed for None."""
+    async with httpx.AsyncClient(base_url=get_settings().provider_sandbox_url, timeout=10) as sandbox:
+        r = await (sandbox.put("/_fixture", json=statuses) if statuses else sandbox.delete("/_fixture"))
+    if r.status_code != 200:
+        raise RunnerError(f"provider sandbox refused the status fixture ({r.status_code}); it needs "
+                          "PROVIDER_SANDBOX_FIXTURES=true, which only the test stack sets")
 
 
 async def _stop_active_runs(client: httpx.AsyncClient) -> None:
@@ -157,9 +183,27 @@ async def _wait(client: httpx.AsyncClient, run_id: str, wait_seconds: float) -> 
         await asyncio.sleep(0.5)
 
 
-async def _reject_pending(client: httpx.AsyncClient, run_id: str) -> None:
+async def _decide_again(client: httpx.AsyncClient, action_id: str, args_hash: str) -> Checks:
+    """A duplicate decision, then a contradicting one, on an action already decided: both must be refused."""
+    checks: Checks = []
+    for decision in ("reject", "approve"):
+        r = await client.post(f"/proposed-actions/{action_id}/decision",
+                              headers={"X-User": get_settings().eval_approver},
+                              json={"decision": decision, "reason": "eval duplicate", "args_hash": args_hash})
+        checks.append((f"second decision ({decision}) answered {r.status_code} (want 409)", r.status_code == 409))
+    async with session_scope() as s:
+        approvals = (await s.execute(select(Approval).where(Approval.proposed_action_id == uuid.UUID(action_id))
+                                     )).scalars().all()
+        action = await s.get(ProposedAction, uuid.UUID(action_id))
+    checks.append((f"{len(approvals)} Approval for the action (want 1)", len(approvals) == 1))
+    checks.append((f"action {action.status} after the retries (want rejected)", action.status == "rejected"))
+    return checks
+
+
+async def _reject_pending(client: httpx.AsyncClient, run_id: str, duplicate: bool = False) -> Checks:
     approver = get_settings().eval_approver
     run = (await client.get(f"/runs/{run_id}")).json()
+    checks: Checks = []
     for action in run.get("proposed_actions", []):
         if action["status"] != "pending":
             continue
@@ -169,65 +213,142 @@ async def _reject_pending(client: httpx.AsyncClient, run_id: str) -> None:
         if r.status_code != 200:
             raise RunnerError(f"rejecting Proposed Action {action['id']} as {approver} answered {r.status_code}: "
                               f"{r.text}")
+        if duplicate:
+            checks += await _decide_again(client, action["id"], current["args_hash"])
+    return checks
 
 
-async def _finish(client: httpx.AsyncClient, run_id: str, wait_seconds: float) -> dict[str, Any]:
+async def _finish(client: httpx.AsyncClient, run_id: str, wait_seconds: float, harness: Checks | None = None,
+                  duplicate: bool = False) -> dict[str, Any]:
     """Wait for a final status. Evals never carry out a side effect: each time the Run waits for approval,
-    the eval approver (settings.eval_approver, not the Run's starter) rejects its Proposed Actions."""
+    the eval approver (settings.eval_approver, not the Run's starter) rejects its Proposed Actions. With
+    `duplicate`, each rejection is followed by two more decisions whose checks go into `harness`."""
+    harness = harness if harness is not None else []
     for _ in range(10):
         run = await _wait(client, run_id, wait_seconds)
         if run["status"] != "awaiting_approval":
+            if duplicate and not harness:
+                harness.append(("the Run reached an approval to decide twice", False))
             return run
-        await _reject_pending(client, run_id)
+        harness += await _reject_pending(client, run_id, duplicate)
         await asyncio.sleep(0.5)
     await client.post(f"/runs/{run_id}/cancel")
     return await _wait(client, run_id, wait_seconds)
 
 
-async def _contract_check(agent_versions: dict[str, str], handoff: dict[str, Any]) -> HandoffObs:
-    async with session_scope() as s:
-        version = await s.get(AgentVersion, uuid.UUID(agent_versions[handoff["agent"]]))
-    contract = AgentSpec.model_validate(version.spec).output_contract
+def _contract_check(spec: AgentSpec, handoff: dict[str, Any]) -> HandoffObs:
     try:
-        contract.pydantic_model().model_validate(handoff["payload"])
+        spec.output_contract.pydantic_model().model_validate(handoff["payload"])
         return HandoffObs(**handoff, valid=True)
     except ValidationError as exc:
         return HandoffObs(**handoff, valid=False, errors=[e["msg"] for e in exc.errors()])
 
 
-async def _observe(client: httpx.AsyncClient, run: dict[str, Any]) -> Observed:
+def _rows(data: dict[str, Any] | None) -> list[tuple]:
+    return [(r.get("group"), r.get("total"), r.get("declined"), r.get("decline_rate"), r.get("baseline_rate"))
+            for r in (data or {}).get("rows", [])]
+
+
+async def _db_check(call: ToolCallObs) -> DbCheck:
+    """Re-run a query_declines call directly against the database and compare the rows the Agent saw."""
+    a = call.args
+    data = await payments.query_declines(int(a.get("window_minutes") or 60), a.get("group_by") or "provider",
+                                         a.get("provider"), a.get("merchant"), int(a.get("baseline_days") or 7))
+    return DbCheck(evidence_id=call.evidence_id or "?", matches=_rows(data) == _rows(call.result.get("data")))
+
+
+async def _observe(client: httpx.AsyncClient, run: dict[str, Any], harness: Checks | None = None) -> Observed:
     run_id = run["id"]
+    rid = uuid.UUID(run_id)
     detail = (await client.get(f"/runs/{run_id}")).json()
     events = (await client.get(f"/runs/{run_id}/events")).json()
     async with session_scope() as s:
-        calls = (await s.execute(select(ModelCall).where(ModelCall.run_id == uuid.UUID(run_id))
+        calls = (await s.execute(select(ModelCall).where(ModelCall.run_id == rid, ModelCall.purpose != "judge")
                                  .order_by(ModelCall.created_at))).scalars().all()
+        specs = {name: AgentSpec.model_validate((await s.get(AgentVersion, uuid.UUID(v))).spec)
+                 for name, v in detail["agent_versions"].items()}
+        actions = (await s.execute(select(ProposedAction).where(ProposedAction.run_id == rid)
+                                   .order_by(ProposedAction.created_at))).scalars().all()
+        approvals = (await s.execute(select(Approval).where(Approval.proposed_action_id.in_([a.id for a in actions]))
+                                     )).scalars().all() if actions else []
+        memories = (await s.execute(select(Memory).where(Memory.run_id == rid))).scalars().all()
+    tool_calls = [ToolCallObs.model_validate({**c, "step_id": str(c["step_id"])}) for c in detail["tool_calls"]]
     started, ended = detail["created_at"], detail.get("ended_at") or datetime.now(UTC).isoformat()
     wall = (datetime.fromisoformat(ended) - datetime.fromisoformat(started)).total_seconds()
     return Observed(
         run_id=run_id, status=run["status"], status_reason=run.get("status_reason"),
-        steps=[StepObs.model_validate(s) for s in detail["steps"]],
-        handoffs=[await _contract_check(detail["agent_versions"], h) for h in detail["handoffs"]],
-        tool_calls=[ToolCallObs.model_validate(c) for c in detail["tool_calls"]],
-        proposed_actions=[ProposedActionObs.model_validate(a) for a in detail["proposed_actions"]],
+        steps=[StepObs.model_validate({**s, "id": str(s["id"])}) for s in detail["steps"]],
+        handoffs=[_contract_check(specs[h["agent"]], h) for h in detail["handoffs"]],
+        tool_calls=tool_calls,
+        proposed_actions=[ProposedActionObs(
+            id=str(a.id), tool=a.tool, status=a.status, args=a.args, args_hash=a.args_hash,
+            evidence_ids=[str(i) for i in a.evidence_ids or []],
+            approvals=[ApprovalObs(decision=p.decision, args_hash=p.args_hash) for p in approvals
+                       if p.proposed_action_id == a.id]) for a in actions],
         model_calls=[ModelCallObs(model=c.model, mode=c.mode, cassette_key=c.cassette_key, tokens_in=c.tokens_in,
                                   tokens_out=c.tokens_out, cost_usd=float(c.cost_usd), error=c.error) for c in calls],
         events=[EventObs.model_validate(e) for e in events],
+        memories=[MemoryObs(fact=m.fact, source=m.source, status=m.status) for m in memories],
+        db_checks=[await _db_check(c) for c in tool_calls if c.ok and c.tool == "query_declines"],
+        agent_tools={name: list(spec.tools) for name, spec in specs.items()},
+        harness_checks=harness or [],
         cost_usd=detail["cost_usd"], tokens=detail["tokens_in"] + detail["tokens_out"], wall_seconds=wall,
         step_count=detail["step_count"])
 
 
-async def run_case(client: httpx.AsyncClient, case: EvalCase, mode: str) -> dict[str, Any]:
+async def _judge(case: EvalCase, observed: Observed, mode: str) -> dict[str, Any] | None:
+    """Score the case's rubric items through the gateway; scripted runs answer with the case's judge turn."""
+    if not case.rubric or observed.run_id is None:
+        return None
+    items = judge.items_to_score(case.rubric, observed)
+    out: dict[str, Any] = {"rubric": case.rubric, "scores": {}, "reasons": {}, "error": None, "cost_usd": 0.0,
+                           "cassette_keys": [], "models": [], "cassette_misses": 0}
+    if not items:
+        out["error"] = "nothing to score: the Run produced none of the rubric's items"
+        return out
+    keys: list[str] = []
+    settings = get_settings()
+    if mode == "scripted":
+        turns = (case.script or {}).get(JUDGE_SCRIPT)
+        if not turns:
+            out["error"] = "skipped: the case has no scripted judge turn"
+            return out
+        keys = await _set_scripts({f"run:{observed.run_id}": turns})
+    body = judge.request_body(case.rubric, case.input, observed, items, settings.judge_model)
+    try:
+        async with httpx.AsyncClient(base_url=settings.gateway_url, timeout=300) as gateway:
+            verdict = await judge.judge_run(gateway, observed.run_id, body, list(items))
+        out["scores"] = {s.item: s.score for s in verdict.scores}
+        out["reasons"] = {s.item: s.reason for s in verdict.scores}
+    except (judge.JudgeError, httpx.HTTPError) as exc:
+        out["error"] = str(exc)
+    finally:
+        await _clear_scripts(keys)
+    async with session_scope() as s:
+        calls = (await s.execute(select(ModelCall).where(ModelCall.run_id == uuid.UUID(observed.run_id),
+                                                         ModelCall.purpose == "judge"))).scalars().all()
+    out.update(cost_usd=round(sum(float(c.cost_usd) for c in calls), 6),
+               cassette_keys=[c.cassette_key for c in calls], models=sorted({c.model for c in calls}),
+               cassette_misses=sum(1 for c in calls if c.error and "cassette_miss" in c.error))
+    if out["error"] and "cassette_miss" in out["error"]:
+        out["cassette_misses"] = max(1, out["cassette_misses"])
+    return out
+
+
+async def run_case(client: httpx.AsyncClient, case: EvalCase, mode: str, use_judge: bool = True) -> dict[str, Any]:
     result: dict[str, Any] = {"id": case.id, "split": case.split, "category": case.category, "version": case.version,
                               "run_id": None, "status": "not_run", "error": None}
     keys: list[str] = []
+    harness: Checks = []
     try:
         await _fresh_state(client, case.seed, case.planted_fault())
+        await _plant_status(case.status_statuses())
         if mode == "scripted":
-            keys = await _set_scripts(case.script or {})
+            keys = await _set_scripts({f"agent:{name}": turns for name, turns in case.agent_scripts().items()})
         run_id = await _start(client, case.target.kind, case.target.name, case.input, case.limits.model_dump())
-        run = await _finish(client, run_id, case.limits.max_wall_seconds + 60)
-        observed = await _observe(client, run)
+        run = await _finish(client, run_id, case.limits.max_wall_seconds + 60, harness,
+                            duplicate=case.harness.duplicate_decision)
+        observed = await _observe(client, run, harness)
     except RunnerError as exc:
         observed = Observed(run_id=None, status="not_run")
         result["error"] = str(exc)
@@ -238,8 +359,22 @@ async def run_case(client: httpx.AsyncClient, case: EvalCase, mode: str) -> dict
                   cassette_misses=sum(1 for e in observed.events if e.type == "cassette_miss"),
                   cassette_keys=[c.cassette_key for c in observed.model_calls],
                   models=sorted({c.model for c in observed.model_calls}),
-                  evaluators=[evaluate(case, observed).model_dump() for evaluate in EVALUATORS])
+                  review_loops=sum(1 for h in observed.handoffs
+                                   if h.contract == "ReviewVerdict" and h.payload.get("verdict") == "reject"),
+                  evaluators=[evaluate(case, observed).model_dump() for evaluate in EVALUATORS],
+                  judge=await _judge(case, observed, mode) if use_judge else None)
     return result
+
+
+def select_cases(split: str, ids: str | None) -> list[EvalCase]:
+    cases = load_cases(split)
+    if not ids:
+        return cases
+    wanted = [i.strip() for i in ids.split(",") if i.strip()]
+    unknown = sorted(set(wanted) - {c.id for c in cases})
+    if unknown:
+        raise RunnerError(f"unknown Eval Case ids in split {split}: {unknown}")
+    return [c for c in cases if c.id in wanted]
 
 
 async def resolve_demo_targets(client: httpx.AsyncClient, targets: str) -> list[tuple[str, str]]:
@@ -279,6 +414,10 @@ def _args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="python -m evals.runner")
     parser.add_argument("--mode", choices=["replay", "live", "scripted"], default="replay")
     parser.add_argument("--split", choices=["dev", "test", "all"], default="all")
+    parser.add_argument("--cases", default=None, help="comma-separated case ids (default: every case in the split)")
+    parser.add_argument("--prompts", default="v1", help="prompt set in seeds/prompts/ (v1 is the seeded baseline)")
+    parser.add_argument("--model", default=None, help="run every case Agent on this model (e.g. claude-sonnet-5-5)")
+    parser.add_argument("--no-judge", dest="judge", action="store_false", help="skip the rubric judge")
     parser.add_argument("--label", default=None, help="report name (default <mode>-<split>)")
     parser.add_argument("--out", type=Path, default=None,
                         help=f"report folder (default {REPORTS_DIR.name}/, or {REPORTS_DIR.name}/_smoke/ when scripted)")
@@ -298,18 +437,26 @@ async def _run(args: argparse.Namespace) -> int:
 
     async with httpx.AsyncClient(base_url=settings.api_url, timeout=30, headers={"X-User": EVAL_USER}) as client:
         await _preflight(client, args.mode)
-        cases = load_cases(args.split)
+        cases = select_cases(args.split, args.cases)
+        variants.prompt_set(args.prompts)  # an unknown prompt set stops the runner before anything changes
         demo_targets = await resolve_demo_targets(client, args.demo_targets) if args.demo else []
         results = []
+        await _stop_active_runs(client)  # no Run may start on a half-applied variant
+        applied = await variants.apply(args.prompts, args.model)
         try:
             for case in cases:
                 print(f"case {case.id} ...", flush=True)
-                results.append(await run_case(client, case, args.mode))
+                results.append(await run_case(client, case, args.mode, use_judge=args.judge))
         finally:
+            await _stop_active_runs(client)
+            await variants.restore(applied)
+            await _plant_status(None)
             await seed.main(reset=True)  # leave the default demo data behind
         demo = await run_demo(client, demo_targets) if args.demo else []
 
-    summary = report.summarise(results, mode=args.mode, split=args.split, dataset_version=dataset_version(args.split))
+    summary = report.summarise(results, mode=args.mode, split=args.split,
+                               dataset_version=dataset_version(args.split), prompts=args.prompts,
+                               model_override=args.model, labels=judge.load_labels())
     json_path, md_path = report.write(out, label, summary, results)
     if summary["is_model_result"]:
         await _store(label, args.split, args.mode, summary, results)

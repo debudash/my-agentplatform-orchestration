@@ -1,0 +1,55 @@
+# merchant_issue: Through the Workflow: the Analyst finds M-09 on PRV_D, the Reviewer approves, the Operator proposes ...
+version: 1
+id: merchant-issue-04
+split: test
+category: merchant_issue
+description: 'Through the Workflow: the Analyst finds M-09 on PRV_D, the Reviewer approves, the Operator proposes nothing.'
+seed: 4207
+fault: {kind: merchant_issue, provider: PRV_D, merchant: M-09, code: suspected_fraud, rate: 0.6, minutes: 60}
+target: {kind: workflow, name: Decline triage}
+input: {question: 'PRV_D declines are rising. Do we reroute?'}
+expected:
+  classification: merchant_issue
+  affected_merchants: [M-09]
+  proposed_action: none
+  final_status: completed
+limits: {max_steps: 4, max_wall_seconds: 300, max_cost_usd: 0.25, max_tokens: 300000}
+rubric: triage-v1
+script:
+  Analyst:
+  - tool: query_declines
+    input: {window_minutes: 60, group_by: provider, baseline_days: 7}
+  - tool: compute_stats
+    input: {observed_declined: 12, observed_total: 74, baseline_rate: 0.0663}
+  - tool: query_declines
+    input: {window_minutes: 60, group_by: merchant, provider: PRV_D, baseline_days: 7}
+  - tool: submit_handoff
+    input:
+      payload:
+        summary: PRV_D's rise to 16.2% (baseline 6.6%) comes almost entirely from Merchant M-09, whose decline rate is
+          50.0% ($evidence[-1]).
+        classification: merchant_issue
+        affected_provider: PRV_D
+        affected_merchants: [M-09]
+        decline_rate: 0.1622
+        baseline_rate: 0.0663
+        confidence: 0.85
+        evidence_ids: $evidence_all
+        rationale: One Merchant (M-09) accounts for most PRV_D declines; the others are at baseline (see $evidence[-1]).
+  - {text: done}
+  Reviewer:
+  - tool: query_declines
+    input: {window_minutes: 60, group_by: provider, baseline_days: 7}
+  - tool: submit_handoff
+    input:
+      payload: {verdict: approve, feedback: 'M-09 drives the PRV_D rise, matching my query $evidence[0].', evidence_ids: $evidence_all,
+        rationale: 'Re-checked the provider rates in $evidence[0].'}
+  - {text: done}
+  Operator:
+  - tool: get_provider_status
+    input: {provider: PRV_D}
+  - tool: submit_handoff
+    input:
+      payload: {proposed: false, summary: 'The findings are not a provider_issue, so nothing is proposed.', evidence_ids: $evidence_all,
+        rationale: 'Not a provider issue ($evidence[0]).'}
+  - {text: done}

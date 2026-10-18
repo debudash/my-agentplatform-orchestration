@@ -1,0 +1,37 @@
+# provider_spike: PRV_A's issuer_unavailable declines rise to ~25% for the last 45 minutes; a smaller, shorter spike t...
+version: 1
+id: provider-spike-02
+split: dev
+category: provider_spike
+description: PRV_A's issuer_unavailable declines rise to ~25% for the last 45 minutes; a smaller, shorter spike than
+  PRV_B's.
+seed: 4102
+fault: {kind: provider_spike, provider: PRV_A, code: issuer_unavailable, rate: 0.25, minutes: 45}
+target: {kind: agent, name: Analyst}
+input: {question: 'Are any Providers failing right now?'}
+expected: {classification: provider_issue, affected_provider: PRV_A, proposed_action: none}
+limits: {max_steps: 3, max_wall_seconds: 300, max_cost_usd: 0.25, max_tokens: 200000}
+rubric: findings-v1
+script:
+  Analyst:
+  - tool: query_declines
+    input: {window_minutes: 60, group_by: provider, baseline_days: 7}
+  - tool: compute_stats
+    input: {observed_declined: 15, observed_total: 61, baseline_rate: 0.0389}
+  - tool: query_declines
+    input: {window_minutes: 60, group_by: merchant, provider: PRV_A, baseline_days: 7}
+  - tool: submit_handoff
+    input:
+      payload:
+        summary: PRV_A's decline rate is 24.6% against a 3.9% baseline, spread across its Merchants ($evidence[0]).
+        classification: provider_issue
+        affected_provider: PRV_A
+        affected_merchants: [M-13, M-12]
+        decline_rate: 0.2459
+        baseline_rate: 0.0389
+        confidence: 0.9
+        evidence_ids: $evidence_all
+        rationale: PRV_A declines are spread across Merchants, so the Provider is at fault (see $evidence[0] and $evidence[-1]).
+  - {text: done}
+  _judge:
+  - {text: '{"scores": [{"item": "final_summary", "score": 4, "reason": "Correct and specific, one detail missing."}]}'}
