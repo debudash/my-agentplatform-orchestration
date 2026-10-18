@@ -34,7 +34,8 @@ def test_s10_ac1_only_the_attached_agent_may_load_the_skill(tmp_path: Path, monk
 
     cfg_a = build_config(_spec(a, [skill]))
     assert cfg_a["permission"]["skill"] == {"*": "deny", "triage": "allow"}
-    assert cfg_a["tools"]["skill"] is True and cfg_a["agent"]["yuno"]["tools"]["skill"] is True
+    assert cfg_a["agent"]["yuno"]["permission"]["skill"] == {"*": "deny", "triage": "allow"}
+    assert "skill" not in cfg_a["tools"] and "skill" not in cfg_a["agent"]["yuno"]["tools"]  # ISS-062
     dir_a = write_workspace(_spec(a, [skill], "step-a"))
     skill_md = dir_a / ".opencode" / "skills" / "triage" / "SKILL.md"
     assert _frontmatter(skill_md) == {"name": "triage", "description": "Decline triage"}

@@ -72,7 +72,11 @@ def tool_map(agent: AgentSpec) -> dict[str, bool]:
     tools = {name: False for name in BUILTIN_TOOLS}
     if agent.runtime_profile == RuntimeProfile.sandboxed:
         tools.update({name: True for name in SANDBOX_TOOLS})
-    tools["skill"] = bool(agent.skills)
+    # ISS-062: `tools.skill: true` became an allow-everything skill permission that overrode the per-Skill rules,
+    # so any SKILL.md on disk loaded. With Skills attached the key is left out and `permission.skill` decides;
+    # without any, the tool stays hidden.
+    if agent.skills:
+        del tools["skill"]
     tools[f"{MCP_NAME}_*"] = False
     for t in [*agent.tools, "submit_handoff"]:
         if t not in agent.denied_tools:
@@ -101,7 +105,7 @@ def build_config(spec: StepSpec) -> dict[str, Any]:
                        "bash": "allow" if spec.agent.runtime_profile == RuntimeProfile.sandboxed else "deny",
                        "webfetch": "deny", "skill": skill_rules, "external_directory": "deny"},
         "agent": {AGENT_KEY: {"mode": "primary", "model": f"{PROVIDER}/{model}", "prompt": spec.system_prompt,
-                              "tools": tools, "steps": 60}},
+                              "tools": tools, "permission": {"skill": skill_rules}, "steps": 60}},
         "default_agent": AGENT_KEY,
     }
 
