@@ -67,12 +67,16 @@ async def test_iss030_sibling_expiry_stops_an_approved_action(api: httpx.AsyncCl
 async def test_s2_ac4_iss031_concurrent_duplicate_key_returns_the_original(api: httpx.AsyncClient) -> None:
     """ISS-031: a duplicate request in flight with the same key got 422 (split drained) instead of the original."""
     key = uuid.uuid4().hex
-    async with httpx.AsyncClient(base_url=ROUTING, timeout=10) as c:
-        share = next(r["pct"] for r in (await c.get("/routes/M-08")).json() if r["provider"] == "PRV_B")
+    clients = [httpx.AsyncClient(base_url=ROUTING, timeout=20) for _ in range(12)]
+    try:
+        await asyncio.gather(*(c.get("/healthz") for c in clients))  # open every connection first
+        share = next(r["pct"] for r in (await clients[0].get("/routes/M-08")).json() if r["provider"] == "PRV_B")
         body = {"merchant": "M-08", "from_provider": "PRV_B", "to_provider": "PRV_D", "pct": share, "reason": "drain"}
         replies = await asyncio.gather(*(c.post("/routes/changes", json=body, headers={"Idempotency-Key": key})
-                                         for _ in range(4)))
-    assert sorted(r.status_code for r in replies) == [200, 200, 200, 201], [r.text for r in replies]
+                                         for c in clients))
+    finally:
+        await asyncio.gather(*(c.aclose() for c in clients))
+    assert sorted(r.status_code for r in replies) == [200] * 11 + [201], [r.text for r in replies]
     assert len({r.json()["id"] for r in replies}) == 1
     assert len(await routing_changes(key)) == 1
 
