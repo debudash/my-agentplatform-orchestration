@@ -233,7 +233,9 @@ class OpenCodeRuntime:
                 r = await c.post("/session", params={"directory": str(directory)},
                                  json={"title": f"step {spec.step_id}"})
                 r.raise_for_status()
-                return RuntimeSession(session_id=r.json()["id"], directory=str(directory), slot_token=slot.token)
+                session = RuntimeSession(session_id=r.json()["id"], directory=str(directory), slot_token=slot.token)
+            await slots.set_session(slot.token, step_id, session.session_id)
+            return session
         except BaseException:
             await slots.release(slot.token, step_id)
             raise
@@ -311,6 +313,7 @@ async def abort_step(step_id: uuid.UUID, session_id: str | None) -> None:
     if slot is None:
         return
     runtime = OpenCodeRuntime(slot.base_url)
+    session_id = session_id or slot.session_id
     session = RuntimeSession(session_id=session_id or "", directory=slot.directory, slot_token=slot.token)
     if session_id:
         try:
@@ -318,6 +321,20 @@ async def abort_step(step_id: uuid.UUID, session_id: str | None) -> None:
         except httpx.HTTPError:
             log.warning("abort failed", extra=log_fields(step_id=str(step_id)))
     await runtime.release(session, step_id, reusable=False)
+
+
+async def reap_stale_slots() -> None:
+    """Watchdog: abort the sessions of slots whose lease lapsed (their worker died) and dispose their instances."""
+    for slot in await slots.take_stale():
+        runtime = OpenCodeRuntime(slot.base_url)
+        if slot.session_id:
+            try:
+                await runtime.abort(RuntimeSession(session_id=slot.session_id, directory=slot.directory,
+                                                   slot_token=slot.token))
+            except httpx.HTTPError:
+                log.warning("abort of a stale slot's session failed", extra=log_fields(slot=slot.slot))
+        await runtime.dispose(Path(slot.directory))
+        log.info("stale runtime slot retired", extra=log_fields(config=slot.config_hash[:12], slot=slot.slot))
 
 
 async def dispose_idle() -> None:

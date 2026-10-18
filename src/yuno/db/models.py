@@ -168,6 +168,7 @@ class RuntimeSlot(Base):
     base_url: Mapped[str] = mapped_column(String(200))
     directory: Mapped[str] = mapped_column(Text)
     step_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True, index=True)
+    session_id: Mapped[str | None] = mapped_column(String(80), nullable=True)  # ISS-083
     leased_until: Mapped[datetime | None] = _ts(nullable=True)
     last_used_at: Mapped[datetime] = _ts()
     created_at: Mapped[datetime] = _ts()

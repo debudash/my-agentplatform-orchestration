@@ -31,24 +31,28 @@ class Slot(BaseModel):
     slot: int
     base_url: str
     directory: str
+    session_id: str | None = None
 
 
 def _slot(row: RuntimeSlot) -> Slot:
     return Slot(token=row.token, config_hash=row.config_hash, slot=row.slot, base_url=row.base_url,
-                directory=row.directory)
+                directory=row.directory, session_id=row.session_id)
 
 
 async def lease(config_hash: str, base_url: str, step_id: uuid.UUID, lease_seconds: int, cap: int) -> Slot:
     """A free slot of this config for the Step: the lowest free one, else a new one, else wait for one."""
+    # ISS-083: a slot whose lease had lapsed counted as free, but its dead worker's session could still be running
+    # there and would reach the new Step through the same token. Only released slots are reused now; a lapsed one
+    # is aborted and retired by the watchdog (take_stale), so this leases a new slot instead.
     while True:
         async with session_scope() as s:
             row = (await s.execute(text("""
-                SELECT token FROM runtime_slots WHERE config_hash = :h AND (step_id IS NULL OR leased_until < now())
+                SELECT token FROM runtime_slots WHERE config_hash = :h AND step_id IS NULL
                 ORDER BY slot FOR UPDATE SKIP LOCKED LIMIT 1"""), {"h": config_hash})).first()
             until = now() + timedelta(seconds=lease_seconds)
             if row is not None:
                 slot = await s.get(RuntimeSlot, row[0])
-                slot.step_id, slot.leased_until, slot.last_used_at = step_id, until, now()
+                slot.step_id, slot.leased_until, slot.last_used_at, slot.session_id = step_id, until, now(), None
                 return _slot(slot)
             count, top = (await s.execute(select(func.count(), func.max(RuntimeSlot.slot))
                                           .where(RuntimeSlot.config_hash == config_hash))).one()
@@ -72,11 +76,29 @@ async def renew(token: str, step_id: uuid.UUID, lease_seconds: int) -> None:
                         .values(leased_until=now() + timedelta(seconds=lease_seconds)))
 
 
+async def set_session(token: str, step_id: uuid.UUID, session_id: str) -> None:
+    async with session_scope() as s:
+        await s.execute(update(RuntimeSlot).where(RuntimeSlot.token == token, RuntimeSlot.step_id == step_id)
+                        .values(session_id=session_id))
+
+
+async def take_stale() -> list[Slot]:
+    """Remove and return leased slots whose lease lapsed: their worker is gone, so their session must be aborted."""
+    async with session_scope() as s:
+        rows = (await s.execute(select(RuntimeSlot).where(RuntimeSlot.step_id.is_not(None),
+                                                          RuntimeSlot.leased_until < now())
+                                .with_for_update(skip_locked=True))).scalars().all()
+        stale = [_slot(r) for r in rows]
+        if stale:
+            await s.execute(delete(RuntimeSlot).where(RuntimeSlot.token.in_([sl.token for sl in stale])))
+        return stale
+
+
 async def release(token: str, step_id: uuid.UUID) -> None:
     """The Step is done with the slot; the next Step of the same config may lease it."""
     async with session_scope() as s:
         await s.execute(update(RuntimeSlot).where(RuntimeSlot.token == token, RuntimeSlot.step_id == step_id)
-                        .values(step_id=None, leased_until=None, last_used_at=now()))
+                        .values(step_id=None, leased_until=None, session_id=None, last_used_at=now()))
 
 
 async def retire(token: str) -> Slot | None:

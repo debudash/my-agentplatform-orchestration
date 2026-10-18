@@ -16,7 +16,7 @@ from yuno.db.session import session_scope
 from yuno.domain.models import RunStatus, StepStatus
 from yuno.observability.logging import get_logger, log_fields
 from yuno.orchestrator import engine
-from yuno.runtime.opencode import abort_step
+from yuno.runtime.opencode import abort_step, reap_stale_slots
 
 log = get_logger("yuno.watchdog")
 TICK_SECONDS = 2.0
@@ -60,6 +60,7 @@ async def tick() -> None:
     for step_id, session_id in to_abort:
         log.info("watchdog aborting session", extra=log_fields(step_id=str(step_id)))
         await abort_step(step_id, session_id)
+    await reap_stale_slots()  # ISS-083: slots whose worker died (lease lapsed) are aborted and retired
 
 
 async def _end_step(s, step: Step, status: StepStatus, reason: str) -> None:  # noqa: ANN001

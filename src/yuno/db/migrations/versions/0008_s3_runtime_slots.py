@@ -25,6 +25,7 @@ def upgrade() -> None:
         sa.Column("base_url", sa.String(200), nullable=False),
         sa.Column("directory", sa.Text(), nullable=False),
         sa.Column("step_id", sa.UUID(), nullable=True),
+        sa.Column("session_id", sa.String(80), nullable=True),  # ISS-083: a stale slot's session to abort
         sa.Column("leased_until", sa.DateTime(timezone=True), nullable=True),
         sa.Column("last_used_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
