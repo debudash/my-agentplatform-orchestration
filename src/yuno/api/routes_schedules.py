@@ -44,25 +44,35 @@ async def _apply(session: AsyncSession, schedule: Schedule, spec: ScheduleSpec) 
             expr = resolve_once(expr, spec.timezone, engine.now().replace(microsecond=0))
         except ScheduleExprError as exc:
             raise HTTPException(422, str(exc)) from exc
-    next_fire_at = _first_fire(spec.kind, expr, spec.timezone)
+    timing_unchanged = (schedule.kind, schedule.expr, schedule.timezone) == (spec.kind, expr, spec.timezone)
+    re_enabled = spec.enabled and schedule.enabled is False
+    # An edit that leaves the timing alone keeps its Fire Time; otherwise count from now.
+    next_fire_at = schedule.next_fire_at if timing_unchanged and not re_enabled         else _first_fire(spec.kind, expr, spec.timezone)
     for field, value in spec.model_dump(exclude={"expr"}).items():
         setattr(schedule, field, value)
     schedule.expr = expr
     schedule.next_fire_at = next_fire_at
 
 
+def _description(s: Schedule) -> str:
+    try:
+        return describe(s.kind, s.expr, s.timezone, engine.now())
+    except ScheduleExprError as exc:  # a bad stored row must not break the list
+        return f"invalid: {exc}"
+
+
 async def _out(session: AsyncSession, s: Schedule) -> schemas.ScheduleOut:
     return schemas.ScheduleOut(
         id=s.id, name=s.name, kind=s.kind, expr=s.expr, timezone=s.timezone, target_kind=s.target_kind,
         target_id=s.target_id, target_name=await _target_name(session, s.target_kind, s.target_id), input=s.input,
-        catch_up=s.catch_up, enabled=s.enabled, system=s.system, description=describe(s.kind, s.expr, s.timezone),
+        catch_up=s.catch_up, enabled=s.enabled, system=s.system, description=_description(s),
         next_fire_at=s.next_fire_at, last_fired_at=s.last_fired_at, created_at=s.created_at)
 
 
 async def _get(session: AsyncSession, schedule_id: uuid.UUID, lock: bool = False) -> Schedule:
     schedule = await session.get(Schedule, schedule_id, with_for_update=lock)
     if schedule is None:
-        raise HTTPException(404, "unknown schedule")
+        raise HTTPException(404, "unknown Schedule")
     return schedule
 
 
