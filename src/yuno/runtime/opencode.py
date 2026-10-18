@@ -22,6 +22,7 @@ WORKSPACE_ROOT = Path("/workspace/steps")
 AGENT_KEY = "yuno"
 PROVIDER = "yuno"
 MCP_NAME = "yuno"
+PROMPT_TIMEOUT_HEADROOM = 15.0  # seconds past the Step timeout before the prompt HTTP call gives up
 
 # Every built-in OpenCode tool, off by default. Sandboxed Agents get the shell/file ones back.
 BUILTIN_TOOLS = ["bash", "edit", "write", "read", "grep", "glob", "list", "patch", "webfetch", "websearch",
@@ -156,7 +157,10 @@ class OpenCodeRuntime:
     async def prompt(self, session_id: str, directory: Path, spec: StepSpec, text: str) -> StepOutcome:
         body = {"parts": [{"type": "text", "text": text}], "agent": AGENT_KEY,
                 "model": {"providerID": PROVIDER, "modelID": spec.agent.model}}
-        async with self._client(spec.timeout_seconds) as c:
+        # ISS-068: the HTTP read timeout equalled the Step timeout and the supervisor's deadline starts earlier
+        # (after session creation) but is checked every 2 s, so either could fire first: a timed-out Step ended as
+        # "runtime unavailable: ReadTimeout". The worker owns the deadline; the call gets headroom past it.
+        async with self._client(spec.timeout_seconds + PROMPT_TIMEOUT_HEADROOM) as c:
             r = await c.post(f"/session/{session_id}/message", params={"directory": str(directory)}, json=body)
             r.raise_for_status()
             data = r.json()
