@@ -81,8 +81,9 @@ services:
   ingress:
     <<: *python
     command: ["ingress"]
-    environment:
-      <<: *python-env
+    environment:  # its own minimal set: the yuno_ingress role can only write the inbox and rate counters
+      DATABASE_URL: postgresql+asyncpg://yuno_ingress:yuno_ingress@postgres:5432/${YUNO_DB:-platform}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
       TELEGRAM_ALLOWED_CHAT_IDS: ${TELEGRAM_ALLOWED_CHAT_IDS:-}
