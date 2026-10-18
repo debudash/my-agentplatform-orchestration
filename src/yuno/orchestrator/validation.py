@@ -76,6 +76,14 @@ def _approval_problems(p: Predicate) -> list[str]:
     return [f"{v!r} is not one of {list(APPROVAL_VALUES)}" for v in values if v not in APPROVAL_VALUES]
 
 
+def _on_rejection(e: Edge) -> bool:
+    """The edge a Run takes when an approver rejects the node's Proposed Action."""
+    return e.condition is not None and any(
+        p.field == APPROVAL_FIELD and ((p.op == Op.eq and p.value == "rejected")
+                                       or (p.op == Op.in_ and isinstance(p.value, list) and "rejected" in p.value))
+        for p in e.condition.predicates)
+
+
 def _predicate_problems(agent: AgentSpec, p: Predicate) -> list[str]:
     if p.field == APPROVAL_FIELD and proposes(agent):
         return _approval_problems(p)
@@ -170,6 +178,10 @@ def validate_workflow(spec: WorkflowSpec, agents: dict[str, AgentSpec]) -> list[
             problems.append(Problem(f"node:{node_id}", "agent node has no outgoing edge"))
         elif not any(e.is_default or e.condition is None for e in edges):
             problems.append(Problem(f"node:{node_id}", "needs a default edge so every outcome has a next step"))
+        agent = agents.get(nodes[node_id].agent or "")
+        if agent and proposes(agent) and not any(_on_rejection(e) for e in edges):
+            problems.append(Problem(f"node:{node_id}", f"Agent {agent.name} proposes side effects, so it needs an "
+                                    f"edge with the condition {APPROVAL_FIELD} == rejected"))
 
     adjacency: dict[str, set[str]] = {n: set() for n in nodes}
     for e in spec.edges:

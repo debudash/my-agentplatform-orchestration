@@ -86,6 +86,24 @@ def test_s2_approval_field_is_allowed_only_after_a_proposing_agent() -> None:
     assert validate_workflow(_wf(APPROVAL_FIELD), {"Op": plain})
 
 
+def test_s2_a_proposing_node_needs_a_rejection_edge() -> None:
+    proposer = AgentSpec(name="Op", tools=["propose_routing_change"])
+    spec = _wf(APPROVAL_FIELD)
+    spec.edges = [e for e in spec.edges if e.id != "rej"]
+    spec.nodes = [n for n in spec.nodes if n.id != "no"]
+    problems = validate_workflow(spec, {"Op": proposer})
+    assert [(p.element, "approval == rejected" in p.message) for p in problems] == [("node:op", True)]
+
+
+def test_s2_seeded_decline_triage_is_valid() -> None:
+    from yuno.seed import load_yaml
+
+    agents = {a["name"]: AgentSpec.model_validate(a) for a in load_yaml("agents.yaml")}
+    for raw in load_yaml("workflows.yaml"):
+        raw.pop("template", None)
+        assert validate_workflow(WorkflowSpec.model_validate(raw), agents) == [], raw["name"]
+
+
 def test_s7_ac4_api_and_web_publish_only_on_localhost() -> None:
     compose = yaml.safe_load((ROOT / "compose.yaml").read_text(encoding="utf-8"))
     published = {name: svc.get("ports", []) for name, svc in compose["services"].items() if svc.get("ports")}
