@@ -9,7 +9,7 @@ export default function RunsPage() {
     load();
     const es = new EventSource(streamUrl());
     const refresh = () => load();
-    ["run_created", "run_finished", "step_started", "awaiting_approval"].forEach((t) => es.addEventListener(t, refresh));
+    ["run_created", "run_started", "run_finished", "step_started", "awaiting_approval"].forEach((t) => es.addEventListener(t, refresh));
     return () => es.close();
   }, []);
   return (

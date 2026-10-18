@@ -54,6 +54,9 @@ async def claim_step() -> uuid.UUID | None:
         if run.status == RunStatus.queued:
             run.status = RunStatus.running
             run.started_at = run.started_at or engine.now()
+            # ISS-022: the Run turned running here without an event, so SSE clients kept showing it queued until
+            # some later event triggered a reload. Emitting run_started makes the change visible live.
+            await emit(s, run.id, "run_started", {"status": RunStatus.running.value})
         return step.id
 
 

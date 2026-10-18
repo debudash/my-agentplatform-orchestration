@@ -8,7 +8,7 @@ import ToolCallsTable from "../components/ToolCallsTable";
 type Ev = Schemas["EventOut"];
 
 export const EVENT_TYPES = [
-  "run_created", "step_queued", "step_started", "tool_call", "model_call", "handoff", "handoff_rejected",
+  "run_created", "run_started", "step_queued", "step_started", "tool_call", "model_call", "handoff", "handoff_rejected",
   "handoff_reminder", "handoff_retries_exhausted", "routed", "step_finished", "run_finished", "awaiting_approval", "limit_hit",
   "loop_exhausted", "cancel_requested", "budget_exceeded", "cassette_miss", "action_proposed",
   "action_approved", "action_rejected", "action_executed", "action_expired", "skill_loaded", "watchdog",
@@ -29,7 +29,7 @@ export default function RunPage() {
       if (!e.id || e.id <= last.current) return;
       last.current = e.id;
       setEvents((prev) => [...prev, e]);
-      if (["step_finished", "run_finished", "handoff", "awaiting_approval", "routed", "tool_call", "model_call"].includes(e.type)) load();
+      if (["run_started", "step_started", "step_finished", "run_finished", "handoff", "awaiting_approval", "routed", "tool_call", "model_call"].includes(e.type)) load();
     };
     EVENT_TYPES.forEach((t) => es.addEventListener(t, onEvent));
     return () => es.close();
