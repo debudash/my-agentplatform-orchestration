@@ -11,6 +11,7 @@ from yuno.db.events import emit
 from yuno.db.models import AgentVersion, Run, Step, ToolCall
 from yuno.db.session import session_scope
 from yuno.domain.models import AgentSpec, Limits, ToolError, ToolErrorCode, ToolResult
+from yuno.observability.logging import redact_obj
 from yuno.settings import get_settings
 
 
@@ -64,9 +65,12 @@ async def record(ctx: StepContext | None, tool: str, args: dict[str, Any], resul
                  started: float, attempts: int = 1) -> None:
     if ctx is None:
         return
+    # ISS-021: tool-call rows stored args and results verbatim while their events were redacted, so a secret the
+    # model put in an argument, or a tool returned, reached the database. Both now pass through redact_obj, the
+    # same function the Event Log uses.
     async with session_scope() as s:
-        s.add(ToolCall(run_id=ctx.run_id, step_id=ctx.step_id, tool=tool, args=args,
-                       result=result.model_dump(mode="json"), ok=result.ok,
+        s.add(ToolCall(run_id=ctx.run_id, step_id=ctx.step_id, tool=tool, args=redact_obj(args),
+                       result=redact_obj(result.model_dump(mode="json")), ok=result.ok,
                        error_code=result.error.code if result.error else None, evidence_id=result.evidence_id,
                        injection_suspected=any(u.injection_suspected for u in result.untrusted_text),
                        attempts=attempts, duration_ms=int((time.monotonic() - started) * 1000)))
