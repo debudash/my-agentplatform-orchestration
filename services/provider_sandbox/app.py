@@ -4,6 +4,7 @@ The default seed is `status.json` next to this file. Eval cases plant their own 
 `PROVIDER_STATUS_FILE` at another file of the same shape: `{"<code>": {"status": ..., "incidents": [...]}}`.
 """
 
+import itertools
 import json
 import os
 from pathlib import Path
@@ -13,6 +14,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 DEFAULT_SEED = Path(__file__).with_name("status.json")
+FLAKY = "PRV_FLAKY"
 
 
 class Incident(BaseModel):
@@ -44,8 +46,14 @@ def create_app() -> FastAPI:
     async def healthz() -> dict[str, str]:
         return {"status": "ok"}
 
+    flaky_requests = itertools.count()
+
     @app.get("/providers/{code}/status")
     async def provider_status(code: str) -> ProviderStatus:
+        if code == FLAKY:  # fault injection for retry tests: two 503s, then an answer, repeating
+            if next(flaky_requests) % 3 < 2:
+                raise HTTPException(503, "temporarily unavailable")
+            return ProviderStatus(provider=code, status="operational")
         if code not in statuses:
             raise HTTPException(404, f"unknown provider {code!r}")
         return statuses[code]

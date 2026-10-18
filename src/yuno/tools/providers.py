@@ -32,9 +32,8 @@ async def get_provider_status(provider: str, http_seconds: float) -> ToolResult:
         raise ConnectionError(str(exc)) from exc
     if resp.status_code == 404:
         return error(ToolErrorCode.NOT_FOUND, f"unknown provider {provider!r}")
-    if resp.status_code >= 500:
-        return error(ToolErrorCode.UPSTREAM_ERROR, f"provider status service returned {resp.status_code}",
-                     retryable=True)
+    if resp.status_code >= 500:  # transient: the MCP server retries, then returns a retryable UPSTREAM_ERROR
+        raise ConnectionError(f"provider status service returned {resp.status_code}")
     resp.raise_for_status()
     try:
         status = ProviderStatus.model_validate_json(resp.content)
