@@ -34,7 +34,7 @@ RUN, STEP = uuid.uuid4(), uuid.uuid4()
 tracing.setup_tracing("gateway", gw.app)
 
 async def attribution(request):
-    return RUN, STEP, "agent", None
+    return gw.Attribution(run_id=RUN, step_id=STEP)
 gw._attribution = attribution
 
 class _Rows:
