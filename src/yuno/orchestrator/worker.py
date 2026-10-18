@@ -23,12 +23,14 @@ from yuno.domain.models import (
     TERMINAL_RUN_STATUSES,
     AgentSpec,
     GatewayErrorCode,
+    GatewayLimit,
     Limits,
     RunState,
     RunStatus,
     SkillCall,
     StepFailure,
     StepStatus,
+    StopVerdict,
 )
 from yuno.observability.logging import get_logger, log_fields, run_id_var, setup_logging, step_id_var
 from yuno.orchestrator import engine, prompts
@@ -54,8 +56,9 @@ async def claim_step() -> uuid.UUID | None:
     settings = get_settings()
     async with session_scope() as s:
         # ISS-081: this locked the Step, then waited for its Run, while a cancel (or finish_run) held the Run and
-        # waited to abort that queued Step: a deadlock, whose error then killed the worker loop. The Run is now
-        # locked first, as everyone else does, and both locks skip rows another transaction holds.
+        # waited to abort that queued Step: a deadlock, whose error then killed the worker loop. The claim now
+        # takes the Run first, like cancel and finish_run, and both locks SKIP LOCKED, so it never waits; the Step
+        # -then-Run lockers (the worker's final write, the watchdog) only lock running Steps, never a queued one.
         row = (await s.execute(text("""
             SELECT s.id, s.run_id FROM steps s JOIN runs r ON r.id = s.run_id
             WHERE s.status = 'queued' AND r.status IN ('queued', 'running')
@@ -102,16 +105,16 @@ async def _has_handoff(step_id: uuid.UUID) -> bool:
 
 
 # Events the tools server records when a Step must stop, and the verdict each one means.
-STOP_EVENTS = {"limit_hit": "tool_calls", "handoff_retries_exhausted": "no_valid_handoff"}
-VERDICTS = {"cancelled": (RunStatus.cancelled, "cancelled"),
-            "timeout": (RunStatus.limit_exceeded, "step_timeout"),
-            "tool_calls": (RunStatus.limit_exceeded, "tool_calls"),
-            "taken_over": (RunStatus.failed, "lease_lost"),
-            "run_ended": (RunStatus.failed, "run ended"),  # _finish_step sees the ended Run and aborts the Step
-            "no_valid_handoff": (RunStatus.failed, "no valid handoff")}
+STOP_EVENTS = {"limit_hit": StopVerdict.tool_calls, "handoff_retries_exhausted": StopVerdict.no_valid_handoff}
+VERDICTS = {StopVerdict.cancelled: (RunStatus.cancelled, "cancelled"),
+            StopVerdict.timeout: (RunStatus.limit_exceeded, "step_timeout"),
+            StopVerdict.tool_calls: (RunStatus.limit_exceeded, "tool_calls"),
+            StopVerdict.taken_over: (RunStatus.failed, "lease_lost"),
+            StopVerdict.run_ended: (RunStatus.failed, "run ended"),  # _finish_step sees the ended Run, aborts
+            StopVerdict.no_valid_handoff: (RunStatus.failed, "no valid handoff")}
 
 
-async def _stop_event(run_id: uuid.UUID, step_id: uuid.UUID) -> str | None:
+async def _stop_event(run_id: uuid.UUID, step_id: uuid.UUID) -> StopVerdict | None:
     """A verdict the tools server recorded: the tool-call limit hit, or the handoff retries used up."""
     async with session_scope() as s:
         kinds = set((await s.execute(select(Event.type).where(
@@ -126,7 +129,7 @@ _faulted: set[uuid.UUID] = set()
 
 
 async def _supervise(step_id: uuid.UUID, run_id: uuid.UUID, task: asyncio.Task, deadline: float,
-                     renew: Callable[[], Awaitable[None]]) -> str | None:
+                     renew: Callable[[], Awaitable[None]]) -> StopVerdict | None:
     """Renew the lease while the runtime works. Returns why we must stop it (cancelled, timeout, ...), if so."""
     settings = get_settings()
     loop = asyncio.get_running_loop()
@@ -138,22 +141,22 @@ async def _supervise(step_id: uuid.UUID, run_id: uuid.UUID, task: asyncio.Task, 
             run = await s.get(Run, run_id)
             step = await s.get(Step, step_id)
             if step.status != StepStatus.running:  # the watchdog took it over
-                return "taken_over"
+                return StopVerdict.taken_over
             if RunStatus(run.status) in TERMINAL_RUN_STATUSES:  # ISS-085: the Run ended elsewhere; stop its Agent
-                return "run_ended"
+                return StopVerdict.run_ended
             step.lease_until = engine.now() + timedelta(seconds=settings.lease_seconds)
             fault = (run.state.get("input") or {}).get("_yuno_test_fault")
             if settings.test_fault_injection and fault == "supervise" and step_id not in _faulted:
                 _faulted.add(step_id)  # tests only (TEST_FAULT_INJECTION): an unexpected error, once per Step
                 raise RuntimeError("injected supervise fault")
             if run.cancel_requested:
-                return "cancelled"
+                return StopVerdict.cancelled
         await renew()  # the runtime slot's lease, alongside the Step's
         verdict = await _stop_event(run_id, step_id)
         if verdict:
             return verdict
         if loop.time() > deadline:
-            return "timeout"
+            return StopVerdict.timeout
     return None
 
 
@@ -178,8 +181,10 @@ def _classify(outcome: StepOutcome) -> tuple[RunStatus, str] | None:
         return None
     match outcome.gateway_error:
         case GatewayErrorCode.budget_exceeded:
-            return RunStatus.limit_exceeded, outcome.gateway_limit or "cost"
-        case GatewayErrorCode.cassette_miss | GatewayErrorCode.rate_limited | GatewayErrorCode.policy:
+            return RunStatus.limit_exceeded, (outcome.gateway_limit or GatewayLimit.cost).value
+        case GatewayErrorCode.rate_limited:  # the runtime's own retries ran out against the Agent's call rate
+            return RunStatus.limit_exceeded, GatewayLimit.rate_limited.value
+        case GatewayErrorCode.cassette_miss | GatewayErrorCode.policy:
             return RunStatus.failed, outcome.gateway_error.value
     return RunStatus.failed, f"runtime error: {outcome.error_kind}"
 
@@ -248,7 +253,7 @@ async def execute_step(step_id: uuid.UUID) -> None:
             await _record_skills(run.id, step.id, spec, outcome.skills, skills_seen)
             await _set_step(step.id, handoff_attempts=attempt + 1)
             verdict = await _stop_event(run.id, step.id)
-            if verdict == "tool_calls":
+            if verdict == StopVerdict.tool_calls:
                 stop_reason = VERDICTS[verdict]
                 break
             if await _has_handoff(step.id):
@@ -259,13 +264,13 @@ async def execute_step(step_id: uuid.UUID) -> None:
                 stop_reason = fatal
                 break
             if attempt == retries or verdict:
-                stop_reason = VERDICTS["no_valid_handoff"]
+                stop_reason = VERDICTS[StopVerdict.no_valid_handoff]
                 break
             async with session_scope() as s:
                 await emit(s, run.id, "handoff_reminder", {"attempt": attempt + 1}, step_id=step.id)
             text_ = prompts.HANDOFF_REMINDER
     except TimeoutError:  # the session did not start before the Step's deadline
-        stop_reason = VERDICTS["timeout"]
+        stop_reason = VERDICTS[StopVerdict.timeout]
     except httpx.HTTPError as exc:
         log.exception("runtime call failed")
         runtime.mark_cold()  # ISS-080: the server may have restarted; warm it up before its next Step

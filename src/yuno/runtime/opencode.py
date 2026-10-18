@@ -24,6 +24,7 @@ from yuno.db.session import session_scope
 from yuno.domain.models import (
     AgentSpec,
     GatewayErrorCode,
+    GatewayLimit,
     RuntimeProfile,
     RuntimeSession,
     SkillCall,
@@ -82,20 +83,30 @@ def tool_map(agent: AgentSpec) -> dict[str, bool]:
     return tools
 
 
+def _base_config(model: str, headers: dict[str, str] | None = None) -> dict[str, Any]:
+    """What every workspace config shares: OpenCode extras off, and the gateway as the only model provider."""
+    options: dict[str, Any] = {"baseURL": f"{get_settings().gateway_url}/v1", "apiKey": "yuno-internal"}
+    if headers:
+        options["headers"] = headers
+    return {
+        "$schema": "https://opencode.ai/config.json",
+        "share": "disabled", "autoupdate": False, "snapshot": False, "lsp": False, "formatter": False,
+        "provider": {PROVIDER: {
+            "npm": "@ai-sdk/anthropic", "name": "Yuno gateway", "options": options,
+            "models": {model: {"id": model, "name": model, "tool_call": True,
+                               "limit": {"context": 200000, "output": 16000}}},
+        }},
+        "default_agent": AGENT_KEY,
+    }
+
+
 def build_config(spec: StepSpec, slot_token: str = "") -> dict[str, Any]:
     s = get_settings()
     model = spec.agent.model
     tools = tool_map(spec.agent)
     skill_rules = {"*": "deny", **{name: "allow" for name in spec.agent.skills}}
     return {
-        "$schema": "https://opencode.ai/config.json",
-        "share": "disabled", "autoupdate": False, "snapshot": False, "lsp": False, "formatter": False,
-        "provider": {PROVIDER: {
-            "npm": "@ai-sdk/anthropic", "name": "Yuno gateway",
-            "options": {"baseURL": f"{s.gateway_url}/v1", "apiKey": "yuno-internal"},
-            "models": {model: {"id": model, "name": model, "tool_call": True,
-                               "limit": {"context": 200000, "output": 16000}}},
-        }},
+        **_base_config(model),
         "mcp": {MCP_NAME: {"type": "remote", "url": f"{s.tools_url}/mcp", "enabled": True, "oauth": False,
                            "headers": {"X-Yuno-Step": slot_token},
                            # a held tool call (A24) may wait most of the Step; the Step timeout still bounds it
@@ -106,7 +117,6 @@ def build_config(spec: StepSpec, slot_token: str = "") -> dict[str, Any]:
                        "webfetch": "deny", "skill": skill_rules, "external_directory": "deny"},
         "agent": {AGENT_KEY: {"mode": "primary", "model": f"{PROVIDER}/{model}", "prompt": spec.system_prompt,
                               "tools": tools, "permission": {"skill": skill_rules}, "steps": 60}},
-        "default_agent": AGENT_KEY,
     }
 
 
@@ -157,32 +167,24 @@ def gateway_error(err: dict[str, Any]) -> dict[str, Any]:
         return {}
     if not isinstance(error, dict) or error.get("yuno_error") not in set(GatewayErrorCode):
         return {}
-    return {"yuno_error": error["yuno_error"], "yuno_limit": error.get("yuno_limit")}
+    limit = error.get("yuno_limit")
+    return {"yuno_error": error["yuno_error"], "yuno_limit": limit if limit in set(GatewayLimit) else None}
 
 
 WARMUP_DIR = slots.SLOT_ROOT / "warmup"
 _warm: set[str] = set()  # OpenCode servers this process has warmed up
 _warm_lock = asyncio.Lock()
+_disposals: set[asyncio.Task] = set()  # retired slots being disposed in the background
 
 
 def warmup_config() -> dict[str, Any]:
     """A config whose model calls the gateway answers itself (x-yuno-purpose: warmup), with no tools."""
-    s = get_settings()
-    model = s.default_agent_model
+    model = get_settings().default_agent_model
     return {
-        "$schema": "https://opencode.ai/config.json",
-        "share": "disabled", "autoupdate": False, "snapshot": False, "lsp": False, "formatter": False,
-        "provider": {PROVIDER: {
-            "npm": "@ai-sdk/anthropic", "name": "Yuno gateway",
-            "options": {"baseURL": f"{s.gateway_url}/v1", "apiKey": "yuno-internal",
-                        "headers": {"x-yuno-purpose": "warmup"}},
-            "models": {model: {"id": model, "name": model, "tool_call": True,
-                               "limit": {"context": 200000, "output": 16000}}},
-        }},
+        **_base_config(model, {"x-yuno-purpose": "warmup"}),
         "tools": {name: False for name in BUILTIN_TOOLS},
         "agent": {AGENT_KEY: {"mode": "primary", "model": f"{PROVIDER}/{model}", "prompt": "Reply ok.",
                               "tools": {name: False for name in BUILTIN_TOOLS}, "steps": 1}},
-        "default_agent": AGENT_KEY,
     }
 
 
@@ -305,9 +307,11 @@ class OpenCodeRuntime:
         if reusable and session.pooled:
             await slots.release(session.slot_token, step_id)
             return
-        slot = await slots.retire(session.slot_token)
-        if slot is not None:
-            await self.dispose(Path(slot.directory))
+        slot = await slots.retire(session.slot_token)  # the token is dead from here on
+        if slot is not None:  # disposing can take seconds; it must not hold up the Step's end
+            task = asyncio.create_task(self.dispose(Path(slot.directory)))
+            _disposals.add(task)
+            task.add_done_callback(_disposals.discard)
 
     async def dispose(self, directory: Path) -> None:
         async with self._client(10.0) as c:

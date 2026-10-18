@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from yuno.db.events import emit
 from yuno.db.models import AgentVersion, GatewayScript, ModelCall, Run, Step
 from yuno.db.session import session_scope
-from yuno.domain.models import AgentSpec, GatewayErrorCode, Limits
+from yuno.domain.models import AgentSpec, GatewayErrorCode, GatewayLimit, Limits
 from yuno.gateway import scripted
 from yuno.gateway.anthropic_wire import (
     Usage,
@@ -135,7 +135,7 @@ async def _attribution(request: Request) -> Attribution:
                            agent_limits=agent.limits if agent else None)
 
 
-def _budget_refusal(message: str, limit: str) -> GatewayRefusal:
+def _budget_refusal(message: str, limit: GatewayLimit) -> GatewayRefusal:
     return GatewayRefusal(400, "invalid_request_error", f"yuno_budget_exceeded: {message}",
                           GatewayErrorCode.budget_exceeded, yuno_limit=limit)
 
@@ -158,35 +158,35 @@ async def _refusal(s: AsyncSession, who: Attribution, model: str, worst: float) 
         # The ledger outlives the database, so a fresh database doesn't reset today's spend.
         spent_today = max(float(spent_today), SpendLedger(settings.spend_ledger_dir).spent())
         if spent_today + worst > settings.daily_budget_usd:
-            return _budget_refusal(f"daily budget ${settings.daily_budget_usd} reached", "cost")
+            return _budget_refusal(f"daily budget ${settings.daily_budget_usd} reached", GatewayLimit.daily_cost)
     run = await s.get(Run, who.run_id) if who.run_id else None
     if run is None:
         return None
     limits = Limits(**run.limits).merged_with(who.agent_limits)
 
-    async def refuse(limit: str, message: str, **data: Any) -> GatewayRefusal:
+    async def refuse(limit: GatewayLimit, message: str, **data: Any) -> GatewayRefusal:
         await emit(s, run.id, "budget_exceeded", {"limit": limit, "model": model, "worst_case": worst, **data},
                    step_id=who.step_id)
         return _budget_refusal(message, limit)
 
     if limits.max_cost_usd is not None and float(run.cost_usd) + worst > limits.max_cost_usd:
-        return await refuse("cost", f"run cost limit ${limits.max_cost_usd} would be exceeded",
+        return await refuse(GatewayLimit.cost, f"run cost limit ${limits.max_cost_usd} would be exceeded",
                             spent=float(run.cost_usd), value=limits.max_cost_usd)
     if limits.max_tokens is not None and run.tokens_in + run.tokens_out >= limits.max_tokens:
-        return await refuse("tokens", f"run token limit {limits.max_tokens} reached",
+        return await refuse(GatewayLimit.tokens, f"run token limit {limits.max_tokens} reached",
                             spent=run.tokens_in + run.tokens_out, value=limits.max_tokens)
-    if who.agent_id is None:
+    if who.agent_id is None or settings.effective_gateway_mode != "live":
         return None
     if limits.daily_cost_usd is not None:
         # ISS-077: an Agent's daily_cost_usd and model_calls_per_minute were stored but never checked. Both are
         # now enforced here, per Agent across all its Runs: today's cost of its Steps plus this call's worst
-        # case, and a per-minute call counter in rate_counters.
+        # case, and a per-minute call counter in rate_counters. They bound real spend, so live mode only.
         agent_today = (await s.execute(
             select(func.coalesce(func.sum(ModelCall.cost_usd), 0)).select_from(ModelCall)
             .join(Step, Step.id == ModelCall.step_id).join(AgentVersion, AgentVersion.id == Step.agent_version_id)
             .where(AgentVersion.agent_id == who.agent_id, ModelCall.created_at >= today))).scalar()
         if float(agent_today) + worst > limits.daily_cost_usd:
-            return await refuse("cost", f"Agent daily cost limit ${limits.daily_cost_usd} would be exceeded",
+            return await refuse(GatewayLimit.daily_cost, f"Agent daily cost limit ${limits.daily_cost_usd} would be exceeded",
                                 spent=float(agent_today), value=limits.daily_cost_usd, scope="agent_daily")
     if limits.model_calls_per_minute is not None:
         count = (await s.execute(text(
@@ -201,7 +201,8 @@ async def _refusal(s: AsyncSession, who: Attribution, model: str, worst: float) 
                        step_id=who.step_id)
             return GatewayRefusal(429, "rate_limit_error",
                                   f"yuno_rate_limited: Agent limit {limits.model_calls_per_minute} model calls "
-                                  "per minute", GatewayErrorCode.rate_limited, headers={"retry-after": str(wait)})
+                                  "per minute", GatewayErrorCode.rate_limited, headers={"retry-after": str(wait)},
+                                  yuno_limit=GatewayLimit.rate_limited)
     return None
 
 

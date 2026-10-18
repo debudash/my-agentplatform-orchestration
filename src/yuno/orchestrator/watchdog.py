@@ -9,6 +9,7 @@ OpenCode session is aborted. The worker's own final write sees the Step is no lo
 import uuid
 
 from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from yuno.db.events import emit
 from yuno.db.models import Run, Step
@@ -70,7 +71,7 @@ async def tick() -> None:
     await reap_stale_slots()  # ISS-083: slots whose worker died (lease lapsed) are aborted and retired
 
 
-async def _end_step(s, step: Step, status: StepStatus, reason: str) -> None:  # noqa: ANN001
+async def _end_step(s: AsyncSession, step: Step, status: StepStatus, reason: str) -> None:
     step.status, step.status_reason = status, reason
     step.ended_at, step.lease_until = engine.now(), None
     await emit(s, step.run_id, "step_finished", {"status": status.value, "reason": reason}, step_id=step.id)
