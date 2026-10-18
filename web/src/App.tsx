@@ -6,6 +6,8 @@ import RunsPage from "./pages/RunsPage";
 import RunPage from "./pages/RunPage";
 import SchedulesPage from "./pages/SchedulesPage";
 import ChannelsPage from "./pages/ChannelsPage";
+import WorkflowsPage from "./pages/WorkflowsPage";
+import WorkflowEditorPage from "./pages/WorkflowEditorPage";
 
 const USERS = [
   { id: "ana", label: "ana (operator)" },
@@ -26,6 +28,7 @@ export default function App() {
         <nav>
           <NavLink to="/" end>Runs</NavLink>
           <NavLink to="/agents">Agents</NavLink>
+          <NavLink to="/workflows">Workflows</NavLink>
           <NavLink to="/schedules">Schedules</NavLink>
           <NavLink to="/channels">Channels</NavLink>
         </nav>
@@ -41,6 +44,8 @@ export default function App() {
           <Route path="/" element={<RunsPage />} />
           <Route path="/agents" element={<AgentsPage />} />
           <Route path="/schedules" element={<SchedulesPage />} />
+          <Route path="/workflows" element={<WorkflowsPage />} />
+          <Route path="/workflows/:id" element={<WorkflowEditorPage />} />
           <Route path="/runs/:id" element={<RunPage />} />
           <Route path="/channels" element={<ChannelsPage />} />
         </Routes>
