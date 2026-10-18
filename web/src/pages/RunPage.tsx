@@ -53,11 +53,13 @@ export default function RunPage() {
         {" "}· {run.tokens_in + run.tokens_out} tokens · ${run.cost_usd.toFixed(4)} · by {run.triggered_by}{" "}
         {!TERMINAL.includes(run.status) && <button onClick={cancel}>Cancel</button>}
       </p>
+      <p className="meta">versions used: Workflow {run.workflow_version != null ? `v${run.workflow_version}` : "-"} · Skills{" "}
+        {Object.entries(run.skill_versions).map(([name, v]) => `${name} v${v}`).join(", ") || "none"}</p>
       <h3>Steps</h3>
       <table>
-        <thead><tr><th>#</th><th>Node</th><th>Agent</th><th>Status</th><th>Tool calls</th><th>Tokens in / out</th><th>Cost</th></tr></thead>
+        <thead><tr><th>#</th><th>Node</th><th>Agent (version)</th><th>Status</th><th>Tool calls</th><th>Tokens in / out</th><th>Cost</th></tr></thead>
         <tbody>{run.steps.map((s) => (
-          <tr key={s.id}><td>{s.seq}</td><td>{s.node_id}</td><td>{s.agent}</td>
+          <tr key={s.id}><td>{s.seq}</td><td>{s.node_id}</td><td>{s.agent}{s.agent_version != null && ` v${s.agent_version}`}</td>
             <td><span className={`badge s-${s.status}`}>{s.status}</span> {s.status_reason ?? ""}</td>
             <td>{s.tool_calls}</td><td>{s.tokens_in} / {s.tokens_out}</td><td>${s.cost_usd.toFixed(4)}</td></tr>))}
         </tbody>

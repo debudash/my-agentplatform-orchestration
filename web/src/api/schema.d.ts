@@ -1870,6 +1870,8 @@ export interface components {
             skill_versions: {
                 [key: string]: unknown;
             };
+            /** Workflow Version */
+            workflow_version?: number | null;
             /** Steps */
             steps: components["schemas"]["StepOut"][];
             /** Handoffs */
@@ -2120,6 +2122,8 @@ export interface components {
             node_id: string;
             /** Agent */
             agent: string;
+            /** Agent Version */
+            agent_version?: number | null;
             /** Status */
             status: string;
             /** Status Reason */
