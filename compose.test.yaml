@@ -18,6 +18,9 @@ services:
     environment: *test-telegram
   worker:
     environment: *test-telegram
+  tools:
+    environment:
+      INTERACTION_APPROVAL_WAIT_SECONDS: "20"  # a held Interaction Rule call gives up after 20 s in tests
   gateway:
     environment:
       TEST_CAPTURE_PROMPTS: "true"  # scripted_prompt events for S8 tests; never set outside tests
