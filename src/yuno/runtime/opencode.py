@@ -243,6 +243,21 @@ def runtime_for(agent: AgentSpec) -> OpenCodeRuntime:
     return OpenCodeRuntime(url)
 
 
+async def abort_step(step_id: uuid.UUID, session_id: str | None) -> None:
+    """Stop a Step's session from outside its worker (the watchdog) and retire the slot it ran in."""
+    slot = await slots.for_step(step_id)
+    if slot is None:
+        return
+    runtime = OpenCodeRuntime(slot.base_url)
+    session = RuntimeSession(session_id=session_id or "", directory=slot.directory, slot_token=slot.token)
+    if session_id:
+        try:
+            await runtime.abort(session)
+        except httpx.HTTPError:
+            log.warning("abort failed", extra=log_fields(step_id=str(step_id)))
+    await runtime.release(session, step_id, reusable=False)
+
+
 async def dispose_idle() -> None:
     """Worker tick: dispose the instances of slots nobody has used for a while (including replaced configs)."""
     for slot in await slots.take_idle(get_settings().runtime_slot_idle_seconds):

@@ -1,7 +1,7 @@
 """The worker process: claims queued Steps and drives them through the agent runtime.
 
-Each Step: write the workspace, open a fresh OpenCode session, prompt it, renew the lease while it runs,
-watch for cancellation and the Step timeout, re-prompt if the Agent ended without a Handoff, then route.
+Each Step: lease a runtime slot, open a fresh OpenCode session, prompt it, renew the lease while it runs, watch
+for cancellation, Step limits and the Step timeout, re-prompt if the Agent ended without a Handoff, then route.
 Other periodic jobs (executor, scheduler, inbox, watchdog) register as ticks and share the same loop.
 """
 
@@ -20,6 +20,7 @@ from yuno.db.events import emit
 from yuno.db.models import AgentVersion, Event, Handoff, Run, Step
 from yuno.db.session import session_scope
 from yuno.domain.models import (
+    TERMINAL_RUN_STATUSES,
     AgentSpec,
     GatewayErrorCode,
     Limits,
@@ -92,11 +93,24 @@ async def _has_handoff(step_id: uuid.UUID) -> bool:
         return (await s.execute(select(Handoff.id).where(Handoff.step_id == step_id))).first() is not None
 
 
-async def _retries_exhausted(run_id: uuid.UUID, step_id: uuid.UUID) -> bool:
-    """submit_handoff records this once the Step has used up its handoff retries."""
+# Events the tools server records when a Step must stop, and the verdict each one means.
+STOP_EVENTS = {"limit_hit": "tool_calls", "handoff_retries_exhausted": "no_valid_handoff"}
+VERDICTS = {"cancelled": (RunStatus.cancelled, "cancelled"),
+            "timeout": (RunStatus.limit_exceeded, "step_timeout"),
+            "tool_calls": (RunStatus.limit_exceeded, "tool_calls"),
+            "taken_over": (RunStatus.failed, "lease_lost"),
+            "no_valid_handoff": (RunStatus.failed, "no valid handoff")}
+
+
+async def _stop_event(run_id: uuid.UUID, step_id: uuid.UUID) -> str | None:
+    """A verdict the tools server recorded: the tool-call limit hit, or the handoff retries used up."""
     async with session_scope() as s:
-        return (await s.execute(select(Event.id).where(Event.run_id == run_id, Event.step_id == step_id,
-                                                       Event.type == "handoff_retries_exhausted"))).first() is not None
+        kinds = set((await s.execute(select(Event.type).where(
+            Event.run_id == run_id, Event.step_id == step_id, Event.type.in_(STOP_EVENTS)))).scalars())
+    # ISS-072: admit() refused calls over max_tool_calls_per_step but nothing ended the Step, so the Agent carried
+    # on and the Run completed. The limit_hit event is now a stop verdict: the worker aborts the session and ends
+    # the Run as limit_exceeded:tool_calls (and admit refuses submit_handoff once the limit is hit).
+    return next((verdict for kind, verdict in STOP_EVENTS.items() if kind in kinds), None)
 
 
 async def _supervise(step_id: uuid.UUID, run_id: uuid.UUID, task: asyncio.Task, deadline: float,
@@ -105,20 +119,21 @@ async def _supervise(step_id: uuid.UUID, run_id: uuid.UUID, task: asyncio.Task, 
     settings = get_settings()
     loop = asyncio.get_running_loop()
     while not task.done():
-        await asyncio.wait({task}, timeout=min(2.0, settings.lease_seconds / 3))
+        await asyncio.wait({task}, timeout=min(1.0, settings.lease_seconds / 3))  # S3-AC3: a cancel is seen in 1 s
         if task.done():
             break
         async with session_scope() as s:
             run = await s.get(Run, run_id)
             step = await s.get(Step, step_id)
+            if step.status != StepStatus.running:  # the watchdog took it over
+                return "taken_over"
             step.lease_until = engine.now() + timedelta(seconds=settings.lease_seconds)
             if run.cancel_requested:
                 return "cancelled"
-            if step.status != StepStatus.running:  # the watchdog took it over
-                return "taken_over"
         await renew()  # the runtime slot's lease, alongside the Step's
-        if await _retries_exhausted(run_id, step_id):
-            return "no_valid_handoff"
+        verdict = await _stop_event(run_id, step_id)
+        if verdict:
+            return verdict
         if loop.time() > deadline:
             return "timeout"
     return None
@@ -161,10 +176,16 @@ async def _fail_before_start(step_id: uuid.UUID, reason: str) -> None:
 
 
 async def execute_step(step_id: uuid.UUID) -> None:
+    loop = asyncio.get_running_loop()
     step, run, agent = await _load(step_id)
     run_id_var.set(str(run.id))
     step_id_var.set(str(step.id))
     limits = Limits(**run.limits).merged_with(agent.limits, engine.platform_ceiling())
+    timeout = float(limits.effective("step_timeout_seconds"))
+    # ISS-074: the Step timeout clock started after the runtime session was created, so a slow session start (a cold
+    # instance took 6-14 s) was free time on top of step_timeout_seconds. The deadline is now fixed when the worker
+    # starts the Step, and creating the session counts against it.
+    deadline = loop.time() + timeout
     state = RunState.model_validate(run.state)
     memory = await memory_section_for(agent, run) if memory_section_for else ""
     extra = await step_input_extra_for(agent, run) if step_input_extra_for else None
@@ -174,8 +195,8 @@ async def execute_step(step_id: uuid.UUID) -> None:
         await _fail_before_start(step_id, failure.reason)
         return
     spec = StepSpec(step_id=str(step.id), agent=agent, system_prompt=prompts.system_prompt(agent), step_system=memory,
-                    user_message=prompts.step_input(state, step.node_id, extra),
-                    timeout_seconds=float(limits.step_timeout_seconds or 180), skills=skills)
+                    user_message=prompts.step_input(state, step.node_id, extra), timeout_seconds=timeout,
+                    skills=skills)
     runtime = runtime_for(agent)
     async with session_scope() as s:
         await emit(s, run.id, "step_started", {"node": step.node_id, "agent": agent.name, "model": agent.model,
@@ -184,9 +205,8 @@ async def execute_step(step_id: uuid.UUID) -> None:
     stop_reason: tuple[RunStatus, str] | None = None
     skills_seen: set[str] = set()
     try:
-        session = await runtime.create_session(spec)
+        session = await asyncio.wait_for(runtime.create_session(spec), timeout=max(deadline - loop.time(), 0.1))
         await _set_step(step.id, session_id=session.session_id, runtime=agent.runtime_profile.value)
-        deadline = asyncio.get_running_loop().time() + spec.timeout_seconds
         text_ = spec.user_message
         retries = limits.effective("handoff_retries")
         for attempt in range(retries + 1):
@@ -199,26 +219,32 @@ async def execute_step(step_id: uuid.UUID) -> None:
                     await runtime.abort(session)
                 with contextlib.suppress(BaseException):
                     await task
-                stop_reason = {"cancelled": (RunStatus.cancelled, "cancelled"),
-                               "timeout": (RunStatus.limit_exceeded, "step_timeout"),
-                               "taken_over": (RunStatus.failed, "lease_lost"),
-                               "no_valid_handoff": (RunStatus.failed, "no valid handoff")}[verdict]
+                async with session_scope() as s:
+                    await emit(s, run.id, "runtime_aborted", {"reason": verdict, "session": session.session_id},
+                               step_id=step.id)
+                stop_reason = VERDICTS[verdict]
                 break
             outcome = task.result()
             await _record_skills(run.id, step.id, spec, outcome.skills, skills_seen)
             await _set_step(step.id, handoff_attempts=attempt + 1)
+            verdict = await _stop_event(run.id, step.id)
+            if verdict == "tool_calls":
+                stop_reason = VERDICTS[verdict]
+                break
             if await _has_handoff(step.id):
                 break
             fatal = _classify(outcome)
             if fatal:
                 stop_reason = fatal
                 break
-            if attempt == retries or await _retries_exhausted(run.id, step.id):
-                stop_reason = (RunStatus.failed, "no valid handoff")
+            if attempt == retries or verdict:
+                stop_reason = VERDICTS["no_valid_handoff"]
                 break
             async with session_scope() as s:
                 await emit(s, run.id, "handoff_reminder", {"attempt": attempt + 1}, step_id=step.id)
             text_ = prompts.HANDOFF_REMINDER
+    except TimeoutError:  # the session did not start before the Step's deadline
+        stop_reason = VERDICTS["timeout"]
     except httpx.HTTPError as exc:
         log.exception("runtime call failed")
         stop_reason = (RunStatus.failed, f"runtime unavailable: {type(exc).__name__}")
@@ -232,30 +258,44 @@ async def execute_step(step_id: uuid.UUID) -> None:
                     await _record_skills(run.id, step.id, spec, await runtime.skill_calls(session), skills_seen)
             with contextlib.suppress(Exception):
                 await runtime.release(session, step.id, reusable=stop_reason is None)
+    await _finish_step(step_id, stop_reason)
 
+
+async def _finish_step(step_id: uuid.UUID, stop_reason: tuple[RunStatus, str] | None) -> None:
     async with session_scope() as s:
         step = await s.get(Step, step_id, with_for_update=True)
         run = await s.get(Run, step.run_id, with_for_update=True)
+        # ISS-073: the worker wrote its outcome over a Step the watchdog had already ended (and over its Run's
+        # reason), because the final write checked only its own stop reason. Holding the Step's row lock, every
+        # write now requires the Step to still be running, so a Step someone else finished stays as they left it.
+        if step.status != StepStatus.running:
+            log.info("step already finished elsewhere", extra=log_fields(status=step.status))
+            return
         step.ended_at = engine.now()
         step.lease_until = None
-        if stop_reason is None and step.status == StepStatus.running:
+        if RunStatus(run.status) in TERMINAL_RUN_STATUSES:
+            step.status, step.status_reason = StepStatus.aborted, f"run {run.status}"
+            await emit(s, run.id, "step_finished", {"status": step.status, "reason": step.status_reason},
+                       step_id=step.id)
+            return
+        if stop_reason is None:
             step.status = StepStatus.submitted
             await emit(s, run.id, "step_finished", {"status": "submitted", "tokens_in": step.tokens_in,
                                                     "tokens_out": step.tokens_out, "cost_usd": float(step.cost_usd),
                                                     "tool_calls": step.tool_calls}, step_id=step.id)
             if run.cancel_requested:
-                await engine.finish_run(s, run, RunStatus.cancelled, "cancelled")
+                await engine.finish_run(s, run, RunStatus.cancelled, await engine.cancel_reason(s, run.id))
             else:
                 await engine.advance(s, run, step)
-        elif stop_reason is not None:
-            status, reason = stop_reason
-            step.status = {RunStatus.cancelled: StepStatus.aborted,
-                           RunStatus.limit_exceeded: StepStatus.timed_out}.get(status, StepStatus.failed)
-            if reason not in ("step_timeout",) and status == RunStatus.limit_exceeded:
-                step.status = StepStatus.failed
-            step.status_reason = reason
-            await emit(s, run.id, "step_finished", {"status": step.status, "reason": reason}, step_id=step.id)
-            await engine.finish_run(s, run, status, reason)
+            return
+        status, reason = stop_reason
+        if status == RunStatus.cancelled:
+            reason = await engine.cancel_reason(s, run.id)
+        step.status = StepStatus.timed_out if reason == "step_timeout" else \
+            StepStatus.aborted if status == RunStatus.cancelled else StepStatus.failed
+        step.status_reason = reason
+        await emit(s, run.id, "step_finished", {"status": step.status, "reason": reason}, step_id=step.id)
+        await engine.finish_run(s, run, status, reason)
 
 
 async def _tick_loop(name: str, every: float, fn: Tick) -> None:
@@ -285,12 +325,7 @@ async def _guarded(step_id: uuid.UUID) -> None:
         await execute_step(step_id)
     except Exception:
         log.exception("step crashed", extra=log_fields(step_id=str(step_id)))
-        async with session_scope() as s:
-            step = await s.get(Step, step_id)
-            run = await s.get(Run, step.run_id)
-            step.status = StepStatus.failed
-            step.status_reason = "worker error"
-            await engine.finish_run(s, run, RunStatus.failed, "worker error")
+        await _finish_step(step_id, (RunStatus.failed, "worker error"))
 
 
 async def main(concurrency: int = 4) -> None:
