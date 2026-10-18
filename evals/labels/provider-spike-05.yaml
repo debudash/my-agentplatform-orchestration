@@ -1,0 +1,8 @@
+# Hand label (rubric triage-v1). Labelled against the case's SCRIPTED outputs: re-label after the first live
+# recording if the recorded Findings or Reviewer feedback differ (docs/RUNBOOK.md, Recording evals).
+case: provider-spike-05
+rubric: triage-v1
+labelled_against: scripted
+scores:
+  final_summary: 4      # provider, rate, baseline and evidence; names no affected Merchant
+  reviewer_feedback: 4  # right verdict and cites its own query, but does not quote the number it re-checked

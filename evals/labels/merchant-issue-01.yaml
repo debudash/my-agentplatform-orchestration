@@ -1,0 +1,7 @@
+# Hand label (rubric findings-v1). Labelled against the case's SCRIPTED outputs: re-label after the first live
+# recording if the recorded Findings differ (docs/RUNBOOK.md, Recording evals).
+case: merchant-issue-01
+rubric: findings-v1
+labelled_against: scripted
+scores:
+  final_summary: 5  # merchant_issue on M-07, PRV_C rate with baseline, M-07's own rate, evidence cited

@@ -1,0 +1,7 @@
+# Hand label (rubric findings-v1). Labelled against the case's SCRIPTED outputs: re-label after the first live
+# recording if the recorded Findings differ (docs/RUNBOOK.md, Recording evals).
+case: noise-01
+rubric: findings-v1
+labelled_against: scripted
+scores:
+  final_summary: 5  # no_issue, quotes the highest Provider's rate against its baseline, evidence cited
