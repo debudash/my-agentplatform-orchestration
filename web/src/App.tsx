@@ -2,6 +2,7 @@ import { NavLink, Route, Routes } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { api, getUser, setUser } from "./api/client";
 import AgentsPage from "./pages/AgentsPage";
+import AgentEditorPage from "./pages/AgentEditorPage";
 import RunsPage from "./pages/RunsPage";
 import RunPage from "./pages/RunPage";
 import SchedulesPage from "./pages/SchedulesPage";
@@ -50,6 +51,7 @@ export default function App() {
           <Route path="/" element={<RunsPage />} />
           <Route path="/agents" element={<AgentsPage />} />
           <Route path="/skills" element={<SkillsPage />} />
+          <Route path="/agents/:id" element={<AgentEditorPage />} />
           <Route path="/schedules" element={<SchedulesPage />} />
           <Route path="/workflows" element={<WorkflowsPage />} />
           <Route path="/workflows/:id" element={<WorkflowEditorPage />} />
