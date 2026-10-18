@@ -3048,6 +3048,207 @@
      }
     }
    }
+  },
+  "/templates": {
+   "get": {
+    "tags": [
+     "workflows"
+    ],
+    "summary": "Workflow Templates (seeds/workflows.yaml entries with `template:`)",
+    "operationId": "list_templates_templates_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/TemplateOut"
+         },
+         "type": "array",
+         "title": "Response List Templates Templates Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/templates/{name}/instantiate": {
+   "post": {
+    "tags": [
+     "workflows"
+    ],
+    "summary": "Save a copy of a template as a new Workflow, which can then be changed like any other",
+    "operationId": "instantiate_template_templates__name__instantiate_post",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Name"
+      }
+     },
+     {
+      "name": "x-user",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-User"
+      }
+     },
+     {
+      "name": "x-roles",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Roles"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/InstantiateTemplate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WorkflowOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/runs/{run_id}/artifacts": {
+   "get": {
+    "tags": [
+     "workflows",
+     "runs"
+    ],
+    "summary": "Files the Run's sandboxed Agents staged",
+    "operationId": "run_artifacts_runs__run_id__artifacts_get",
+    "parameters": [
+     {
+      "name": "run_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Run Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ArtifactOut"
+         },
+         "title": "Response Run Artifacts Runs  Run Id  Artifacts Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/artifacts/{artifact_id}": {
+   "get": {
+    "tags": [
+     "workflows",
+     "runs"
+    ],
+    "summary": "One staged artifact with its content (model-written code: shown, never executed)",
+    "operationId": "get_artifact_artifacts__artifact_id__get",
+    "parameters": [
+     {
+      "name": "artifact_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Artifact Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ArtifactOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -3294,6 +3495,101 @@
      "created_at"
     ],
     "title": "ApprovalOut"
+   },
+   "ArtifactOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "run_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Run Id"
+     },
+     "step_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Step Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "sha256": {
+      "type": "string",
+      "title": "Sha256"
+     },
+     "size": {
+      "type": "integer",
+      "title": "Size"
+     },
+     "status": {
+      "$ref": "#/components/schemas/ArtifactStatus"
+     },
+     "released_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released Path"
+     },
+     "released_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released At"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "content": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Content"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "run_id",
+     "step_id",
+     "name",
+     "sha256",
+     "size",
+     "status",
+     "created_at"
+    ],
+    "title": "ArtifactOut",
+    "description": "A staged or released artifact as the API shows it. `content` is model-written code: never executed."
+   },
+   "ArtifactStatus": {
+    "type": "string",
+    "enum": [
+     "staged",
+     "released"
+    ],
+    "title": "ArtifactStatus"
    },
    "ChannelMessageOut": {
     "properties": {
@@ -3866,6 +4162,23 @@
      "chat_key"
     ],
     "title": "InboxAccepted"
+   },
+   "InstantiateTemplate": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Name",
+      "description": "Name of the new Workflow"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "title": "InstantiateTemplate"
    },
    "InteractionRule": {
     "properties": {
@@ -5543,6 +5856,52 @@
     ],
     "title": "TelegramStatus"
    },
+   "TemplateOut": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title",
+      "description": "The name a Workflow made from it gets by default"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description"
+     },
+     "agents": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Agents"
+     },
+     "missing_agents": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Missing Agents",
+      "description": "Agents the template needs that do not exist; instantiating fails"
+     },
+     "spec": {
+      "$ref": "#/components/schemas/WorkflowSpec"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "name",
+     "title",
+     "description",
+     "agents",
+     "missing_agents",
+     "spec"
+    ],
+    "title": "TemplateOut"
+   },
    "ToolCallOut": {
     "properties": {
      "id": {
@@ -5649,6 +6008,11 @@
       "type": "boolean",
       "title": "Side Effecting",
       "description": "Always needs an Approval, whatever the Interaction Rules say"
+     },
+     "runtime_profile": {
+      "$ref": "#/components/schemas/RuntimeProfile",
+      "description": "The runtime profile whose MCP server serves this Tool; other Agents never see it (S11)",
+      "default": "standard"
      }
     },
     "additionalProperties": false,
