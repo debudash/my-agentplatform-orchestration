@@ -19,6 +19,9 @@ from yuno.db.models import RuntimeSlot
 from yuno.db.session import session_scope
 
 SLOT_ROOT = Path("/workspace/slots")
+# S11 (A16): sandboxed Steps' throwaway workspaces live on the sandbox's own volume, which the standard runtime
+# never mounts; the worker mounts both to write slot configs.
+SANDBOX_SLOT_ROOT = Path("/sandbox-workspace/slots")
 
 
 def now() -> datetime:
@@ -39,7 +42,8 @@ def _slot(row: RuntimeSlot) -> Slot:
                 directory=row.directory, session_id=row.session_id)
 
 
-async def lease(config_hash: str, base_url: str, step_id: uuid.UUID, lease_seconds: int, cap: int) -> Slot:
+async def lease(config_hash: str, base_url: str, step_id: uuid.UUID, lease_seconds: int, cap: int,
+                root: Path = SLOT_ROOT) -> Slot:
     """A free slot of this config for the Step: the lowest free one, else a new one, else wait for one."""
     # ISS-083: a slot whose lease had lapsed counted as free, but its dead worker's session could still be running
     # there and would reach the new Step through the same token. Only released slots are reused now; a lapsed one
@@ -59,7 +63,7 @@ async def lease(config_hash: str, base_url: str, step_id: uuid.UUID, lease_secon
             if count < cap:
                 token = uuid.uuid4().hex
                 number = (top if top is not None else -1) + 1
-                directory = str(SLOT_ROOT / config_hash[:16] / f"{number}-{token[:8]}")
+                directory = str(root / config_hash[:16] / f"{number}-{token[:8]}")
                 created = (await s.execute(insert(RuntimeSlot).values(
                     token=token, config_hash=config_hash, slot=number, base_url=base_url, directory=directory,
                     step_id=step_id, leased_until=until).on_conflict_do_nothing().returning(RuntimeSlot.token))).first()

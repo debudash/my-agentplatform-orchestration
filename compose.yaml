@@ -62,14 +62,18 @@ services:
       EXECUTOR_MAX_ATTEMPTS: ${EXECUTOR_MAX_ATTEMPTS:-5}
       CONVERSATION_RETENTION_HOURS: ${CONVERSATION_RETENTION_HOURS:-168}
       CONVERSATION_MAX_EXCHANGES: ${CONVERSATION_MAX_EXCHANGES:-10}
-    volumes: [workspace:/workspace]
+    # Both runtimes' workspaces (it writes slot configs), and the release directory approved artifacts go to (S11).
+    volumes: [workspace:/workspace, sandbox-workspace:/sandbox-workspace, "./data/released:/app/data/released"]
     depends_on:
       migrate: { condition: service_completed_successfully }
       opencode: { condition: service_healthy }
+      opencode-sandbox: { condition: service_healthy }
       gateway: { condition: service_healthy }
       tools: { condition: service_healthy }
+      sandbox-tools: { condition: service_healthy }
       routing: { condition: service_healthy }
-    networks: [core, egress]
+    # On `sandbox` only to drive the sandbox's OpenCode API; the worker listens on no port, so it serves nothing there.
+    networks: [core, egress, sandbox]
 
   gateway:
     <<: *python
@@ -80,7 +84,7 @@ services:
       DAILY_BUDGET_USD: ${DAILY_BUDGET_USD:-10}
     volumes: ["./evals/cassettes:/app/evals/cassettes", "./data/spend:/app/data/spend"]  # spend ledger outlives down -v
     healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8200/readyz')"], interval: 3s, timeout: 3s, retries: 40 }
-    networks: [core, egress]
+    networks: [core, egress, sandbox]  # the sandbox's only way to the model (A16)
 
   # The only service the tunnel reaches (ADR 0001, T9): verify webhook → inbox → 200. Published on
   # 127.0.0.1 for cloudflared; egress lets it send the fixed refusal to unknown chats.
@@ -114,6 +118,17 @@ services:
     healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/healthz')"], interval: 3s, timeout: 3s, retries: 40 }
     networks: [core]
 
+  # S11 (A26): the only MCP server the sandbox reaches. It serves stage_artifact and submit_handoff to sandboxed
+  # Steps and writes through the yuno_sandbox_tools role, which can't approve, read payments or change config.
+  sandbox-tools:
+    <<: *python
+    command: ["sandbox-tools"]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://yuno_sandbox_tools:yuno_sandbox_tools@postgres:5432/${YUNO_DB:-platform}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8110/healthz')"], interval: 3s, timeout: 3s, retries: 40 }
+    networks: [core, sandbox]
+
   provider-sandbox:   # stands in for an external Provider status API (services/provider_sandbox)
     build: { context: ., dockerfile: Dockerfile }
     image: yuno-platform:${YUNO_IMAGE_TAG:-local}
@@ -145,6 +160,25 @@ services:
     networks: [core]
     restart: unless-stopped
 
+  # S11 (A16): sandboxed Agents' OpenCode, the same pinned image. Its network reaches only the gateway and
+  # sandbox-tools (and the worker, which drives it); it holds no secrets and no environment of its own, runs as
+  # node on a read-only root with throwaway tmpfs homes, and has its own workspace volume (one directory per Step,
+  # removed after the Step). Model-written bash runs here.
+  opencode-sandbox:
+    build: { context: runtime/opencode }
+    image: yuno-opencode:1.19.3-${YUNO_IMAGE_TAG:-local}
+    user: node
+    read_only: true
+    tmpfs: ["/tmp:size=256m,uid=1000,gid=1000,mode=1777", "/home/node:size=256m,uid=1000,gid=1000,mode=0755"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    mem_limit: 1g
+    cpus: 1.0
+    volumes: [sandbox-workspace:/sandbox-workspace]
+    networks: [sandbox]
+    restart: unless-stopped
+
   web:
     build: { context: web }
     image: yuno-web:${YUNO_IMAGE_TAG:-local}
@@ -165,8 +199,10 @@ services:
 volumes:
   pgdata: {}
   workspace: {}
+  sandbox-workspace: {}  # S11: the sandbox's throwaway Step workspaces; the standard runtime never mounts it
 
 networks:
   core: { internal: true }   # no internet: runtime, tools and data live here
   egress: {}                 # outbound internet for the gateway (Anthropic) and worker (Telegram)
   edge: {}                   # host-published UI and API (bound to 127.0.0.1)
+  sandbox: { internal: true }  # S11: opencode-sandbox with the gateway, sandbox-tools and the worker only

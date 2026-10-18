@@ -105,9 +105,11 @@ def build_config(spec: StepSpec, slot_token: str = "") -> dict[str, Any]:
     model = spec.agent.model
     tools = tool_map(spec.agent)
     skill_rules = {"*": "deny", **{name: "allow" for name in spec.agent.skills}}
+    # S11 (A26): the sandbox reaches no tools server but its own, sandbox-tools; the gateway is on its network too.
+    tools_url = s.sandbox_tools_url if spec.agent.runtime_profile == RuntimeProfile.sandboxed else s.tools_url
     return {
         **_base_config(model),
-        "mcp": {MCP_NAME: {"type": "remote", "url": f"{s.tools_url}/mcp", "enabled": True, "oauth": False,
+        "mcp": {MCP_NAME: {"type": "remote", "url": f"{tools_url}/mcp", "enabled": True, "oauth": False,
                            "headers": {"X-Yuno-Step": slot_token},
                            # a held tool call (A24) may wait most of the Step; the Step timeout still bounds it
                            "timeout": int((spec.timeout_seconds + PROMPT_TIMEOUT_HEADROOM) * 1000)}},
@@ -171,7 +173,6 @@ def gateway_error(err: dict[str, Any]) -> dict[str, Any]:
     return {"yuno_error": error["yuno_error"], "yuno_limit": limit if limit in set(GatewayLimit) else None}
 
 
-WARMUP_DIR = slots.SLOT_ROOT / "warmup"
 _warm: set[str] = set()  # OpenCode servers this process has warmed up
 _warm_lock = asyncio.Lock()
 _disposals: set[asyncio.Task] = set()  # retired slots being disposed in the background
@@ -191,8 +192,9 @@ def warmup_config() -> dict[str, Any]:
 class OpenCodeRuntime:
     """Drives one OpenCode server (standard or sandboxed) over its HTTP API."""
 
-    def __init__(self, base_url: str):
+    def __init__(self, base_url: str, root: Path = slots.SLOT_ROOT):
         self.base_url = base_url.rstrip("/")
+        self.root = root  # where this runtime's slot workspaces live: a volume it shares with the worker
 
     async def ensure_warm(self) -> None:
         """Run one complete prompt on this OpenCode server before any Step can be aborted on it."""
@@ -205,9 +207,10 @@ class OpenCodeRuntime:
         async with _warm_lock:
             if self.base_url in _warm:
                 return
-            WARMUP_DIR.mkdir(parents=True, exist_ok=True)
-            (WARMUP_DIR / "opencode.json").write_text(json.dumps(warmup_config(), indent=1), encoding="utf-8")
-            params = {"directory": str(WARMUP_DIR)}
+            warmup_dir = self.root / "warmup"
+            warmup_dir.mkdir(parents=True, exist_ok=True)
+            (warmup_dir / "opencode.json").write_text(json.dumps(warmup_config(), indent=1), encoding="utf-8")
+            params = {"directory": str(warmup_dir)}
             async with self._client(120.0) as c:
                 r = await c.post("/session", params=params, json={"title": "warm-up"})
                 r.raise_for_status()
@@ -218,7 +221,7 @@ class OpenCodeRuntime:
                 ok = not (r.json().get("info") or {}).get("error")
             async with session_scope() as s:
                 await emit(s, None, "runtime_warmup", {"runtime": self.base_url, "ok": ok})
-            await self.dispose(WARMUP_DIR)  # the provider stays loaded in the process; the instance isn't needed
+            await self.dispose(warmup_dir)  # the provider stays loaded in the process; the instance isn't needed
             if ok:
                 _warm.add(self.base_url)
 
@@ -243,7 +246,8 @@ class OpenCodeRuntime:
         settings = get_settings()
         step_id = uuid.UUID(spec.step_id)
         key, pooled = slot_key(spec, self.base_url)
-        slot = await slots.lease(key, self.base_url, step_id, settings.lease_seconds, settings.worker_concurrency)
+        slot = await slots.lease(key, self.base_url, step_id, settings.lease_seconds, settings.worker_concurrency,
+                                 self.root)
         try:
             directory = write_workspace(spec, Path(slot.directory), slot.token)
             async with self._client() as c:
@@ -324,8 +328,9 @@ class OpenCodeRuntime:
 
 def runtime_for(agent: AgentSpec) -> OpenCodeRuntime:
     s = get_settings()
-    url = s.opencode_sandbox_url if agent.runtime_profile == RuntimeProfile.sandboxed else s.opencode_url
-    return OpenCodeRuntime(url)
+    if agent.runtime_profile == RuntimeProfile.sandboxed:
+        return OpenCodeRuntime(s.opencode_sandbox_url, slots.SANDBOX_SLOT_ROOT)
+    return OpenCodeRuntime(s.opencode_url)
 
 
 async def abort_step(step_id: uuid.UUID, session_id: str | None) -> None:

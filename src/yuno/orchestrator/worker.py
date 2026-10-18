@@ -27,6 +27,7 @@ from yuno.domain.models import (
     Limits,
     RunState,
     RunStatus,
+    RuntimeProfile,
     SkillCall,
     StepFailure,
     StepStatus,
@@ -34,7 +35,7 @@ from yuno.domain.models import (
 )
 from yuno.observability.logging import get_logger, log_fields, run_id_var, setup_logging, step_id_var
 from yuno.orchestrator import engine, prompts
-from yuno.runtime.opencode import OpenCodeRuntime, RuntimeSession, StepOutcome, StepSpec, runtime_for
+from yuno.runtime.opencode import RuntimeSession, StepOutcome, StepSpec, runtime_for
 from yuno.settings import get_settings
 
 log = get_logger("yuno.worker")
@@ -378,12 +379,14 @@ async def main(concurrency: int = 4) -> None:
 
 
 async def _warm_up() -> None:
-    """Warm the standard runtime at start (ISS-080), retrying until OpenCode answers; Steps also wait for it."""
-    runtime = OpenCodeRuntime(get_settings().opencode_url)
-    for _ in range(60):
-        try:
-            await runtime.ensure_warm()
-            return
-        except httpx.HTTPError:
-            log.warning("runtime warm-up failed, retrying")
-            await asyncio.sleep(2)
+    """Warm both runtimes at start (ISS-080; the sandbox since S11), retrying until OpenCode answers; Steps also
+    wait for it."""
+    for runtime in (runtime_for(AgentSpec(name="warm-up")),
+                    runtime_for(AgentSpec(name="warm-up", runtime_profile=RuntimeProfile.sandboxed))):
+        for _ in range(60):
+            try:
+                await runtime.ensure_warm()
+                break
+            except httpx.HTTPError:
+                log.warning("runtime warm-up failed, retrying", extra=log_fields(runtime=runtime.base_url))
+                await asyncio.sleep(2)

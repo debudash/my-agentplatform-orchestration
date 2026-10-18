@@ -20,7 +20,8 @@ USER node
 # A foreground `timeout` cannot hang the build the way a backgrounded server can.
 RUN mkdir -p /home/node/work && cd /home/node/work     && (timeout 40s opencode serve --port 4096 --hostname 127.0.0.1 > /tmp/warm.log 2>&1 || true)     && ls /home/node/.config/opencode
 USER root
-RUN mkdir -p /workspace/steps && chown -R node:node /workspace
+# /sandbox-workspace: opencode-sandbox's own workspace volume (S11); owned by node so a fresh volume is writable.
+RUN mkdir -p /workspace/steps /sandbox-workspace && chown -R node:node /workspace /sandbox-workspace
 USER node
 WORKDIR /workspace
 EXPOSE 4096
