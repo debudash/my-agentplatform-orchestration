@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, Schemas } from "../api/client";
 
 type Spec = Schemas["ScheduleSpec"];
@@ -27,6 +27,8 @@ function when(iso: string | null | undefined, now: number) {
 
 export default function SchedulesPage() {
   const [schedules, setSchedules] = useState<Schemas["ScheduleOut"][]>([]);
+  const [search] = useSearchParams();
+  const target = search.get("target");  // ?target= from the Agent editor
   const [agents, setAgents] = useState<Schemas["AgentOut"][]>([]);
   const [workflows, setWorkflows] = useState<Schemas["WorkflowOut"][]>([]);
   const [form, setForm] = useState<Spec>(EMPTY);
@@ -98,9 +100,10 @@ export default function SchedulesPage() {
   return (
     <section>
       <h2>Schedules</h2>
+      {target && <p className="meta">Showing one Agent's schedules · <Link to="/schedules">show all</Link></p>}
       <table>
         <thead><tr><th>Name</th><th>Target</th><th>When</th><th>Next fire</th><th>Last fired</th><th>Enabled</th><th /></tr></thead>
-        <tbody>{schedules.map((s) => (
+        <tbody>{schedules.filter((s) => !target || s.target_id === target).map((s) => (
           <tr key={s.id}>
             <td>{s.name}</td>
             <td>{s.target_kind} · {s.target_name ?? <span className="meta">deleted</span>}</td>

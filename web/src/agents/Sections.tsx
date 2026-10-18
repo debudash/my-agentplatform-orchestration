@@ -1,4 +1,5 @@
 // The Agent editor's form sections. Each takes the spec, the field errors and a patch callback.
+import { Link } from "react-router-dom";
 import type { Schemas } from "../api/client";
 import {
   AgentSpec, errorsAt, errorsByItem, FieldErrors, LIMIT_FIELDS, numberOrNull, toggle, ToolInfo,
@@ -139,15 +140,35 @@ export function RuntimeSection({ spec, errors, onChange }: SectionProps) {
   );
 }
 
-export function SkillsSection({ spec, errors }: SectionProps) {
+export function SkillsSection({ spec, errors, onChange, skills }: SectionProps & { skills: Schemas["SkillOut"][] }) {
+  const attached = spec.skills ?? [];
+  const usable = new Set((spec.tools ?? []).filter((t) => !(spec.denied_tools ?? []).includes(t)));
+  const missing = attached.filter((n) => !skills.some((s) => s.name === n));
   return (
     <fieldset>
       <legend>Skills</legend>
-      {(spec.skills ?? []).length > 0
-        ? <p>Attached: {(spec.skills ?? []).map((s) => <span key={s} className="badge">{s}</span>)}</p>
-        : <p className="meta">No Skills attached.</p>}
-      <p className="meta">Choosing Skills arrives with the Skills slice (S10); attached Skills are kept when you save.</p>
-      <Errors messages={errorsAt(errors, "skills")} />
+      <p className="meta">Tested procedures the Agent can load. Every Tool a Skill mentions must be allowed above.
+        Manage Skills on the <Link to="/skills">Skills</Link> page.</p>
+      {skills.length === 0 && <p className="meta">No Skills yet.</p>}
+      <table className="tool-table">
+        <tbody>{[...skills.map((s) => s.name), ...missing].map((name) => {
+          const skill = skills.find((s) => s.name === name);
+          const on = attached.includes(name);
+          const messages = errorsAt(errors, `skills.${name}`);
+          return (
+            <tr key={name} className={messages.length ? "has-error" : ""}>
+              <td><input type="checkbox" aria-label={`attach ${name}`} checked={on}
+                onChange={(e) => onChange({ skills: toggle(attached, name, e.target.checked) })} /></td>
+              <td><code>{name}</code> {skill ? <span className="meta">v{skill.version}</span>
+                : <span className="badge s-failed">deleted</span>}
+                <div className="meta tool-desc">{skill?.description}</div><Errors messages={messages} /></td>
+              <td>{(skill?.tools_mentioned ?? []).map((t) => (
+                <span key={t} className={`badge ${on && !usable.has(t) && t !== "submit_handoff" ? "s-failed" : ""}`}
+                  title={usable.has(t) ? "allowed" : "not allowed for this Agent"}>{t}</span>))}</td>
+            </tr>);
+        })}</tbody>
+      </table>
+      <Errors messages={errorsAt(errors, "skills").filter((m) => !attached.some((n) => errorsAt(errors, `skills.${n}`).includes(m)))} />
     </fieldset>
   );
 }

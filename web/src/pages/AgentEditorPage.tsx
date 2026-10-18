@@ -44,14 +44,14 @@ export default function AgentEditorPage() {
             onChange={(output_contract) => change({ output_contract })} />
           <LimitsSection spec={spec} errors={errors} onChange={change} />
           <RuntimeSection spec={spec} errors={errors} onChange={change} />
-          <SkillsSection spec={spec} errors={errors} onChange={change} />
+          <SkillsSection spec={spec} errors={errors} onChange={change} skills={ed.skills} />
           <ChannelsMemorySection spec={spec} errors={errors} onChange={change} />
           <div className="agent-actions">
             <button type="submit">{ed.saved ? "Save new version" : "Create Agent"}</button>
             {ed.saved && <button type="button" onClick={remove}>Delete</button>}
           </div>
         </form>
-        {ed.saved && <HistoryPanel name={ed.saved.name} versions={ed.versions} runs={ed.runs} />}
+        {ed.saved && <HistoryPanel agentId={ed.saved.id} name={ed.saved.name} versions={ed.versions} runs={ed.runs} />}
       </div>
     </section>
   );

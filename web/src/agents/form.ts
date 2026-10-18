@@ -37,7 +37,8 @@ export function fieldErrors(body: unknown): { fields: FieldErrors; message: stri
     for (const d of b.detail as { loc: (string | number)[]; msg: string }[]) add(d.loc.slice(1).join("."), d.msg);
     return { fields, message: "Fix the highlighted fields." };
   }
-  for (const p of b.problems ?? []) add(p.element, p.message);
+  // Skill checks name their Skill ("skill:<name>"); file them under the Skills section by name.
+  for (const p of b.problems ?? []) add(p.element.replace(/^skill:/, "skills."), p.message);
   return { fields, message: typeof b.detail === "string" ? b.detail : JSON.stringify(body) };
 }
 

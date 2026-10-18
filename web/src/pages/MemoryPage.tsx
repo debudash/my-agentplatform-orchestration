@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api, Schemas } from "../api/client";
 
 type Memory = Schemas["MemoryOut"];
@@ -20,7 +20,8 @@ function errText(err: unknown): string {
 
 export default function MemoryPage() {
   const [agents, setAgents] = useState<Schemas["AgentOut"][]>([]);
-  const [agentId, setAgentId] = useState("");
+  const [search] = useSearchParams();
+  const [agentId, setAgentId] = useState(search.get("agent") ?? "");  // ?agent= from the Agent editor
   const [facts, setFacts] = useState<Memory[]>([]);
   const [pending, setPending] = useState<Memory[]>([]);
   const [fact, setFact] = useState("");

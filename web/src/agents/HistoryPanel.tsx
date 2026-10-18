@@ -1,19 +1,24 @@
-// Version history of an Agent and the version each recent Run pinned.
+// Version history of an Agent, the version each recent Run pinned, and links to its Schedules and Memory.
 import { Link } from "react-router-dom";
 import type { Schemas } from "../api/client";
 
-interface Props { name: string; versions: Schemas["AgentVersionOut"][]; runs: Schemas["RunSummary"][] }
+interface Props { agentId: string; name: string; versions: Schemas["AgentVersionOut"][]; runs: Schemas["RunSummary"][] }
 
-export default function HistoryPanel({ name, versions, runs }: Props) {
+export default function HistoryPanel({ agentId, name, versions, runs }: Props) {
   const versionOf = new Map(versions.map((v) => [v.id, v.version]));
   return (
     <aside className="agent-side">
       <div className="panel">
         <h4>Versions</h4>
         <p className="meta">Every save is a new version; a Run keeps the version it started with.</p>
-        <ul className="versions">{versions.map((v) => (
-          <li key={v.id}>v{v.version} · {v.created_by} · {new Date(v.created_at).toLocaleString()}
-            <span className="meta"> · {v.spec.model} · {(v.spec.tools ?? []).length} tools</span></li>))}
+        <ul className="versions">{versions.map((v) => {
+          const spec = v.spec as { model?: string; tools?: string[] };
+          return (
+            <li key={v.id}>v{v.version} · {v.created_by} · {new Date(v.created_at).toLocaleString()}
+              <span className="meta"> · {spec.model} · {(spec.tools ?? []).length} tools</span>
+              {!v.valid && <span className="badge s-failed" title="Stored by an older platform; it no longer validates">
+                {" "}old format</span>}</li>);
+        })}
         </ul>
       </div>
       <div className="panel">
@@ -33,6 +38,11 @@ export default function HistoryPanel({ name, versions, runs }: Props) {
             })}</tbody>
           </table>
         )}
+      </div>
+      <div className="panel">
+        <h4>Elsewhere</h4>
+        <Link to={`/schedules?target=${agentId}`}>Schedules for this Agent</Link>
+        <Link to={`/memory?agent=${agentId}`}>Memory of this Agent</Link>
       </div>
     </aside>
   );

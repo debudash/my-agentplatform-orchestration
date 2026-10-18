@@ -9,6 +9,7 @@ export function useAgentEditor(id: string | undefined) {
   const [saved, setSaved] = useState<Schemas["AgentOut"] | null>(null);
   const [tools, setTools] = useState<ToolInfo[]>([]);
   const [models, setModels] = useState<Schemas["ModelsOut"] | null>(null);
+  const [skills, setSkills] = useState<Schemas["SkillOut"][]>([]);
   const [contracts, setContracts] = useState<Schemas["OutputContract"][]>([]);
   const [versions, setVersions] = useState<Schemas["AgentVersionOut"][]>([]);
   const [runs, setRuns] = useState<Schemas["RunSummary"][]>([]);
@@ -20,12 +21,13 @@ export function useAgentEditor(id: string | undefined) {
     api.GET("/tools").then(({ data }) => setTools(data ?? []));
     api.GET("/models").then(({ data }) => setModels(data ?? null));
     api.GET("/contracts").then(({ data }) => setContracts(data?.contracts ?? []));
+    api.GET("/skills").then(({ data }) => setSkills(data ?? []));
   }, []);
 
-  async function loadHistory(agentId: string, name: string) {
+  async function loadHistory(agentId: string) {
     const [v, r] = await Promise.all([
       api.GET("/agents/{agent_id}/versions", { params: { path: { agent_id: agentId } } }),
-      api.GET("/runs", { params: { query: { agent: name, limit: 20 } } }),
+      api.GET("/runs", { params: { query: { agent_id: agentId, limit: 20 } } }),
     ]);
     setVersions(v.data ?? []);
     setRuns(r.data ?? []);
@@ -35,7 +37,7 @@ export function useAgentEditor(id: string | undefined) {
     if (isNew) return;
     api.GET("/agents/{agent_id}", { params: { path: { agent_id: id! } } }).then(({ data, error }) => {
       if (error || !data) { setMessage("Unknown Agent"); return; }
-      setSaved(data); setSpec({ ...EMPTY_SPEC, ...data.spec }); loadHistory(data.id, data.name);
+      setSaved(data); setSpec({ ...EMPTY_SPEC, ...data.spec }); loadHistory(data.id);
     });
   }, [id]);
 
@@ -57,7 +59,7 @@ export function useAgentEditor(id: string | undefined) {
       return null;
     }
     setErrors({}); setMessage(`Saved v${data.version}`); setDirty(false);
-    setSaved(data); setSpec({ ...EMPTY_SPEC, ...data.spec }); loadHistory(data.id, data.name);
+    setSaved(data); setSpec({ ...EMPTY_SPEC, ...data.spec }); loadHistory(data.id);
     return data.id;
   }
 
@@ -69,7 +71,7 @@ export function useAgentEditor(id: string | undefined) {
     return true;
   }
 
-  return { isNew, spec, change, saved, tools, models, contracts, versions, runs, errors, message, dirty, save, remove };
+  return { isNew, spec, change, saved, tools, models, contracts, skills, versions, runs, errors, message, dirty, save, remove };
 }
 
 export type AgentEditor = ReturnType<typeof useAgentEditor>;
