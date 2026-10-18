@@ -23,8 +23,10 @@ from opentelemetry.trace import NonRecordingSpan, Span, SpanContext, TraceFlags
 from yuno.observability.logging import trace_id_var
 from yuno.settings import get_settings
 
-# Health, readiness and scrape requests would flood the trace store; they are never traced.
-EXCLUDED_URLS = "healthz,readyz,metrics"
+# Health, readiness and scrape requests would flood the trace store; they are never traced. The gateway's
+# /v1/messages is traced by its own middleware instead: OpenCode sends no traceparent, so the automatic span would
+# start a trace of its own.
+EXCLUDED_URLS = "healthz,readyz,metrics,v1/messages"
 _forced_ids: contextvars.ContextVar[tuple[int | None, int | None]] = contextvars.ContextVar(
     "forced_ids", default=(None, None))
 _service: str | None = None
@@ -40,9 +42,11 @@ class _IdGenerator(RandomIdGenerator):
         return _forced_ids.get()[0] or super().generate_trace_id()
 
 
-def setup_tracing(service: str, app: Any = None, exclude: str = "") -> None:
-    """Install the tracer provider once per process; instrument httpx, and the FastAPI `app` if given
-    (except health, readiness, metrics and the comma-separated `exclude` paths)."""
+def setup_tracing(service: str, app: Any = None) -> None:
+    """Install the tracer provider once per process; instrument httpx, and the FastAPI `app` if given.
+
+    Only a service's entry point calls this (`yuno.cli`, the worker's main, the tools app factory), never an
+    import: an importing process (a test, a script) keeps its own httpx and trace context (ISS-101)."""
     global _service
     if _service is None:
         _service = service
@@ -62,7 +66,7 @@ def setup_tracing(service: str, app: Any = None, exclude: str = "") -> None:
     if app is not None and not getattr(app, "_is_instrumented_by_opentelemetry", False):
         from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 
-        FastAPIInstrumentor.instrument_app(app, excluded_urls=",".join(p for p in (EXCLUDED_URLS, exclude) if p))
+        FastAPIInstrumentor.instrument_app(app, excluded_urls=EXCLUDED_URLS)
 
 
 def tracer() -> trace.Tracer:

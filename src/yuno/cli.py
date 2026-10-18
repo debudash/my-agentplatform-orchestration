@@ -11,11 +11,22 @@ import uvicorn
 
 
 def _serve(app: str, port: int, service: str, factory: bool = False) -> None:
+    import importlib
+
+    from yuno.observability import tracing
     from yuno.observability.logging import setup_logging
 
     # JSON from the first line: uvicorn's start-up lines go through the same redacting handler (log_config=None).
     setup_logging(service)
-    uvicorn.run(app, host="0.0.0.0", port=port, factory=factory, log_config=None, proxy_headers=True)  # noqa: S104
+    # ISS-101: the API, gateway and ingress modules installed tracing when imported, so any importing process (the
+    # test runner) had its httpx instrumented and its own traceparent replaced. The service's entry point installs
+    # it now, here, before uvicorn starts the app; a factory app (tools) installs it in its factory.
+    target: object = app
+    if not factory:
+        module, attr = app.split(":")
+        target = getattr(importlib.import_module(module), attr)
+        tracing.setup_tracing(service, target)
+    uvicorn.run(target, host="0.0.0.0", port=port, factory=factory, log_config=None, proxy_headers=True)  # noqa: S104
 
 
 def main() -> None:

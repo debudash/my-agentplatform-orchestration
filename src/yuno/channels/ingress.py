@@ -18,7 +18,6 @@ from yuno.channels.adapters import adapter_for
 from yuno.channels.base import ChannelAdapter
 from yuno.channels.inbox import accept_inbound
 from yuno.db.session import session_scope
-from yuno.observability import tracing
 from yuno.observability.logging import get_logger, log_fields, setup_logging
 
 log = get_logger("yuno.channels.ingress")
@@ -37,7 +36,6 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Yuno channel ingress", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-tracing.setup_tracing("ingress", app)
 
 
 def _refusal_due(chat_key: str) -> bool:

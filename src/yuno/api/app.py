@@ -33,7 +33,6 @@ from yuno.db.models import (
 )
 from yuno.db.session import get_sessionmaker
 from yuno.domain.models import BUILTIN_CONTRACTS, AgentSpec, Principal, Role, StartRun, Trigger, WorkflowSpec
-from yuno.observability import tracing
 from yuno.observability.logging import setup_logging
 from yuno.orchestrator import engine
 from yuno.orchestrator.validation import OPERATORS_BY_TYPE, validate_workflow
@@ -52,7 +51,6 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="Yuno Agent Platform API", version="0.1.0", lifespan=lifespan,
               description="Configure Agents and Workflows, run them, watch them live, and approve side effects.")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
-tracing.setup_tracing("api", app)  # a Run started by a request joins that request's trace (S12)
 
 
 # ISS-003: a 201 or 204 reached the client before its transaction committed, so the next request
