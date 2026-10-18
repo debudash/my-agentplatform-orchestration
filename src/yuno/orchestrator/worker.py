@@ -110,6 +110,20 @@ async def _supervise(step_id: uuid.UUID, run_id: uuid.UUID, task: asyncio.Task, 
     return None
 
 
+async def _record_skills(run_id: uuid.UUID, step_id: uuid.UUID, spec: StepSpec, outcome: StepOutcome,
+                         seen: set[str]) -> None:
+    """S10: OpenCode's built-in `skill` tool bypasses our MCP server, so its calls are read from the session."""
+    versions = {f.name: f.version for f in spec.skills}
+    new = [c for c in outcome.skills if c["status"] == "completed" and c["call_id"] not in seen]
+    if not new:
+        return
+    async with session_scope() as s:
+        for call in new:
+            seen.add(call["call_id"])
+            await emit(s, run_id, "skill_loaded", {"skill": call["skill"], "version": versions.get(call["skill"])},
+                       step_id=step_id)
+
+
 def _classify(outcome: StepOutcome) -> tuple[RunStatus, str] | None:
     """Map a runtime error to a Run outcome. None means 'not fatal by itself'."""
     if not outcome.error:
@@ -144,6 +158,7 @@ async def execute_step(step_id: uuid.UUID) -> None:
         deadline = asyncio.get_running_loop().time() + spec.timeout_seconds
         text_ = spec.user_message
         retries = limits.effective("handoff_retries")
+        skills_seen: set[str] = set()
         for attempt in range(retries + 1):
             task = asyncio.create_task(runtime.prompt(session_id, directory, spec, text_))
             verdict = await _supervise(step.id, run.id, task, deadline)
@@ -159,6 +174,7 @@ async def execute_step(step_id: uuid.UUID) -> None:
                                "no_valid_handoff": (RunStatus.failed, "no valid handoff")}[verdict]
                 break
             outcome = task.result()
+            await _record_skills(run.id, step.id, spec, outcome, skills_seen)
             await _set_step(step.id, handoff_attempts=attempt + 1)
             if await _has_handoff(step.id):
                 break

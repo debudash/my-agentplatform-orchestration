@@ -33,6 +33,7 @@ class SkillFile:
     name: str
     description: str
     body: str
+    version: int = 0
 
 
 @dataclass
@@ -50,9 +51,17 @@ class StepOutcome:
     session_id: str
     error: str | None = None
     error_kind: str | None = None
-    tool_parts: list[dict[str, Any]] = field(default_factory=list)
+    tool_parts: list[dict[str, Any]] = field(default_factory=list)  # every tool call in the session so far
     reasoning_parts: int = 0
     finish: str | None = None
+    skills: list[dict[str, Any]] = field(default_factory=list)  # built-in `skill` tool calls in the session
+
+
+def skills_loaded(parts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """OpenCode's built-in `skill` tool calls: which Skill (from the call input) and whether it loaded."""
+    return [{"call_id": p.get("callID") or p.get("id"), "skill": ((p.get("state") or {}).get("input") or {}).get("name"),
+             "status": (p.get("state") or {}).get("status")}
+            for p in parts if p.get("type") == "tool" and p.get("tool") == "skill"]
 
 
 def mcp_tool_name(tool: str) -> str:
@@ -138,7 +147,12 @@ class OpenCodeRuntime:
             r = await c.post(f"/session/{session_id}/message", params={"directory": str(directory)}, json=body)
             r.raise_for_status()
             data = r.json()
+            # The reply holds only the last assistant message; earlier tool calls are in the session history.
+            history = await c.get(f"/session/{session_id}/message", params={"directory": str(directory)})
+            history.raise_for_status()
         info, parts = data.get("info", {}), data.get("parts", [])
+        session_parts = [p for m in history.json() if (m.get("info") or {}).get("role") == "assistant"
+                         for p in m.get("parts", [])]
         err = info.get("error")
         message = None
         kind = None
@@ -148,8 +162,8 @@ class OpenCodeRuntime:
         return StepOutcome(
             session_id=session_id, error=message, error_kind=kind, finish=info.get("finish"),
             tool_parts=[{"tool": p.get("tool"), "status": (p.get("state") or {}).get("status")}
-                        for p in parts if p.get("type") == "tool"],
-            reasoning_parts=sum(1 for p in parts if p.get("type") == "reasoning"))
+                        for p in session_parts if p.get("type") == "tool"],
+            reasoning_parts=sum(1 for p in parts if p.get("type") == "reasoning"), skills=skills_loaded(session_parts))
 
     async def abort(self, session_id: str, directory: Path) -> None:
         async with self._client(10.0) as c:
