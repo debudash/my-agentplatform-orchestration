@@ -4,3 +4,21 @@ Every bug fixed in this project, newest last. The protocol is in [AGENTS.md](../
 
 | ID | Date | Slice | Symptom | Root cause | Fix | Test | Commit |
 |---|---|---|---|---|---|---|---|
+| ISS-001 | 2026-10-18 | S0 | ANTHROPIC_API_KEY reached every Python container | shared compose anchor loaded .env via env_file | per-service interpolated env; only gateway gets the model key | tests/unit/test_iss001_secret_scope.py | e300783 |
+| ISS-002 | 2026-10-18 | S0 | Requests differing only in a nested stream/metadata field shared a cassette | volatile keys stripped at every depth | strip only top-level request keys | tests/unit/test_core_logic.py::test_iss002_* | 61671e7 |
+
+## Open review findings (assigned)
+
+Findings from `/code-review` that are being fixed inside a later slice instead of as standalone issues.
+
+| Found in | Finding | Owner slice |
+|---|---|---|
+| S0 review | Tool-call cap refuses the tool but never ends the Run as `limit_exceeded:tool_calls`; final-status set (`tokens`, `step_timeout`) differs from the PRD wording | S3 |
+| S0 review | Worker overwrites Step/Run after the watchdog took the Step over; step timeout clock starts after session creation; cancel reason loses "by" | S3 |
+| S0 review | Invalid `submit_handoff` attempts are not counted against `handoff_retries` | S1 (S1-AC2) |
+| S0 review | Refusal fallback call is not budget-checked; `Limits.daily_cost_usd` and `model_calls_per_minute` not enforced; scripted error-turn indexing and process-global error counter | S3 |
+| S0 review | `make run` with no key and no cassettes: running an Agent from the UI fails with `cassette_miss` (S0-AC2 proven only in the test stack) | S4 (demo cassettes recorded with `make eval-record`) |
+| S0 review | UI shows "running" late: `claim_step` emits no event; RunPage doesn't reload on `step_started` | S1 (UI) / S12 |
+| S0 review | `ToolCall.args/result` stored without `redact_obj`; `group_by` typed `str`; raw `"running"` string in tools/context.py | S1 (tools) |
+| S0 review | OpenAPI test compares paths only | S12 |
+| S0 review | Runtime errors classified by substring; dataclasses at module boundaries; gateway attribution 4-tuple | S3 (refactor) |

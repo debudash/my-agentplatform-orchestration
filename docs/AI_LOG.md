@@ -8,3 +8,9 @@ An append-only record of every AI agent action in this repository. Hooks append 
 | 2026-10-17 | auto | research sub-agent | design | Compared OpenCode, Goose and OpenClaw against primary docs, recommended OpenCode | — |
 | 2026-10-17 | auto | research sub-agent | design | Confirmed OpenCode supports SKILL.md skills with per-agent permissions | — |
 | 2026-10-17 | auto | research sub-agent | design | Checked Railway networking, egress and sandbox limits; found no network isolation | — |
+| 2026-10-18 05:48 | auto | general-purpose | main | sub-agent finished | af11e5bd0d592b769 |
+| 2026-10-18 05:50 | auto | general-purpose | main | sub-agent finished | a72534b41fdd058a1 |
+| 2026-10-18 05:51 | auto | commit | main | Scope secrets to the services that use them (3 files) | e300783 |
+| 2026-10-18 05:52 | auto | commit | main | Scope secrets to the services that use them (3 files) | e300783 |
+| 2026-10-18 05:52 | auto | commit | main | Ignore volatile request keys only at the top level of cassette keys (2 files) | 61671e7 |
+| 2026-10-18 06:10 | summary | Claude Code (Opus 5.5), main session | S0 | Built tracer bullet (15 tests green, clean-clone passed). /code-review: Standards 5 hard + judgement calls, Spec 5 missing + 5 wrong. Fixed ISS-001 (secret scope) and ISS-002 (cassette keys); remaining findings assigned to S1/S3/S4/S12 in ISSUE_LOG | 1a9231e..61671e7 |
