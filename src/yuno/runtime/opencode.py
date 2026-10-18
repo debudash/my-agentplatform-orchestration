@@ -116,9 +116,24 @@ def config_hash(spec: StepSpec, base_url: str) -> str:
     return hashlib.sha256(json.dumps(static, sort_keys=True).encode()).hexdigest()
 
 
+def slot_key(spec: StepSpec, base_url: str) -> tuple[str, bool]:
+    """The slot pool a Step leases from, and whether its slot may be reused by later Steps."""
+    # ISS-084: sandboxed Agents shared pooled directories, so files one Run wrote in the sandbox were there for the
+    # next Run of the same config (A16 requires a throwaway workspace). A sandboxed Step gets a key of its own, and
+    # its slot is retired (directory removed) after the Step; only standard Agents, which can't write files, pool.
+    if spec.agent.runtime_profile == RuntimeProfile.sandboxed:
+        return hashlib.sha256(f"sandbox:{spec.step_id}".encode()).hexdigest(), False
+    return config_hash(spec, base_url), True
+
+
 def write_workspace(spec: StepSpec, directory: Path, slot_token: str) -> Path:
-    """Write the slot's config and Skills. A warm slot already holds identical files, which are left untouched."""
+    """Write the slot's config and Skills, and remove Skills it no longer has. Identical files are left untouched."""
     directory.mkdir(parents=True, exist_ok=True)
+    skills_dir = directory / ".opencode" / "skills"
+    if skills_dir.is_dir():  # ISS-084: a stale SKILL.md in a pooled directory would stay loadable
+        for stale in skills_dir.iterdir():
+            if stale.name not in {skill.name for skill in spec.skills}:
+                shutil.rmtree(stale, ignore_errors=True)
     files = {directory / "opencode.json": json.dumps(build_config(spec, slot_token), indent=1)}
     for skill in spec.skills:
         # ISS-060: the description was written as a bare YAML scalar, so ": " or " #" in it broke or cut the
@@ -225,19 +240,21 @@ class OpenCodeRuntime:
         await self.ensure_warm()
         settings = get_settings()
         step_id = uuid.UUID(spec.step_id)
-        slot = await slots.lease(config_hash(spec, self.base_url), self.base_url, step_id, settings.lease_seconds,
-                                 settings.worker_concurrency)
+        key, pooled = slot_key(spec, self.base_url)
+        slot = await slots.lease(key, self.base_url, step_id, settings.lease_seconds, settings.worker_concurrency)
         try:
             directory = write_workspace(spec, Path(slot.directory), slot.token)
             async with self._client() as c:
                 r = await c.post("/session", params={"directory": str(directory)},
                                  json={"title": f"step {spec.step_id}"})
                 r.raise_for_status()
-                session = RuntimeSession(session_id=r.json()["id"], directory=str(directory), slot_token=slot.token)
+                session = RuntimeSession(session_id=r.json()["id"], directory=str(directory), slot_token=slot.token,
+                                         pooled=pooled)
             await slots.set_session(slot.token, step_id, session.session_id)
             return session
-        except BaseException:
-            await slots.release(slot.token, step_id)
+        except BaseException:  # a session may exist even though we never saw it (ISS-082): retire, never reuse
+            if await slots.retire(slot.token) is not None:
+                await self.dispose(Path(slot.directory))
             raise
 
     async def prompt(self, session: RuntimeSession, spec: StepSpec, text: str) -> StepOutcome:
@@ -285,7 +302,7 @@ class OpenCodeRuntime:
     async def release(self, session: RuntimeSession, step_id: uuid.UUID, reusable: bool = True) -> None:
         """Give the slot back for the next Step. A stopped session may still be winding down, so its slot is
         retired (instance disposed) instead, and no late tool call can reach another Step."""
-        if reusable:
+        if reusable and session.pooled:
             await slots.release(session.slot_token, step_id)
             return
         slot = await slots.retire(session.slot_token)

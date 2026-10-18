@@ -390,6 +390,7 @@ class RuntimeSession(Strict):
     session_id: str
     directory: str
     slot_token: str
+    pooled: bool = Field(default=True, description="False for a sandboxed Step's own workspace (never reused)")
 
 
 class StepOutcome(Strict):
