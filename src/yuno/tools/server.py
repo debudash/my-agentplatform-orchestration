@@ -116,7 +116,7 @@ async def submit_handoff(ctx: Context, payload: dict[str, Any]) -> str:
         except ValidationError as exc:
             return await handoffs.decide(step, None, [{"field": ".".join(map(str, e["loc"])), "problem": e["msg"]}
                                                       for e in exc.errors()])
-        return await handoffs.decide(step, valid, [])
+        return await handoffs.decide(step, valid, await handoffs.grounding_problems(step, valid))
 
     return await _run(ctx, "submit_handoff", {"payload": payload}, body, read_only=False)
 

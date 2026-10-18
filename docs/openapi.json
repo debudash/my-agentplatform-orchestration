@@ -2755,6 +2755,12 @@
       },
       "type": "array",
       "title": "Fields"
+     },
+     "requires_evidence": {
+      "type": "boolean",
+      "title": "Requires Evidence",
+      "description": "A Handoff must cite at least one evidence ID",
+      "default": false
      }
     },
     "additionalProperties": false,

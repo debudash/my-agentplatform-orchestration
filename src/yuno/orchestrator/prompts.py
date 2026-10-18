@@ -24,7 +24,9 @@ def system_prompt(agent: AgentSpec, memory_section: str = "") -> str:
         "- Side effects are only ever proposed; a human approves them. You cannot approve anything.\n"
         "- Make tool calls without narrating. When done, call submit_handoff once with your result.",
         f"## Output contract: {agent.output_contract.name}\n"
-        f"Call `submit_handoff` with `payload` matching this JSON schema exactly:\n```json\n{schema}\n```",
+        f"Call `submit_handoff` with `payload` matching this JSON schema exactly:\n```json\n{schema}\n```"
+        + ("\n`evidence_ids` must list at least one evidence ID from your tool results."
+           if agent.output_contract.requires_evidence else ""),
         memory_section,
     ]
     return "\n\n".join(p for p in parts if p)

@@ -44,6 +44,7 @@ class OutputContract(Strict):
 
     name: str
     fields: list[ContractField]
+    requires_evidence: bool = Field(default=False, description="A Handoff must cite at least one evidence ID")
 
     def field(self, name: str) -> ContractField | None:
         return next((f for f in self.fields if f.name == name), None)
@@ -75,7 +76,7 @@ def _f(name: str, type_: str, desc: str = "", required: bool = True, **kw: Any) 
 
 
 BUILTIN_CONTRACTS: dict[str, OutputContract] = {
-    "Findings": OutputContract(name="Findings", fields=[
+    "Findings": OutputContract(name="Findings", requires_evidence=True, fields=[
         _f("summary", "text", "What you found, citing evidence IDs"),
         _f("classification", "enum", "Where the problem is",
            enum_values=["provider_issue", "merchant_issue", "no_issue", "inconclusive"]),
@@ -86,7 +87,7 @@ BUILTIN_CONTRACTS: dict[str, OutputContract] = {
         _f("confidence", "number", "0-1"),
         _f("rationale", "text", "Max ~280 chars, cite evidence IDs"),
     ]),
-    "ReviewVerdict": OutputContract(name="ReviewVerdict", fields=[
+    "ReviewVerdict": OutputContract(name="ReviewVerdict", requires_evidence=True, fields=[
         _f("verdict", "enum", "approve or reject the findings", enum_values=["approve", "reject"]),
         _f("feedback", "text", "Specific, actionable feedback citing evidence IDs"),
         _f("rationale", "text", "Max ~280 chars, cite evidence IDs"),
