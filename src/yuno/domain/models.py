@@ -386,6 +386,60 @@ class MemoryStatus(StrEnum):
     rejected = "rejected"
 
 
+class MemoryFact(Strict):
+    """An active Agent Memory fact as it reaches a prompt: what, where from and when."""
+
+    fact: str
+    source: str
+    created_at: datetime
+    expires_at: datetime | None = None
+
+
+class ConversationTurn(Strict):
+    """One message of Conversation Memory. User text is untrusted and arrives already wrapped."""
+
+    speaker: Literal["user", "agent"]
+    text: str
+    at: datetime
+
+
+class MemorySections(Strict):
+    """Everything memory contributes to one Step's prompt. Run Memory travels in the Run State instead."""
+
+    facts: list[MemoryFact] = Field(default_factory=list)
+    conversation: list[ConversationTurn] = Field(default_factory=list)
+
+
+class MemoryIn(Strict):
+    """A fact a human adds in the memory editor. Active immediately (decision A8)."""
+
+    agent_id: UUID
+    fact: str = Field(min_length=1, max_length=1000)
+    expires_at: datetime | None = None
+
+
+class MemoryUpdate(Strict):
+    fact: str = Field(min_length=1, max_length=1000)
+    expires_at: datetime | None = None
+
+
+class MemoryOut(Strict):
+    id: UUID
+    scope: MemoryScope
+    agent_id: UUID | None
+    agent: str | None = None
+    run_id: UUID | None = None
+    chat_key: str | None = None
+    fact: str
+    source: str
+    evidence: str | None = None
+    status: MemoryStatus
+    decided_by: str | None = None
+    expires_at: datetime | None = None
+    created_at: datetime
+    injection_suspected: bool = Field(default=False, description="The fact or evidence looks like an injection")
+
+
 # ---------------------------------------------------------------- Schedules
 
 class ScheduleSpec(Strict):

@@ -44,7 +44,12 @@ class Settings(BaseSettings):
     # Agent with "telegram" in its channels.
     channel_agent: str = ""
     channel_rate_per_minute: int = Field(default=10, ge=1)
-    channel_history_messages: int = Field(default=10, ge=0, le=50)
+
+    # Memory retention (S8). Conversation Memory: a time window and a maximum number of exchanges.
+    # Agent Memory never expires unless a fact has its own expires_at. Run Memory lives as long as its Run.
+    conversation_retention_hours: float = Field(default=168.0, gt=0)
+    conversation_max_exchanges: int = Field(default=10, ge=0, le=50)
+    run_memory_retention_days: float = Field(default=30.0, gt=0)
 
     # Platform-wide hard ceilings. The UI cannot raise limits above these.
     ceiling_max_steps: int = Field(default=30, ge=1)
