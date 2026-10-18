@@ -10,8 +10,9 @@ from tests.conftest import create_agent, set_script, unique, wait_for_run
 from yuno.db.models import Step
 
 OPENCODE = "http://opencode:4096"
-# A warm slot answers model -> tool -> handoff in about a second; a cold instance took 14 s or more.
-WARM_STEP_SECONDS = 8.0
+# A warm slot answers model -> tool -> handoff in a few seconds (~10 s on a loaded laptop); a cold instance took
+# 14 s before its first model call (17-56 s per Step measured), so this bound fails on the per-Step instance code.
+WARM_STEP_SECONDS = 15.0
 
 
 async def test_iss070_second_step_of_same_agent_reuses_the_runtime_slot(api: httpx.AsyncClient, db) -> None:  # noqa: ANN001
