@@ -123,6 +123,7 @@ async def test_s6b_ac2_model_list_has_prices(api: httpx.AsyncClient) -> None:
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["price_table_version"]
+    assert {m["name"] for m in body["models"]} == {"claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"}  # K7
     haiku = next(m for m in body["models"] if m["name"] == "claude-haiku-5-5")
     assert haiku["input_usd_per_mtok"] > 0 and haiku["output_usd_per_mtok"] > 0
 
