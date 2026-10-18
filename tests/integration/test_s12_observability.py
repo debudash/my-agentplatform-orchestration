@@ -89,8 +89,9 @@ async def test_s12_ac3_metrics_health_and_readiness(api: httpx.AsyncClient) -> N
         g = await gw.get("/metrics")
     assert g.status_code == 200
     names = _metric_names(g.text)
-    for metric in ("yuno_gateway_model_calls_total", "yuno_gateway_model_call_seconds_bucket",
-                   "yuno_gateway_cost_usd_total", "yuno_gateway_budget_refusals_total"):
+    # Model calls, tokens and cost come from the API only (one source); the gateway has what the DB doesn't.
+    for metric in ("yuno_gateway_model_call_seconds_bucket", "yuno_gateway_budget_refusals_total",
+                   "yuno_gateway_cassette_misses_total"):
         assert metric in names, metric
 
 
