@@ -16,7 +16,7 @@ def _submit(payload: dict[str, Any]) -> list[dict[str, Any]]:
 async def _contract(api: httpx.AsyncClient, name: str) -> dict[str, Any]:
     r = await api.get("/contracts")
     assert r.status_code == 200, r.text
-    return next(c for c in r.json() if c["name"] == name)
+    return next(c for c in r.json()["contracts"] if c["name"] == name)
 
 
 async def _agent(api: httpx.AsyncClient, prefix: str, contract: str = "Generic") -> str:
@@ -98,6 +98,8 @@ async def test_s6_ac2_condition_on_a_contract_field_routes_both_ways(api: httpx.
     analyst, reviewer = await _agent(api, "s6-analyst", "Findings"), await _agent(api, "s6-reviewer")
     fields = {f["name"]: f["type"] for f in (await _contract(api, "Findings"))["fields"]}
     assert fields["confidence"] == "number"
+    operators = (await api.get("/contracts")).json()["operators_by_type"]
+    assert "<" in operators["number"] and "<" not in operators["text"] and operators["list"] == ["is_empty", "not_empty"]
     await set_script(f"agent:{reviewer}", _submit({"result": "looked again"}))
     spec = {"name": unique("s6-branch"), "start": "analyst",
             "nodes": [_node("analyst", 0, 0, agent=analyst), _node("reviewer", 300, -80, agent=reviewer),

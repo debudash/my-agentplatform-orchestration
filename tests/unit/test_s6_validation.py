@@ -150,6 +150,18 @@ def test_iss011_predicate_values_must_match_the_field_type() -> None:
     assert validate_workflow(WorkflowSpec.model_validate(spec), agents) == []
 
 
+def test_s6_ac2_operators_follow_the_field_type_table() -> None:
+    from yuno.orchestrator.validation import OPERATORS_BY_TYPE
+
+    for field, op, value in [("confidence", ">=", 0.5), ("confidence", "in", [0.1, 0.2]), ("summary", "in", ["a"]),
+                             ("classification", "!=", "no_issue"), ("affected_merchants.length", "==", 0),
+                             ("affected_merchants", "not_empty", None), ("evidence_ids", "is_empty", None)]:
+        assert problems(_analyst_branch(field, op, value)) == [], (field, op)
+    for field, op, value in [("affected_merchants", "==", ["M-1"]), ("summary", "<", 1), ("classification", ">", 1)]:
+        assert elements(_analyst_branch(field, op, value)) == {"edge:fast"}, (field, op)
+    assert OPERATORS_BY_TYPE["list"] == ["is_empty", "not_empty"]
+
+
 def test_iss014_unlimited_loop_is_reported_on_the_back_edge_whatever_the_node_order() -> None:
     """ISS-014: with the Reviewer dropped first, the forward edge was blamed. Found by: S6 code review."""
     spec = _triage(edge_back={"max_traversals": None, "on_exhausted": None})

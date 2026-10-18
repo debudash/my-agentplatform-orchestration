@@ -6,7 +6,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from yuno.domain.models import AgentSpec, WorkflowSpec
+from yuno.domain.models import AgentSpec, FieldType, Op, OutputContract, WorkflowSpec
 
 
 class AgentOut(BaseModel):
@@ -34,6 +34,11 @@ class WorkflowVersionOut(BaseModel):
     created_by: str
     created_at: datetime
     spec: WorkflowSpec
+
+
+class ContractsOut(BaseModel):
+    contracts: list[OutputContract]
+    operators_by_type: dict[FieldType, list[Op]]
 
 
 class ValidationProblem(BaseModel):

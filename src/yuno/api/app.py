@@ -30,10 +30,10 @@ from yuno.db.models import (
     WorkflowVersion,
 )
 from yuno.db.session import get_sessionmaker
-from yuno.domain.models import AgentSpec, Principal, Role, StartRun, Trigger, WorkflowSpec
+from yuno.domain.models import BUILTIN_CONTRACTS, AgentSpec, Principal, Role, StartRun, Trigger, WorkflowSpec
 from yuno.observability.logging import setup_logging
 from yuno.orchestrator import engine
-from yuno.orchestrator.validation import validate_workflow
+from yuno.orchestrator.validation import OPERATORS_BY_TYPE, validate_workflow
 from yuno.settings import get_settings
 
 ROUTERS: list = []
@@ -162,6 +162,11 @@ async def list_workflows(session: AsyncSession = Depends(db, scope="function")) 
     return [await _workflow_out(session, w) for w in rows]
 
 
+@app.get("/contracts", tags=["workflows"], summary="Built-in Output Contracts and the condition operators per field type")
+async def list_contracts() -> schemas.ContractsOut:
+    return schemas.ContractsOut(contracts=list(BUILTIN_CONTRACTS.values()), operators_by_type=OPERATORS_BY_TYPE)
+
+
 @app.post("/workflows/validate", tags=["workflows"])
 async def validate(spec: WorkflowSpec, session: AsyncSession = Depends(db, scope="function")) -> list[schemas.ValidationProblem]:
     problems = validate_workflow(spec, await catalog.agent_specs(session))
@@ -188,6 +193,17 @@ async def update_workflow(workflow_id: uuid.UUID, spec: WorkflowSpec, session: A
                           principal: Principal = Depends(current_principal)) -> schemas.WorkflowOut:
     require(principal, Role.operator)
     return await _workflow_out(session, await catalog.save_workflow(session, spec, principal.user, workflow_id))
+
+
+@app.get("/workflows/{workflow_id}/versions", tags=["workflows"])
+async def workflow_versions(workflow_id: uuid.UUID,
+                            session: AsyncSession = Depends(db, scope="function")) -> list[schemas.WorkflowVersionOut]:
+    if await session.get(Workflow, workflow_id) is None:
+        raise HTTPException(404, "unknown Workflow")
+    rows = (await session.execute(select(WorkflowVersion).where(WorkflowVersion.workflow_id == workflow_id)
+                                  .order_by(desc(WorkflowVersion.version)))).scalars()
+    return [schemas.WorkflowVersionOut(id=v.id, version=v.version, created_by=v.created_by, created_at=v.created_at,
+                                       spec=WorkflowSpec.model_validate(v.spec)) for v in rows]
 
 
 @app.delete("/workflows/{workflow_id}", tags=["workflows"], status_code=204)

@@ -5,7 +5,15 @@ from typing import Any
 
 from yuno.domain.models import AgentSpec, Edge, FieldType, Op, Predicate, WorkflowSpec
 
-_NUMERIC_OPS = {Op.lt, Op.le, Op.gt, Op.ge}
+_ANY_VALUE = [Op.is_empty, Op.not_empty]
+# Which operators a condition may use on each field type. The editor reads this table from GET /contracts.
+OPERATORS_BY_TYPE: dict[FieldType, list[Op]] = {
+    FieldType.number: [Op.eq, Op.ne, Op.lt, Op.le, Op.gt, Op.ge, Op.in_, *_ANY_VALUE],
+    FieldType.enum: [Op.eq, Op.ne, Op.in_, *_ANY_VALUE],
+    FieldType.text: [Op.eq, Op.ne, Op.in_, *_ANY_VALUE],
+    FieldType.boolean: [Op.eq, Op.ne, *_ANY_VALUE],
+    FieldType.list: _ANY_VALUE,
+}
 
 
 @dataclass
@@ -14,7 +22,8 @@ class Problem:
     message: str
 
 
-def _contract_field_type(agent: AgentSpec, path: str) -> FieldType | str | None:
+def _contract_field_type(agent: AgentSpec, path: str) -> FieldType | None:
+    """The type a condition sees at `path`; `<list>.length` is a number."""
     head = path.split(".")[0]
     # ISS-013: evidence_ids returned `list` before the `.length` check, so `evidence_ids.length > 1` was refused
     # as "needs a number field" although the editor offers it and the interpreter evaluates it. Every Handoff
@@ -23,12 +32,12 @@ def _contract_field_type(agent: AgentSpec, path: str) -> FieldType | str | None:
     if f_type is None:
         return None
     if path.endswith(".length"):
-        return "length"
+        return FieldType.number if f_type == FieldType.list else None
     return f_type
 
 
-def _scalar_fits(ftype: FieldType | str, value: Any) -> bool:
-    if ftype in (FieldType.number, "length"):
+def _scalar_fits(ftype: FieldType, value: Any) -> bool:
+    if ftype == FieldType.number:
         return isinstance(value, int | float) and not isinstance(value, bool)
     if ftype == FieldType.boolean:
         return isinstance(value, bool)
@@ -37,12 +46,35 @@ def _scalar_fits(ftype: FieldType | str, value: Any) -> bool:
     return True
 
 
-def _value_fits(ftype: FieldType | str, p: Predicate) -> bool:
+def _value_fits(ftype: FieldType, p: Predicate) -> bool:
     if p.op in (Op.is_empty, Op.not_empty):
         return True
     if p.op == Op.in_:
         return isinstance(p.value, list) and bool(p.value) and all(_scalar_fits(ftype, v) for v in p.value)
     return _scalar_fits(ftype, p.value)
+
+
+def _predicate_problems(agent: AgentSpec, p: Predicate) -> list[str]:
+    ftype = _contract_field_type(agent, p.field)
+    if ftype is None:
+        return [f"field {p.field!r} is not in {agent.output_contract.name} (Agent {agent.name})"]
+    if p.op not in OPERATORS_BY_TYPE[ftype]:
+        need = "needs a number field" if p.op in (Op.lt, Op.le, Op.gt, Op.ge) else f"does not apply to a {ftype} field"
+        return [f"operator {p.op.value} {need}"]
+    if ftype == FieldType.enum and p.op in (Op.eq, Op.ne, Op.in_):
+        allowed = agent.output_contract.field(p.field).enum_values  # type: ignore[union-attr]
+        if p.op != Op.in_:
+            return [] if p.value in allowed else [f"{p.value!r} is not one of {allowed}"]
+        # ISS-010: `in` on an enum field saved with values outside enum_values, so the edge could
+        # silently never match. Only == and != were checked. Every listed value must be allowed.
+        if not isinstance(p.value, list) or not p.value:
+            return ["operator in needs a list of values"]
+        return [f"{bad!r} is not one of {allowed}" for bad in p.value if bad not in allowed]
+    # ISS-011: a value of the wrong type (`confidence < "high"`, `proposed == "yes"`) saved, and the
+    # interpreter then quietly never matched. Values were never checked against the field type.
+    if not _value_fits(ftype, p):
+        return [f"value {p.value!r} does not fit {ftype} field {p.field!r}"]
+    return []
 
 
 def back_edges(roots: list[str], outgoing: dict[str, list[Edge]]) -> list[Edge]:
@@ -105,30 +137,7 @@ def validate_workflow(spec: WorkflowSpec, agents: dict[str, AgentSpec]) -> list[
         source_agent = agents.get(nodes[e.source].agent or "")
         if e.condition and source_agent:
             for p in e.condition.predicates:
-                ftype = _contract_field_type(source_agent, p.field)
-                if ftype is None:
-                    problems.append(Problem(f"edge:{e.id}", f"field {p.field!r} is not in "
-                                            f"{source_agent.output_contract.name} (Agent {source_agent.name})"))
-                elif p.op in _NUMERIC_OPS and ftype not in (FieldType.number, "length"):
-                    problems.append(Problem(f"edge:{e.id}", f"operator {p.op.value} needs a number field"))
-                elif ftype == FieldType.enum and p.op in (Op.eq, Op.ne):
-                    allowed = source_agent.output_contract.field(p.field.split(".")[0]).enum_values  # type: ignore[union-attr]
-                    if p.value not in allowed:
-                        problems.append(Problem(f"edge:{e.id}", f"{p.value!r} is not one of {allowed}"))
-                # ISS-010: `in` on an enum field saved with values outside enum_values, so the edge could
-                # silently never match. Only == and != were checked. Every listed value must be allowed.
-                elif ftype == FieldType.enum and p.op == Op.in_:
-                    allowed = source_agent.output_contract.field(p.field.split(".")[0]).enum_values  # type: ignore[union-attr]
-                    if not isinstance(p.value, list) or not p.value:
-                        problems.append(Problem(f"edge:{e.id}", "operator in needs a list of values"))
-                    else:
-                        for bad in (v for v in p.value if v not in allowed):
-                            problems.append(Problem(f"edge:{e.id}", f"{bad!r} is not one of {allowed}"))
-                # ISS-011: a value of the wrong type (`confidence < "high"`, `proposed == "yes"`) saved, and the
-                # interpreter then quietly never matched. Values were never checked against the field type.
-                elif not _value_fits(ftype, p):
-                    kind = "number" if ftype == "length" else str(ftype)
-                    problems.append(Problem(f"edge:{e.id}", f"value {p.value!r} does not fit {kind} field {p.field!r}"))
+                problems.extend(Problem(f"edge:{e.id}", m) for m in _predicate_problems(source_agent, p))
 
     for node_id, edges in outgoing.items():
         if nodes[node_id].kind != "agent":
