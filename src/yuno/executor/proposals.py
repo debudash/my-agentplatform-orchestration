@@ -12,6 +12,7 @@ from sqlalchemy import select
 from yuno.db.events import emit
 from yuno.db.models import ProposedAction
 from yuno.db.session import session_scope
+from yuno.domain.models import ProposedActionStatus
 from yuno.orchestrator.engine import now
 from yuno.settings import get_settings
 
@@ -41,7 +42,7 @@ async def propose(run_id: uuid.UUID, step_id: uuid.UUID, tool: str, args: BaseMo
         if existing is not None:
             return existing
         action = ProposedAction(run_id=run_id, step_id=step_id, tool=tool, args=canonical, args_hash=hash_,
-                                idempotency_key=key, evidence_ids=list(evidence_ids), status="pending",
+                                idempotency_key=key, evidence_ids=list(evidence_ids), status=ProposedActionStatus.pending,
                                 execution_attempts=0,
                                 expires_at=now() + timedelta(hours=get_settings().approval_ttl_hours))
         s.add(action)

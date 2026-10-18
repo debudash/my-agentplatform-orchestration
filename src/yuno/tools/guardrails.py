@@ -1,4 +1,7 @@
-"""Argument guardrails for Side-effecting Tools, checked before any Proposed Action exists (S2-AC7)."""
+"""Argument guardrails for Side-effecting Tools, checked before any Proposed Action exists (S2-AC7).
+
+`grounded_evidence` is the single grounding helper: proposals use it here, and Handoffs will too (S1).
+"""
 
 import uuid
 
@@ -7,11 +10,15 @@ from sqlalchemy import select
 from yuno.db.models import ProposedAction, ToolCall
 from yuno.db.session import session_scope
 from yuno.domain.models import RoutingChange
+from yuno.settings import get_settings
 
 
 def routing_guardrail(change: RoutingChange, run_merchants: set[str], *, max_pct: float, blocked: set[str],
                       max_merchants: int) -> str | None:
-    """Why this Routing Change is out of policy, or None. `run_merchants` are those already proposed in the Run."""
+    """Why this Routing Change is out of policy, or None. `run_merchants` are those already proposed in the Run.
+
+    The Merchant cap is per Run: one call proposes one Merchant, so a per-call cap would always be 1.
+    """
     if change.pct > max_pct:
         return f"pct {change.pct:g} is above the limit of {max_pct:g} points per change"
     if change.to_provider in blocked:
@@ -30,8 +37,6 @@ async def run_merchants(run_id: uuid.UUID) -> set[str]:
         return {a.get("merchant") for a in rows}
 
 
-# TODO(S1): S1 adds the same check for Handoffs (`_ungrounded` in tools/server.py). When both are on main,
-# make submit_handoff call this shared helper instead.
 async def grounded_evidence(run_id: uuid.UUID, ids: list[str]) -> set[str]:
     """The cited evidence IDs that a successful tool call in this Run produced."""
     if not ids:
@@ -39,3 +44,18 @@ async def grounded_evidence(run_id: uuid.UUID, ids: list[str]) -> set[str]:
     async with session_scope() as s:
         return set((await s.execute(select(ToolCall.evidence_id).where(
             ToolCall.run_id == run_id, ToolCall.ok.is_(True), ToolCall.evidence_id.in_(ids)))).scalars())
+
+
+async def evidence_problem(run_id: uuid.UUID, ids: list[str]) -> str | None:
+    if not ids:
+        return "cite at least one evidence_id from this Run's tool calls"
+    unknown = [e for e in ids if e not in await grounded_evidence(run_id, ids)]
+    return f"evidence {unknown} did not come from a successful tool call in this Run" if unknown else None
+
+
+async def check_routing_change(run_id: uuid.UUID, change: RoutingChange, evidence_ids: list[str]) -> str | None:
+    """Every guardrail on a proposed Routing Change, in order. None means it may become a Proposed Action."""
+    s = get_settings()
+    refusal = routing_guardrail(change, await run_merchants(run_id), max_pct=s.max_route_shift_pct,
+                                blocked=s.blocked_provider_set, max_merchants=s.max_merchants_per_run)
+    return refusal or await evidence_problem(run_id, evidence_ids)

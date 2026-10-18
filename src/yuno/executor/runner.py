@@ -3,6 +3,7 @@ resumes Runs once every action of the awaiting Step is decided. The model is nev
 
 import asyncio
 import uuid
+from collections.abc import Awaitable, Callable
 from datetime import timedelta
 from typing import Any
 
@@ -12,14 +13,14 @@ from sqlalchemy import select, text, update
 from yuno.db.events import emit
 from yuno.db.models import Approval, ProposedAction, Run, Step
 from yuno.db.session import session_scope
-from yuno.domain.models import RoutingChange, RoutingChangeReceipt, RunStatus
+from yuno.domain.models import RESOLVED_ACTION_STATUSES, RoutingChange, RoutingChangeReceipt, RunStatus
+from yuno.domain.models import ProposedActionStatus as Status
 from yuno.executor.proposals import args_hash
 from yuno.observability.logging import get_logger, log_fields
 from yuno.orchestrator import engine
 from yuno.settings import get_settings
 
 log = get_logger("yuno.executor")
-UNRESOLVED = ("pending", "approved", "executing")
 BACKOFF = (0.5, 1.0, 2.0)
 
 
@@ -29,6 +30,32 @@ class Transient(Exception):
 
 class Permanent(Exception):
     """The target system refused the request; asking again will not help."""
+
+
+async def _call_routing(args: dict[str, Any], key: str) -> dict[str, Any]:
+    body = RoutingChange.model_validate(args).model_dump(mode="json")
+    try:
+        async with httpx.AsyncClient(base_url=get_settings().routing_url, timeout=10.0) as client:
+            r = await client.post("/routes/changes", json=body, headers={"Idempotency-Key": key})
+    except httpx.HTTPError as exc:
+        raise Transient(type(exc).__name__) from exc
+    if r.status_code >= 500 or r.status_code == 429:
+        raise Transient(f"routing answered {r.status_code}")
+    if r.status_code >= 400:
+        raise Permanent(f"routing refused ({r.status_code}): {r.text[:300]}")
+    receipt = RoutingChangeReceipt.model_validate(r.json())
+    return {"change_id": receipt.id, "replayed": receipt.replayed, "receipt": receipt.model_dump(mode="json")}
+
+
+# The target system for each Side-effecting Tool: stored arguments + idempotency key -> result.
+Target = Callable[[dict[str, Any], str], Awaitable[dict[str, Any]]]
+TARGETS: dict[str, Target] = {"propose_routing_change": _call_routing}
+
+
+def target_for(tool: str) -> Target:
+    if tool not in TARGETS:
+        raise Permanent(f"no executor target for tool {tool!r}")
+    return TARGETS[tool]
 
 
 async def claim() -> uuid.UUID | None:
@@ -43,40 +70,26 @@ async def claim() -> uuid.UUID | None:
         if row is None:
             return None
         action = await s.get(ProposedAction, row[0])
-        action.status = "executing"
+        action.status = Status.executing
         action.execution_attempts += 1
         action.lease_until = engine.now() + lease
         return action.id
-
-
-async def _call_routing(args: dict[str, Any], key: str) -> RoutingChangeReceipt:
-    body = RoutingChange.model_validate(args).model_dump(mode="json")
-    try:
-        async with httpx.AsyncClient(base_url=get_settings().routing_url, timeout=10.0) as client:
-            r = await client.post("/routes/changes", json=body, headers={"Idempotency-Key": key})
-    except httpx.HTTPError as exc:
-        raise Transient(type(exc).__name__) from exc
-    if r.status_code >= 500 or r.status_code == 429:
-        raise Transient(f"routing answered {r.status_code}")
-    if r.status_code >= 400:
-        raise Permanent(f"routing refused ({r.status_code}): {r.text[:300]}")
-    return RoutingChangeReceipt.model_validate(r.json())
 
 
 async def execute(action_id: uuid.UUID) -> None:
     async with session_scope() as s:
         action = await s.get(ProposedAction, action_id)
         approval = (await s.execute(select(Approval).where(Approval.proposed_action_id == action_id))).scalar_one()
-        args, key, run_id, attempts = dict(action.args), action.idempotency_key, action.run_id, \
-            action.execution_attempts
+        args, key, run_id, attempts, tool = dict(action.args), action.idempotency_key, action.run_id, \
+            action.execution_attempts, action.tool
     if args_hash(args) != approval.args_hash:  # what runs must be exactly what was approved
-        await _finish(action_id, run_id, "failed", {"error": "arguments differ from the approved hash"},
+        await _finish(action_id, run_id, Status.failed, {"error": "arguments differ from the approved hash"},
                       "action_failed")
         return
     error: str | None = None
     for delay in (*BACKOFF, None):
         try:
-            receipt = await _call_routing(args, key)
+            result = await target_for(tool)(args, key)
         except Transient as exc:
             error = str(exc)
             if delay is not None:
@@ -84,30 +97,30 @@ async def execute(action_id: uuid.UUID) -> None:
                 continue
             break
         except Permanent as exc:
-            await _finish(action_id, run_id, "failed", {"error": str(exc)}, "action_failed")
+            await _finish(action_id, run_id, Status.failed, {"error": str(exc)}, "action_failed")
             return
-        await _finish(action_id, run_id, "executed", {"change_id": receipt.id, "replayed": receipt.replayed,
-                                                      "receipt": receipt.model_dump(mode="json")}, "action_executed")
+        await _finish(action_id, run_id, Status.executed, result, "action_executed")
         return
     if attempts >= get_settings().executor_max_attempts:
-        await _finish(action_id, run_id, "failed", {"error": f"gave up after {attempts} attempts: {error}"},
+        await _finish(action_id, run_id, Status.failed, {"error": f"gave up after {attempts} attempts: {error}"},
                       "action_failed")
         return
-    log.warning("routing unavailable, will retry", extra=log_fields(proposed_action_id=str(action_id), error=error))
+    log.warning("target unavailable, will retry", extra=log_fields(proposed_action_id=str(action_id), error=error))
     async with session_scope() as s:  # the same key is reused next time, so a retry can never apply twice
         await s.execute(update(ProposedAction).where(ProposedAction.id == action_id)
-                        .values(status="approved", lease_until=None))
+                        .values(status=Status.approved, lease_until=None))
         await emit(s, run_id, "action_retry", {"proposed_action_id": str(action_id), "attempts": attempts,
                                                "error": error})
 
 
-async def _finish(action_id: uuid.UUID, run_id: uuid.UUID, status: str, result: dict[str, Any], event: str) -> None:
+async def _finish(action_id: uuid.UUID, run_id: uuid.UUID, status: Status, result: dict[str, Any],
+                  event: str) -> None:
     async with session_scope() as s:
         action = await s.get(ProposedAction, action_id, with_for_update=True)
         action.status = status
         action.result = result
         action.lease_until = None
-        if status == "executed":
+        if status == Status.executed:
             action.executed_at = engine.now()
         await emit(s, run_id, event, {"proposed_action_id": str(action_id), "attempts": action.execution_attempts,
                                       **result}, step_id=action.step_id)
@@ -134,7 +147,7 @@ async def resume_decided() -> None:
             step = (await s.execute(select(Step).where(Step.run_id == run_id).order_by(Step.seq.desc())
                                     .limit(1))).scalar_one()
             actions = (await s.execute(select(ProposedAction).where(ProposedAction.step_id == step.id))).scalars().all()
-            if not actions or any(a.status in UNRESOLVED for a in actions):
+            if not actions or any(a.status not in RESOLVED_ACTION_STATUSES for a in actions):
                 continue
             await engine.resume_after_decisions(s, run, step, list(actions))
 
@@ -143,8 +156,9 @@ async def expire_pending() -> None:
     """Expiry tick: a pending action past its expiry never runs, and its Run ends as approval_expired."""
     async with session_scope() as s:
         expired = (await s.execute(
-            update(ProposedAction).where(ProposedAction.status == "pending", ProposedAction.expires_at < engine.now())
-            .values(status="expired").returning(ProposedAction.id, ProposedAction.run_id, ProposedAction.step_id)
+            update(ProposedAction).where(ProposedAction.status == Status.pending,
+                                         ProposedAction.expires_at < engine.now())
+            .values(status=Status.expired).returning(ProposedAction.id, ProposedAction.run_id, ProposedAction.step_id)
         )).all()
         for action_id, run_id, step_id in expired:
             await emit(s, run_id, "action_expired", {"proposed_action_id": str(action_id)}, step_id=step_id)
@@ -152,6 +166,6 @@ async def expire_pending() -> None:
             run = await s.get(Run, run_id, with_for_update=True)
             if run.status == RunStatus.awaiting_approval:
                 await s.execute(update(ProposedAction).where(ProposedAction.run_id == run_id,
-                                                             ProposedAction.status == "pending")
-                                .values(status="expired"))
+                                                             ProposedAction.status == Status.pending)
+                                .values(status=Status.expired))
                 await engine.finish_run(s, run, RunStatus.approval_expired, "a Proposed Action expired")

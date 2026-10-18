@@ -12,7 +12,7 @@ from yuno.api.app import db
 from yuno.api.identity import current_principal, require
 from yuno.db.events import emit
 from yuno.db.models import AgentVersion, Approval, ProposedAction, Run, Step, ToolCall
-from yuno.domain.models import Decision, DecisionIn, Principal, Role, RunState, RunStatus
+from yuno.domain.models import Decision, DecisionIn, Principal, ProposedActionStatus, Role, RunState, RunStatus
 from yuno.orchestrator import engine
 
 router = APIRouter(prefix="/proposed-actions", tags=["approvals"])
@@ -38,8 +38,7 @@ async def _out(session: AsyncSession, a: ProposedAction) -> schemas.ProposedActi
 
 
 @router.get("")
-async def list_proposed_actions(status: Literal["pending", "approved", "rejected", "expired", "executing",
-                                                "executed", "failed", "all"] = "pending",
+async def list_proposed_actions(status: ProposedActionStatus | Literal["all"] = ProposedActionStatus.pending,
                                 run_id: uuid.UUID | None = None, limit: int = Query(100, le=500),
                                 session: AsyncSession = Depends(db, scope="function")) -> list[schemas.ProposedActionOut]:
     q = select(ProposedAction).order_by(desc(ProposedAction.created_at)).limit(limit)
@@ -71,7 +70,7 @@ async def decide(action_id: uuid.UUID, body: DecisionIn, session: AsyncSession =
     if run.triggered_by == principal.user:
         raise HTTPException(403, f"separation of duties: {principal.user} started this Run and cannot decide on "
                                  "its actions; ask another approver")
-    if action.status != "pending":
+    if action.status != ProposedActionStatus.pending:
         raise HTTPException(409, f"this Proposed Action is {action.status}, not pending")
     if action.expires_at <= engine.now():
         raise HTTPException(409, "this Proposed Action has expired")
@@ -81,7 +80,7 @@ async def decide(action_id: uuid.UUID, body: DecisionIn, session: AsyncSession =
                         reason=body.reason, args_hash=action.args_hash, created_at=engine.now())
     session.add(approval)
     approved = body.decision == Decision.approve
-    action.status = "approved" if approved else "rejected"
+    action.status = ProposedActionStatus.approved if approved else ProposedActionStatus.rejected
     if not approved:
         state = RunState.model_validate(run.state)
         state.approval_feedback.append(body.reason or "rejected without a reason")

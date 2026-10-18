@@ -361,6 +361,13 @@ class ProposedActionStatus(StrEnum):
     executing = "executing"
     executed = "executed"
     failed = "failed"
+    cancelled = "cancelled"
+
+
+# Decided and carried out (or never to be): nothing more happens to an action in these statuses.
+RESOLVED_ACTION_STATUSES = frozenset({ProposedActionStatus.rejected, ProposedActionStatus.expired,
+                                      ProposedActionStatus.executed, ProposedActionStatus.failed,
+                                      ProposedActionStatus.cancelled})
 
 
 class Decision(StrEnum):

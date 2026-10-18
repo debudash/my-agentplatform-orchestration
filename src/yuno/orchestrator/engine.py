@@ -22,6 +22,7 @@ from yuno.domain.models import (
     HandoffRecord,
     Limits,
     Node,
+    ProposedActionStatus,
     RunState,
     RunStatus,
     StepStatus,
@@ -185,7 +186,7 @@ async def advance(session: AsyncSession, run: Run, step: Step) -> None:
         state.review_feedback.append(str(handoff.payload.get("feedback", "")))
 
     pending = (await session.execute(select(func.count()).select_from(ProposedAction).where(
-        ProposedAction.step_id == step.id, ProposedAction.status == "pending"))).scalar()
+        ProposedAction.step_id == step.id, ProposedAction.status == ProposedActionStatus.pending))).scalar()
     if pending:
         run.state = state.model_dump(mode="json")
         run.status = RunStatus.awaiting_approval
@@ -250,13 +251,13 @@ async def resume_after_decisions(session: AsyncSession, run: Run, step: Step,
     if step.ended_at is not None:
         state.approval_wait_seconds += max((now() - step.ended_at).total_seconds(), 0.0)
     run.state = state.model_dump(mode="json")
-    if "expired" in statuses:
+    if ProposedActionStatus.expired in statuses:
         await finish_run(session, run, RunStatus.approval_expired, "a Proposed Action expired")
         return
-    if "failed" in statuses:
+    if ProposedActionStatus.failed in statuses:
         await finish_run(session, run, RunStatus.failed, "a Proposed Action failed to execute")
         return
-    approval = "rejected" if "rejected" in statuses else "approved"
+    approval = "rejected" if ProposedActionStatus.rejected in statuses else "approved"
     handoff = (await session.execute(select(Handoff).where(Handoff.step_id == step.id))).scalar_one()
     run.status = RunStatus.running
     await emit(session, run.id, "approval_resolved", {"node": step.node_id, APPROVAL_FIELD: approval,
