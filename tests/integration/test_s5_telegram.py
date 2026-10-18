@@ -297,8 +297,13 @@ async def _triage_workflow(api, db) -> tuple[dict, str]:  # noqa: ANN001
             "edges": [{"id": "e", "source": "a", "target": "done", "is_default": True}]}
     r = await api.post("/workflows", json=spec)
     assert r.status_code == 201, r.text
-    await db.execute(text("UPDATE workflows SET template = 'decline-triage' WHERE id = :i"), {"i": r.json()["id"]})
-    await db.commit()
+    # The API's shared db dependency commits after its response is sent, so wait until the row is visible.
+    async def tagged() -> bool:
+        result = await db.execute(text("UPDATE workflows SET template = 'decline-triage' WHERE id = :i"),
+                                  {"i": r.json()["id"]})
+        await db.commit()
+        return result.rowcount == 1
+    await wait_until(tagged, timeout=10, every=0.2)
     return agent, r.json()["id"]
 
 

@@ -26,7 +26,7 @@ router = APIRouter(prefix="/channels", tags=["channels"])
 
 
 @router.post("/simulator/messages", status_code=202)
-async def simulator_message(body: SimulatorMessage, session: AsyncSession = Depends(db),
+async def simulator_message(body: SimulatorMessage, session: AsyncSession = Depends(db, scope="function"),
                             principal: Principal = Depends(current_principal)) -> InboxAccepted:
     """Send a message as a chat. It goes through the same inbox and processor as a Telegram webhook.
 
@@ -38,8 +38,7 @@ async def simulator_message(body: SimulatorMessage, session: AsyncSession = Depe
     if message is None:
         raise HTTPException(422, "empty message")
     result = await accept_inbound(session, message, payload)
-    await session.commit()  # stored before acknowledged, like ingress
-    return result
+    return result  # scope="function": the session commits before the 202 is sent, like ingress
 
 
 @router.get("/conversations")

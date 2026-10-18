@@ -23,4 +23,5 @@ Findings from `/code-review` that are being fixed inside a later slice instead o
 | S0 review | UI shows "running" late: `claim_step` emits no event; RunPage doesn't reload on `step_started` | S1 (UI) / S12 |
 | S0 review | `ToolCall.args/result` stored without `redact_obj`; `group_by` typed `str`; raw `"running"` string in tools/context.py | S1 (tools) |
 | S0 review | OpenAPI test compares paths only | S12 |
+| S5 build | `api/app.py` `db` dependency commits after the response is sent (FastAPI's default for yield dependencies), so a client can read before a write endpoint's commit (seen as a race in the S5 triage test after `POST /workflows`). Fix: `Depends(db, scope="function")` on every route. S5's own routes already use it | S1 / S12 (owners of app.py) |
 | S0 review | Runtime errors classified by substring; dataclasses at module boundaries; gateway attribution 4-tuple | S3 (refactor) |
