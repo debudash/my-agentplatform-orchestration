@@ -6,8 +6,11 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 
+from tests.conftest import create_agent, set_script, unique, wait_for_run
 from tests.integration.approvals import (
+    EVIDENCE,
     ROUTING,
+    STATS,
     actions,
     approval_row,
     change,
@@ -19,7 +22,7 @@ from tests.integration.approvals import (
 )
 from yuno.db.models import ProposedAction, Run
 from yuno.db.session import session_scope
-from yuno.domain.models import RunStatus
+from yuno.domain.models import BUILTIN_CONTRACTS, RunStatus
 from yuno.executor.runner import claim, execute, execute_approved
 from yuno.orchestrator import engine
 
@@ -97,6 +100,55 @@ async def test_s2_ac4_iss032_stale_executor_cannot_overwrite_the_claim_holder(ap
     assert final["status"] == "executed" and final["result"] == first["result"]
     assert len(await routing_changes(action["idempotency_key"])) == 1
     await decide(api, sibling["id"], "reject", "test cleanup")
+
+
+async def test_iss033_decision_must_name_the_hash_the_approver_saw(api: httpx.AsyncClient) -> None:
+    """ISS-033: an Approval was not bound to the arguments the approver was shown."""
+    run = await start(api, [change(merchant="M-14", pct=3)])
+    [action] = await actions(api, run["id"])
+    r = await api.post(f"/proposed-actions/{action['id']}/decision", headers={"X-User": "ben"},
+                       json={"decision": "approve", "reason": "", "args_hash": "0" * 64})
+    assert r.status_code == 409 and "hash" in r.json()["detail"], r.text
+    missing = await api.post(f"/proposed-actions/{action['id']}/decision", headers={"X-User": "ben"},
+                             json={"decision": "approve", "reason": ""})
+    assert missing.status_code == 422, missing.text
+    assert (await api.get(f"/proposed-actions/{action['id']}")).json()["status"] == "pending"
+    ok = await api.post(f"/proposed-actions/{action['id']}/decision", headers={"X-User": "ben"},
+                        json={"decision": "reject", "reason": "cleanup", "args_hash": action["args_hash"]})
+    assert ok.status_code == 200, ok.text
+
+
+async def test_iss034_a_rejected_proposal_repeated_in_a_later_step_is_refused(api: httpx.AsyncClient) -> None:
+    """ISS-034: re-proposing a rejected change in a later Step returned the stale action and the Run completed."""
+    name = unique("s2-repeat")
+    await create_agent(api, name=name, tools=["compute_stats", "propose_routing_change"],
+                       output_contract=BUILTIN_CONTRACTS["ActionProposal"].model_dump(mode="json"))
+    await set_script(f"agent:{name}", [
+        {"tool": "compute_stats", "input": STATS},
+        {"tool": "propose_routing_change", "input": change(merchant="M-03", pct=4)},
+        {"tool": "submit_handoff", "input": {"payload": {"proposed": True, "summary": "s", "rationale": EVIDENCE,
+                                                         "evidence_ids": [EVIDENCE]}}},
+        {"text": "done"}])
+    spec = {"name": unique("s2-retry-wf"), "start": "operator", "nodes": [
+        {"id": "operator", "kind": "agent", "agent": name},
+        {"id": "done", "kind": "end", "end_status": "completed"},
+        {"id": "declined", "kind": "end", "end_status": "rejected"}], "edges": [
+        {"id": "revise", "source": "operator", "target": "operator", "max_traversals": 1, "on_exhausted": "declined",
+         "condition": {"predicates": [{"field": "approval", "op": "==", "value": "rejected"}]}},
+        {"id": "finish", "source": "operator", "target": "done", "is_default": True}]}
+    wf = await api.post("/workflows", json=spec)
+    assert wf.status_code == 201, wf.text
+    run_id = (await api.post("/runs", json={"workflow_id": wf.json()["id"]})).json()["id"]
+    await wait_for_run(api, run_id, statuses={"awaiting_approval"})
+    [first] = await actions(api, run_id)
+    await api.post(f"/proposed-actions/{first['id']}/decision", headers={"X-User": "ben"},
+                   json={"decision": "reject", "reason": "PRV_A is full", "args_hash": first["args_hash"]})
+
+    run = await wait_for_run(api, run_id)
+    calls = [c for c in run["tool_calls"] if c["tool"] == "propose_routing_change"]
+    assert len(calls) == 2 and calls[1]["error_code"] == "BLOCKED_BY_GUARDRAIL", calls
+    assert "already rejected by ben: PRV_A is full" in calls[1]["result"]["error"]["message"]
+    assert len(await actions(api, run_id)) == 1
 
 
 async def set_status(s, action_id: str, status: str) -> None:  # noqa: ANN001
