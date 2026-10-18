@@ -8,6 +8,8 @@ import sys
 from pathlib import Path
 
 import httpx
+from opentelemetry import trace
+from opentelemetry.trace import NonRecordingSpan, SpanContext, TraceFlags
 
 from tests.conftest import create_agent, set_script, unique, wait_for_run
 from tests.integration.approvals import actions, change, decide, routing_changes, start, wait_action
@@ -30,9 +32,12 @@ def _metric_names(text: str) -> set[str]:
 
 async def test_s12_ac1_one_trace_id_follows_a_run_across_services(api: httpx.AsyncClient) -> None:
     # The API joins the caller's trace: the Run's trace ID is the one in the request's traceparent.
-    trace_id = secrets.token_hex(16)
-    headers = {"X-User": "ana", "traceparent": f"00-{trace_id}-{secrets.token_hex(8)}-01"}
-    run = await start(api, [change(merchant="M-08", pct=5)], headers=headers, wait_for={"awaiting_approval"})
+    trace_id, span_id = secrets.token_hex(16), secrets.token_hex(8)
+    headers = {"X-User": "ana", "traceparent": f"00-{trace_id}-{span_id}-01"}
+    # The same context is current too, so the header holds even if this process's httpx is instrumented.
+    caller = SpanContext(int(trace_id, 16), int(span_id, 16), is_remote=True, trace_flags=TraceFlags(1))
+    with trace.use_span(NonRecordingSpan(caller)):
+        run = await start(api, [change(merchant="M-08", pct=5)], headers=headers, wait_for={"awaiting_approval"})
     assert run["trace_id"] == trace_id
 
     events = (await api.get(f"/runs/{run['id']}/events")).json()
