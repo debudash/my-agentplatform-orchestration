@@ -19,6 +19,7 @@ from typing import Any
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
+from opentelemetry import propagate
 from pydantic import BaseModel
 from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -41,7 +42,15 @@ from yuno.gateway.anthropic_wire import (
 from yuno.gateway.cassettes import CassetteStore, cassette_key
 from yuno.gateway.pricing import cost_usd, worst_case_usd
 from yuno.gateway.spend import SpendLedger
-from yuno.observability.logging import get_logger, log_fields, register_secret, setup_logging
+from yuno.observability import tracing
+from yuno.observability.logging import (
+    get_logger,
+    log_fields,
+    register_secret,
+    run_id_var,
+    setup_logging,
+    step_id_var,
+)
 from yuno.settings import get_settings
 
 log = get_logger("yuno.gateway")
@@ -133,6 +142,43 @@ async def _attribution(request: Request) -> Attribution:
         return Attribution(run_id=step.run_id, step_id=step.id, purpose=purpose,
                            agent=agent.name if agent else None, agent_id=version.agent_id if version else None,
                            agent_limits=agent.limits if agent else None)
+
+
+class _JoinRunTrace:
+    """S12: put each model call in its Run's trace, under the Step's span, found from the call's attribution.
+
+    ISS-106: as an `@app.middleware("http")` function the span closed when the response headers were ready, before
+    the body was sent. As plain ASGI middleware the span wraps the whole exchange. The attribution is computed once
+    here and shared with the handler through `request.state` (it used to run twice per call).
+    """
+
+    def __init__(self, app_: Any) -> None:
+        self.app = app_
+
+    async def __call__(self, scope: dict, receive: Any, send: Any) -> None:
+        if scope["type"] != "http" or scope["path"] != "/v1/messages":
+            await self.app(scope, receive, send)
+            return
+        request = Request(scope)
+        who = await _attribution(request)
+        request.state.yuno_attribution = who
+        trace_id = await _run_trace_id(who.run_id) if who.run_id else None
+        if not trace_id:
+            with tracing.span("gateway.messages", propagate.extract(request.headers)):
+                await self.app(scope, receive, send)
+            return
+        run_id_var.set(str(who.run_id))
+        step_id_var.set(str(who.step_id) if who.step_id else None)
+        with tracing.child_of_step("gateway.messages", trace_id, who.step_id, who.run_id):
+            await self.app(scope, receive, send)
+
+
+async def _run_trace_id(run_id: uuid.UUID) -> str | None:
+    async with session_scope() as s:
+        return (await s.execute(select(Run.trace_id).where(Run.id == run_id))).scalar_one_or_none()
+
+
+app.add_middleware(_JoinRunTrace)
 
 
 def _budget_refusal(message: str, limit: GatewayLimit) -> GatewayRefusal:
@@ -349,7 +395,7 @@ async def messages(request: Request) -> Response:
     body: dict[str, Any] = await request.json()
     streamed = bool(body.get("stream"))
     requested = body.get("model", settings.default_agent_model)
-    who = await _attribution(request)
+    who = getattr(request.state, "yuno_attribution", None) or await _attribution(request)
     # ISS-080: the runtime's warm-up prompt gets a canned answer, with no model call and no metering.
     # ISS-086: any request with the warm-up header got it, even one attributed to a Run or Step, so an Agent's calls
     # could skip budgets and metering. Only a call that belongs to no Run and no Step is a warm-up now.
