@@ -91,15 +91,15 @@ async def _start(client: httpx.AsyncClient, kind: str, name: str, run_input: dic
     return r.json()["id"]
 
 
-async def _wait(client: httpx.AsyncClient, run_id: str, timeout: float) -> dict[str, Any]:
-    deadline = asyncio.get_running_loop().time() + timeout
+async def _wait(client: httpx.AsyncClient, run_id: str, wait_seconds: float) -> dict[str, Any]:
+    deadline = asyncio.get_running_loop().time() + wait_seconds
     while True:
         run = (await client.get(f"/runs/{run_id}")).json()
         if run["status"] in STOP_STATUSES:
             return run
         if asyncio.get_running_loop().time() > deadline:
             await client.post(f"/runs/{run_id}/cancel")
-            return {**run, "status": "eval_timeout", "status_reason": f"still {run['status']} after {timeout:.0f}s"}
+            return {**run, "status": "eval_timeout", "status_reason": f"still {run['status']} after {wait_seconds:.0f}s"}
         await asyncio.sleep(0.5)
 
 

@@ -1,11 +1,10 @@
 """S4: Eval Case files, evaluators and the report's gate, without services."""
 
 import pytest
-from pydantic import ValidationError
-
 from evals.case import EvalCase, load_cases
 from evals.evaluators import EVALUATORS, Observed
 from evals.report import gate_failures, summarise
+from pydantic import ValidationError
 
 
 def test_s4_ac3_case_files_validate_and_sit_in_their_split() -> None:
