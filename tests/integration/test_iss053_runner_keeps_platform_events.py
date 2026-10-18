@@ -19,7 +19,7 @@ async def test_iss053_eval_runner_keeps_events_that_belong_to_no_run(tmp_path: P
     marker = unique("iss053")
     async with session_scope() as s:
         await emit(s, None, "iss053_probe", {"marker": marker})  # run-less, like channel_status
-    done = _runner("--mode", "scripted", "--split", "dev", "--out", str(tmp_path))
+    done = _runner("--mode", "scripted", "--split", "dev", "--cases", "provider-spike-01", "--no-judge", "--out", str(tmp_path))
     assert done.returncode == 0, done.stdout + done.stderr
     async with session_scope() as s:
         kept = (await s.execute(select(Event).where(Event.run_id.is_(None), Event.type == "iss053_probe",

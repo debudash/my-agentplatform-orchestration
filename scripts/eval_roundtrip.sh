@@ -13,6 +13,7 @@ export ANTHROPIC_API_KEY=sk-ant-test-0000000000          # fake: the stub only c
 export ANTHROPIC_BASE_URL=http://anthropic-stub:8700
 export CASSETTE_DIR=/workspace/roundtrip-cassettes
 export SPEND_LEDGER_DIR=/workspace/roundtrip-spend
+export MSYS2_ENV_CONV_EXCL="CASSETTE_DIR;SPEND_LEDGER_DIR"  # Git Bash on Windows: keep these container paths
 cases="${CASES:-noise-01,provider-spike-01}"
 out=evals/reports/_smoke
 compose=(docker compose -p "$YUNO_TEST_PROJECT" -f compose.yaml -f compose.test.yaml)
