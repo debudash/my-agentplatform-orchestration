@@ -4,6 +4,9 @@
 set -euo pipefail
 repo_root="$(git rev-parse --show-toplevel)"
 work="$(mktemp -d)"
+# ISS-063: its own compose project and image tag, so it never reuses or replaces another checkout's images.
+export YUNO_TEST_PROJECT="yuno-clean-$(basename "$work" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9')"
+export YUNO_IMAGE_TAG="$YUNO_TEST_PROJECT"
 trap 'rm -rf "$work"' EXIT
 git clone --quiet "$repo_root" "$work/clone"
 cd "$work/clone"
