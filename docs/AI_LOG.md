@@ -38,3 +38,25 @@ An append-only record of every AI agent action in this repository. Hooks append 
 | 2026-10-18 | summary | Claude Code (Opus 5.5), S9 builder sub-agent | S9 | Built Schedules test-first: pure fire-time arithmetic (interval, cron with timezone/DST, once/delay), a SKIP LOCKED worker tick that creates each fire time's Run once under the unique key (savepoint), catch-up once/skip, schedules API (CRUD, enable/disable, fire-now) and Schedules page. The first integration run exposed ISS-003 (API committed after responding), fixed and logged. Added tzdata so zones resolve on Windows hosts. `/code-review` not yet run | dc57fd4..HEAD |
 | 2026-10-18 | summary | Claude Code (Opus 5.5), S9 builder sub-agent | S9 | Review fixes: rebased on main and renumbered the commit-before-response issue to ISS-003; per-schedule savepoint with catch-all; deleted target disables; skip decided by lag past a grace; narrowed IntegrityError; plain-language cron cadence; PUT keeps next fire; guarded descriptions; UI edit and JSON input; tests clean up their schedules; Schedule and Fire Time in GLOSSARY | 6a9c1cc..HEAD |
 | 2026-10-18 06:32 | auto | commit | main | Record hook-written AI log entries (1 files) | 6bf019e |
+| 2026-10-18 06:32 | auto | commit | main | Merge slice S9: schedules (reviewed) (2 files) | 7a31575 |
+| 2026-10-18 06:33 | auto | commit | main | Merge slice S9: schedules (reviewed) (2 files) | 7a31575 |
+| 2026-10-18 06:35 | auto | commit | main | Merge slice S9: schedules (reviewed) (2 files) | 7a31575 |
+| 2026-10-18 06:41 | auto | commit | main | Merge slice S9: schedules (reviewed) (2 files) | 7a31575 |
+| 2026-10-18 06:41 | auto | commit | main | Merge slice S9: schedules (reviewed) (2 files) | 7a31575 |
+| 2026-10-18 06:42 | auto | commit | main | Merge slice S9: schedules (reviewed) (2 files) | 7a31575 |
+| 2026-10-18 06:42 | auto | general-purpose | main | sub-agent finished | a6814becbddc85e25 |
+| 2026-10-18 06:43 | auto | commit | main | Merge slice S9: schedules (reviewed) (2 files) | 7a31575 |
+| 2026-10-18 06:43 | auto | commit | main | Merge slice S9: schedules (reviewed) (2 files) | 7a31575 |
+| 2026-10-18 06:44 | auto | commit | main | Merge slice S9: schedules (reviewed) (2 files) | 7a31575 |
+| 2026-10-18 06:44 | auto | commit | main | Merge slice S9: schedules (reviewed) (2 files) | 7a31575 |
+| 2026-10-18 06:44 | auto | commit | main | Merge slice S9: schedules (reviewed) (2 files) | 7a31575 |
+| 2026-10-18 06:44 | auto | commit | main | Merge slice S9: schedules (reviewed) (2 files) | 7a31575 |
+| 2026-10-18 06:45 | auto | commit | main | Merge slice S9: schedules (reviewed) (2 files) | 7a31575 |
+| 2026-10-18 06:45 | auto | commit | main | Merge slice S9: schedules (reviewed) (2 files) | 7a31575 |
+| 2026-10-18 06:45 | auto | commit | main | Merge slice S9: schedules (reviewed) (2 files) | 7a31575 |
+| 2026-10-18 06:46 | auto | commit | main | Merge slice S9: schedules (reviewed) (2 files) | 7a31575 |
+| 2026-10-18 06:46 | auto | commit | main | Merge slice S9: schedules (reviewed) (2 files) | 7a31575 |
+| 2026-10-18 06:54 | auto | commit | main | Merge slice S9: schedules (reviewed) (2 files) | 7a31575 |
+| 2026-10-18 06:56 | auto | commit | main | Merge slice S9: schedules (reviewed) (2 files) | 7a31575 |
+| 2026-10-18 06:57 | auto | commit | main | Merge slice S9: schedules (reviewed) (2 files) | 7a31575 |
+| 2026-10-18 06:57 | auto | general-purpose | main | sub-agent finished | ad0614c637be69531 |
