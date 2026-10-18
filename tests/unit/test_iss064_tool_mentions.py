@@ -23,6 +23,9 @@ def test_iss064_one_word_tools_count_only_in_backticks() -> None:
 
 
 def test_iss064_registry_is_exactly_the_mcp_tools() -> None:
+    from yuno.tools.sandbox_server import sandbox_mcp
     from yuno.tools.server import mcp
 
-    assert {t.name for t in asyncio.run(mcp.list_tools())} == set(PLATFORM_TOOLS)
+    # S11: the sandbox's own MCP server (sandbox-tools) serves the sandboxed Tools; together they are the registry.
+    served = {t.name for server in (mcp, sandbox_mcp) for t in asyncio.run(server.list_tools())}
+    assert served == set(PLATFORM_TOOLS)
