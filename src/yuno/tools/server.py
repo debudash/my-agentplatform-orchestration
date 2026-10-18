@@ -20,7 +20,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from yuno.db.events import emit
-from yuno.db.models import Run, Step
+from yuno.db.models import Run, RuntimeSlot, Step
 from yuno.db.session import session_scope
 from yuno.domain.models import (
     MAX_EVIDENCE_CHARS,
@@ -56,15 +56,16 @@ def _step_header(ctx: Context) -> str | None:
 
 
 async def _step_trace(step_header: str | None) -> tuple[uuid.UUID, uuid.UUID, str] | None:
-    """The Step and Run a call claims to belong to, and the Run's trace ID (admission is checked separately)."""
-    try:
-        step_id = uuid.UUID(step_header or "")
-    except ValueError:
+    """The Step and Run a call belongs to, and the Run's trace ID (admission is checked separately)."""
+    # ISS-107: after S3 the header holds the runtime slot's token, not a Step ID, so parsing it as a UUID found no
+    # Step and every tool call ran outside its Run's trace. The Step is the one leasing the slot, as for admission.
+    if not step_header:
         return None
     async with session_scope() as s:
-        row = (await s.execute(select(Step.run_id, Run.trace_id).join(Run, Run.id == Step.run_id)
-                               .where(Step.id == step_id))).first()
-    return (step_id, row[0], row[1]) if row and row[1] else None
+        row = (await s.execute(select(Step.id, Step.run_id, Run.trace_id)
+                               .join(RuntimeSlot, RuntimeSlot.step_id == Step.id).join(Run, Run.id == Step.run_id)
+                               .where(RuntimeSlot.token == step_header))).first()
+    return (row[0], row[1], row[2]) if row and row[2] else None
 
 
 async def _run(ctx: Context, tool: str, args: dict[str, Any],
