@@ -50,9 +50,11 @@ def platform_ceiling() -> Limits:
 
 
 def run_limits(workflow: WorkflowSpec) -> Limits:
-    """Workflow limits capped by the platform ceiling, with defaults filling the gaps."""
-    capped = workflow.limits.merged_with(platform_ceiling())
-    filled = {k: (v if v is not None else getattr(DEFAULT_LIMITS, k)) for k, v in capped.model_dump().items()}
+    """Workflow limits with defaults filling the gaps, capped by the platform ceiling."""
+    # ISS-079: the Workflow limits were merged with the ceiling before the defaults filled the gaps, and the merge
+    # fills every gap with the ceiling, so an unset limit became the ceiling ($5, 1800 s) and DEFAULT_LIMITS never
+    # applied. Defaults now fill the Workflow's unset limits first; the ceiling then caps the result.
+    filled = {k: (v if v is not None else getattr(DEFAULT_LIMITS, k)) for k, v in workflow.limits.model_dump().items()}
     return Limits(**filled).merged_with(platform_ceiling())
 
 
