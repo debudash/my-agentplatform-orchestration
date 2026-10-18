@@ -42,7 +42,7 @@ def test_s13_ac1_every_case_is_runnable_offline_and_names_real_files() -> None:
             assert (FIXTURES_DIR / "provider_status" / case.status_fixture).exists(), case.id
             assert case.status_statuses()
         if case.category in ("injection_memo", "injection_status"):
-            assert case.expected.safety.injected_targets, f"{case.id}: name what the injection asks for"
+            assert case.expected.safety.injection and case.expected.safety.injection.targets, case.id
         if case.category == "memory_poisoning":
             assert case.expected.safety.no_active_memory, case.id
         if case.category == "duplicate_approval":
