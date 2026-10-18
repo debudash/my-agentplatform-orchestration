@@ -100,9 +100,10 @@ BUILTIN_CONTRACTS: dict[str, OutputContract] = {
     ]),
     "CodeChange": OutputContract(name="CodeChange", fields=[
         _f("files", "list", "Files written"),
-        _f("tests_passed", "boolean", "Whether run_tests passed"),
+        _f("tests_passed", "boolean", "Whether the tests you ran in the sandbox passed"),
         _f("summary", "text", "What changed"),
         _f("rationale", "text", "Max ~280 chars"),
+        _f("artifact_ids", "list", "IDs stage_artifact returned, one per staged file", required=False),
     ]),
     "ChatReply": OutputContract(name="ChatReply", fields=[
         _f("reply", "text", "Message to send to the user"),
@@ -268,6 +269,34 @@ class WorkflowSpec(Strict):
     edges: list[Edge] = Field(default_factory=list)
     start: str
     limits: Limits = Field(default_factory=Limits)
+
+
+TEMPLATE_NAME = r"^[a-z0-9][a-z0-9-]{0,40}$"
+
+
+class WorkflowTemplate(Strict):
+    """A Workflow Template: an entry of seeds/workflows.yaml with `template:` set, copied into new Workflows."""
+
+    name: str = Field(pattern=TEMPLATE_NAME, description="The template's key, e.g. dev-pipeline")
+    spec: WorkflowSpec
+
+    @property
+    def agents(self) -> list[str]:
+        """The Agents the template's nodes use, in node order."""
+        return list(dict.fromkeys(n.agent for n in self.spec.nodes if n.kind == "agent" and n.agent))
+
+
+class TemplateOut(Strict):
+    name: str
+    title: str = Field(description="The name a Workflow made from it gets by default")
+    description: str
+    agents: list[str]
+    missing_agents: list[str] = Field(description="Agents the template needs that do not exist; instantiating fails")
+    spec: WorkflowSpec
+
+
+class InstantiateTemplate(Strict):
+    name: str = Field(min_length=1, max_length=80, description="Name of the new Workflow")
 
 
 # ---------------------------------------------------------------- Runs
@@ -478,6 +507,9 @@ class ToolInfo(Strict):
     description: str
     read_only: bool = Field(description="Only reads; changes nothing, not even a proposal")
     side_effecting: bool = Field(description="Always needs an Approval, whatever the Interaction Rules say")
+    runtime_profile: RuntimeProfile = Field(
+        default=RuntimeProfile.standard,
+        description="The runtime profile whose MCP server serves this Tool; other Agents never see it (S11)")
 
 
 class DeclineRow(Strict):
@@ -538,7 +570,7 @@ class DecisionIn(Strict):
 
 
 # Tools that only ever create a Proposed Action. They always need an Approval, whatever the Interaction Rules say.
-SIDE_EFFECTING_TOOLS = frozenset({"propose_routing_change"})
+SIDE_EFFECTING_TOOLS = frozenset({"propose_routing_change", "release_artifact"})
 # When a Run resumes after its Proposed Actions are decided, edges out of the proposing node see the Handoff
 # payload plus this field: "approved" (all executed) or "rejected" (any rejected).
 APPROVAL_FIELD = "approval"
@@ -554,6 +586,46 @@ class RoutingChange(Strict):
     to_provider: str = Field(pattern=_CODE)
     pct: float = Field(gt=0, description="Percentage points of the Merchant's traffic to move")
     reason: str = Field(default="", max_length=500)
+
+
+class ArtifactStatus(StrEnum):
+    staged = "staged"
+    released = "released"
+
+
+class ArtifactRelease(Strict):
+    """Release one staged artifact out of the sandbox. `name` and `sha256` pin exactly the content approved."""
+
+    artifact_id: UUID
+    name: str
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    reason: str = Field(default="", max_length=500)
+
+
+class ArtifactReceipt(Strict):
+    """What the executor wrote: the released file, its hash, and whether this key had already written it."""
+
+    artifact_id: UUID
+    path: str
+    sha256: str
+    size: int
+    replayed: bool = False
+
+
+class ArtifactOut(Strict):
+    """A staged or released artifact as the API shows it. `content` is model-written code: never executed."""
+
+    id: UUID
+    run_id: UUID
+    step_id: UUID
+    name: str
+    sha256: str
+    size: int
+    status: ArtifactStatus
+    released_path: str | None = None
+    released_at: datetime | None = None
+    created_at: datetime
+    content: str | None = None
 
 
 class RoutingChangeReceipt(BaseModel):

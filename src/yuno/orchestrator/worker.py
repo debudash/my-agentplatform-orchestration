@@ -14,7 +14,7 @@ from datetime import timedelta
 from typing import Any
 
 import httpx
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
 
 from yuno.db.events import emit
 from yuno.db.models import AgentVersion, Event, Handoff, Run, Step
@@ -27,6 +27,7 @@ from yuno.domain.models import (
     Limits,
     RunState,
     RunStatus,
+    RuntimeProfile,
     SkillCall,
     StepFailure,
     StepStatus,
@@ -34,7 +35,7 @@ from yuno.domain.models import (
 )
 from yuno.observability.logging import get_logger, log_fields, run_id_var, setup_logging, step_id_var
 from yuno.orchestrator import engine, prompts
-from yuno.runtime.opencode import OpenCodeRuntime, RuntimeSession, StepOutcome, StepSpec, runtime_for
+from yuno.runtime.opencode import RuntimeSession, StepOutcome, StepSpec, runtime_for
 from yuno.settings import get_settings
 
 log = get_logger("yuno.worker")
@@ -97,6 +98,16 @@ async def _set_step(step_id: uuid.UUID, **values) -> None:  # noqa: ANN003
         step = await s.get(Step, step_id)
         for k, v in values.items():
             setattr(step, k, v)
+
+
+async def _hold_lease(step_id: uuid.UUID) -> None:
+    """Renew a Step's lease while its runtime session is being created; `_supervise` renews it after that."""
+    lease = get_settings().lease_seconds
+    while True:
+        await asyncio.sleep(lease / 3)
+        async with session_scope() as s:
+            await s.execute(update(Step).where(Step.id == step_id, Step.status == StepStatus.running)
+                            .values(lease_until=engine.now() + timedelta(seconds=lease)))
 
 
 async def _has_handoff(step_id: uuid.UUID) -> bool:
@@ -230,7 +241,11 @@ async def execute_step(step_id: uuid.UUID) -> None:
     clean = False  # the session ended by itself with a Handoff: only then may its slot serve another Step
     skills_seen: set[str] = set()
     try:
-        session = await asyncio.wait_for(runtime.create_session(spec), timeout=max(deadline - loop.time(), 0.1))
+        holding = asyncio.create_task(_hold_lease(step.id))  # ISS-122: a sandboxed Step may wait for its turn
+        try:
+            session = await asyncio.wait_for(runtime.create_session(spec), timeout=max(deadline - loop.time(), 0.1))
+        finally:
+            holding.cancel()
         await _set_step(step.id, session_id=session.session_id, runtime=agent.runtime_profile.value)
         text_ = spec.user_message
         retries = limits.effective("handoff_retries")
@@ -378,12 +393,14 @@ async def main(concurrency: int = 4) -> None:
 
 
 async def _warm_up() -> None:
-    """Warm the standard runtime at start (ISS-080), retrying until OpenCode answers; Steps also wait for it."""
-    runtime = OpenCodeRuntime(get_settings().opencode_url)
-    for _ in range(60):
-        try:
-            await runtime.ensure_warm()
-            return
-        except httpx.HTTPError:
-            log.warning("runtime warm-up failed, retrying")
-            await asyncio.sleep(2)
+    """Warm both runtimes at start (ISS-080; the sandbox since S11), retrying until OpenCode answers; Steps also
+    wait for it."""
+    for runtime in (runtime_for(AgentSpec(name="warm-up")),
+                    runtime_for(AgentSpec(name="warm-up", runtime_profile=RuntimeProfile.sandboxed))):
+        for _ in range(60):
+            try:
+                await runtime.ensure_warm()
+                break
+            except httpx.HTTPError:
+                log.warning("runtime warm-up failed, retrying", extra=log_fields(runtime=runtime.base_url))
+                await asyncio.sleep(2)

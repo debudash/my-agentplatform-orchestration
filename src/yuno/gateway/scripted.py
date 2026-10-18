@@ -20,6 +20,10 @@ Results without one (errors, submit_handoff) are skipped, so the list is in tool
   "$evidence[0]"     the first tool result's ID; "$evidence[-1]" the most recent one's
                      (also substituted inside longer strings; left as-is if out of range)
   "$evidence_all"    every distinct ID, when it is the entire value; comma-joined inside a string
+Result placeholders (S11), for IDs a tool returns that the script can't know, and output of built-in tools:
+  "$data[-1].artifact_id"  the field from the most recent tool result whose `data` has that field (the value
+                           keeps its type when it is the entire string)
+  "$tool_text[-1]"         the full text of the most recent tool_result block (e.g. what `bash` printed)
 """
 
 import json
@@ -41,6 +45,8 @@ def resolve_tool_name(wanted: str, tools: list[dict[str, Any]]) -> str:
 
 
 _PLACEHOLDER = re.compile(r"\$evidence\[(-?\d+)\]")
+_DATA = re.compile(r"\$data\[(-?\d+)\]\.([A-Za-z_][A-Za-z0-9_]*)")
+_TEXT = re.compile(r"\$tool_text\[(-?\d+)\]")
 _MAX_DEPTH = 6
 
 
@@ -78,18 +84,64 @@ def evidence_ids(body: dict[str, Any]) -> list[str]:
     return found
 
 
+def _tool_results(body: dict[str, Any]) -> list[Any]:
+    return [block.get("content") for m in body.get("messages", []) if isinstance(m.get("content"), list)
+            for block in m["content"] if isinstance(block, dict) and block.get("type") == "tool_result"]
+
+
+def _result_data(value: Any, depth: int = 0) -> dict[str, Any] | None:
+    """The `data` object of one ToolResult, found by parsing its JSON layers like `_result_evidence`."""
+    if depth > _MAX_DEPTH:
+        return None
+    if isinstance(value, str):
+        try:
+            return _result_data(json.loads(value), depth + 1)
+        except ValueError:
+            return None
+    if isinstance(value, list):
+        return next((d for v in value if (d := _result_data(v, depth + 1)) is not None), None)
+    if isinstance(value, dict):
+        if "ok" in value and isinstance(value.get("data"), dict):
+            return value["data"]
+        inner = [v for k, v in value.items() if k != "untrusted_text"]
+        return next((d for v in inner if (d := _result_data(v, depth + 1)) is not None), None)
+    return None
+
+
+def _result_text(content: Any) -> str:
+    if isinstance(content, str):
+        return content
+    return "".join(b.get("text", "") for b in content or [] if isinstance(b, dict) and b.get("type") == "text")
+
+
 def resolve_placeholders(turn: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
     ids = evidence_ids(body)
     distinct = list(dict.fromkeys(ids))
+    results = _tool_results(body)
+    datas = [d for r in results if (d := _result_data(r)) is not None]
+    texts = [_result_text(r) for r in results]
 
     def one(match: re.Match) -> str:
         i = int(match.group(1))
         return ids[i] if -len(ids) <= i < len(ids) else match.group(0)
 
+    def field(match: re.Match) -> Any:  # S11: the i-th earlier result whose data has this field
+        i, name = int(match.group(1)), match.group(2)
+        having = [d[name] for d in datas if name in d]
+        return having[i] if -len(having) <= i < len(having) else match.group(0)
+
+    def text(match: re.Match) -> str:  # S11: what a built-in tool (e.g. bash) printed, to stage it as an artifact
+        i = int(match.group(1))
+        return texts[i] if -len(texts) <= i < len(texts) else match.group(0)
+
     def walk(value: Any) -> Any:
         if isinstance(value, str):
             if value == "$evidence_all":
                 return distinct
+            if whole := _DATA.fullmatch(value):
+                return field(whole)
+            value = _DATA.sub(lambda m: str(field(m)), value)
+            value = _TEXT.sub(text, value)
             return _PLACEHOLDER.sub(one, value.replace("$evidence_all", ", ".join(distinct)))
         if isinstance(value, list):
             return [walk(v) for v in value]

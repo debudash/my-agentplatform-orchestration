@@ -14,11 +14,15 @@ from pathlib import Path
 from pydantic import BaseModel
 from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from yuno.db.models import RuntimeSlot
 from yuno.db.session import session_scope
 
 SLOT_ROOT = Path("/workspace/slots")
+# S11 (A16): sandboxed Steps' throwaway workspaces live on the sandbox's own volume, which the standard runtime
+# never mounts; the worker mounts both to write slot configs.
+SANDBOX_SLOT_ROOT = Path("/sandbox-workspace/slots")
 
 
 def now() -> datetime:
@@ -39,35 +43,54 @@ def _slot(row: RuntimeSlot) -> Slot:
                 directory=row.directory, session_id=row.session_id)
 
 
-async def lease(config_hash: str, base_url: str, step_id: uuid.UUID, lease_seconds: int, cap: int) -> Slot:
-    """A free slot of this config for the Step: the lowest free one, else a new one, else wait for one."""
+async def lease(config_hash: str, base_url: str, step_id: uuid.UUID, lease_seconds: int, cap: int,
+                root: Path = SLOT_ROOT, exclusive: bool = False) -> Slot:
+    """A free slot of this config for the Step: the lowest free one, else a new one, else wait for one.
+
+    `exclusive`: the runtime holds at most one slot of any config at a time (the shared sandbox, ISS-122).
+    """
+    while True:
+        async with session_scope() as s:
+            slot = await _try_lease(s, config_hash, base_url, step_id, lease_seconds, cap, root, exclusive)
+        if slot is not None:
+            return slot
+        await asyncio.sleep(0.5)  # every slot of this config is busy, or the exclusive runtime is
+
+
+async def _try_lease(s: AsyncSession, config_hash: str, base_url: str, step_id: uuid.UUID, lease_seconds: int,
+                     cap: int, root: Path, exclusive: bool) -> Slot | None:
+    # ISS-122: sandboxed Steps ran side by side in the one opencode-sandbox, and a Step's bash could read the other's
+    # opencode.json, whose slot token let it call sandbox-tools as that Step (stage into its Run, submit its
+    # Handoff). Sandboxed slots are retired after their Step, so "no slot on this runtime" means no other Step is
+    # there; the advisory lock makes the check and the insert one step across workers.
+    if exclusive:
+        await s.execute(text("SELECT pg_advisory_xact_lock(hashtext(:u))"), {"u": base_url})
+        if (await s.execute(select(RuntimeSlot.token).where(RuntimeSlot.base_url == base_url).limit(1))).first():
+            return None
     # ISS-083: a slot whose lease had lapsed counted as free, but its dead worker's session could still be running
     # there and would reach the new Step through the same token. Only released slots are reused now; a lapsed one
     # is aborted and retired by the watchdog (take_stale), so this leases a new slot instead.
-    while True:
-        async with session_scope() as s:
-            row = (await s.execute(text("""
-                SELECT token FROM runtime_slots WHERE config_hash = :h AND step_id IS NULL
-                ORDER BY slot FOR UPDATE SKIP LOCKED LIMIT 1"""), {"h": config_hash})).first()
-            until = now() + timedelta(seconds=lease_seconds)
-            if row is not None:
-                slot = await s.get(RuntimeSlot, row[0])
-                slot.step_id, slot.leased_until, slot.last_used_at, slot.session_id = step_id, until, now(), None
-                return _slot(slot)
-            count, top = (await s.execute(select(func.count(), func.max(RuntimeSlot.slot))
-                                          .where(RuntimeSlot.config_hash == config_hash))).one()
-            if count < cap:
-                token = uuid.uuid4().hex
-                number = (top if top is not None else -1) + 1
-                directory = str(SLOT_ROOT / config_hash[:16] / f"{number}-{token[:8]}")
-                created = (await s.execute(insert(RuntimeSlot).values(
-                    token=token, config_hash=config_hash, slot=number, base_url=base_url, directory=directory,
-                    step_id=step_id, leased_until=until).on_conflict_do_nothing().returning(RuntimeSlot.token))).first()
-                if created is not None:
-                    return Slot(token=token, config_hash=config_hash, slot=number, base_url=base_url,
-                                directory=directory)
-                continue  # another worker took that slot number; look again
-        await asyncio.sleep(0.5)  # every slot of this config is busy
+    row = (await s.execute(text("""
+        SELECT token FROM runtime_slots WHERE config_hash = :h AND step_id IS NULL
+        ORDER BY slot FOR UPDATE SKIP LOCKED LIMIT 1"""), {"h": config_hash})).first()
+    until = now() + timedelta(seconds=lease_seconds)
+    if row is not None:
+        slot = await s.get(RuntimeSlot, row[0])
+        slot.step_id, slot.leased_until, slot.last_used_at, slot.session_id = step_id, until, now(), None
+        return _slot(slot)
+    count, top = (await s.execute(select(func.count(), func.max(RuntimeSlot.slot))
+                                  .where(RuntimeSlot.config_hash == config_hash))).one()
+    if count >= cap:
+        return None
+    token = uuid.uuid4().hex
+    number = (top if top is not None else -1) + 1
+    directory = str(root / config_hash[:16] / f"{number}-{token[:8]}")
+    created = (await s.execute(insert(RuntimeSlot).values(
+        token=token, config_hash=config_hash, slot=number, base_url=base_url, directory=directory,
+        step_id=step_id, leased_until=until).on_conflict_do_nothing().returning(RuntimeSlot.token))).first()
+    if created is None:  # another worker took that slot number; look again
+        return None
+    return Slot(token=token, config_hash=config_hash, slot=number, base_url=base_url, directory=directory)
 
 
 async def renew(token: str, step_id: uuid.UUID, lease_seconds: int) -> None:

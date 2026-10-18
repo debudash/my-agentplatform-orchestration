@@ -4,6 +4,7 @@ import { api, Schemas, streamUrl, TERMINAL } from "../api/client";
 import ApprovalsPanel from "../components/ApprovalsPanel";
 import HandoffTrail from "../components/HandoffTrail";
 import RoutingDecisions, { describeRoute } from "../components/RoutingDecisions";
+import RunArtifacts from "../components/RunArtifacts";
 import ToolCallsTable from "../components/ToolCallsTable";
 
 type Ev = Schemas["EventOut"];
@@ -65,6 +66,7 @@ export default function RunPage() {
       <HandoffTrail handoffs={run.handoffs} latestCall={latestCall} onSelect={setSelected} />
       <h3>Routing decisions</h3>
       <RoutingDecisions events={events} />
+      <RunArtifacts runId={id!} version={events.length} />
       <h3>Tool calls</h3>
       <ToolCallsTable calls={run.tool_calls} stepSeq={stepSeq} selected={selected} />
       <h3>Event Log <small>(live)</small></h3>

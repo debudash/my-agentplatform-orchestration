@@ -5,7 +5,7 @@ from pathlib import Path
 import yaml
 
 COMPOSE = yaml.safe_load((Path(__file__).parents[2] / "compose.yaml").read_text(encoding="utf-8"))
-SECRET_OWNERS = {"ANTHROPIC_API_KEY": {"gateway"},
+SECRET_OWNERS = {"ANTHROPIC_API_KEY": {"gateway", "gateway-sandbox"},  # ISS-123: the sandbox's gateway instance
                  "TELEGRAM_BOT_TOKEN": {"worker", "ingress"},
                  "TELEGRAM_WEBHOOK_SECRET": {"worker", "ingress"}}
 

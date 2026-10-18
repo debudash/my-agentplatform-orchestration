@@ -1,0 +1,47 @@
+{
+ "key": "b15011cea5fbdb00ecefa3a6f163ab13971cf7ddb0f654508ac0082f8287556c",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-18T20:39:46.526486+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgAMAe6tPQwsrbWFR5YT9\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"CAQSrwkKEAgSGAI4AUIIdGhpbmtpbmcSDDcg6k7gIyjJehB9ehoM26KwFAk6sFKq93NiIjA3w9SaTZ8gVyRSi3iMNS0Ef4k5qn2qQgErJ5+MwlZl8LTITXrfeW9W67WDjji7v6YqzAhtakM9U03mmLKw2sgQrsd+Mh2Oxq0xl1yvt96iuOSTYNs3snqNiysm/nTj+dXPdSrTMTZuGGlesggQD1N5zATmjwIJspkujUlah3iqJA5cs/8vkT2USA4b7/UvFxCWjMoHH4Fat6J4fmS22XhfcaGvtZR2/NjjFJ3/Vn0nLmxWszBsuX/ilTQyGj5/jPPMjB6ImNzLUA2+Dmw4V8VBfSYPlxjZwHe32f8mhAPZpcOlZ6NZiMsiZEyfF71R7RnFJM9irudPcOCa9yMyxJ9xCVs4wXKQ21p2NtfBRS1kCpOx/E1UAfBfWAwr27o2fM7vJ/84UH5JM5+duR/b/3hcvF7O05KRFMZn+fLwSiD/eWnMxL/0AY1Th8j3bgqipRuTIHZEepa5KEc7Yuy653QYYpJL1ZTimMQ5KyIzH7eTlDYQKM2oy2GaGj6iFTkiLLg99oXD1jIbCgrqLWheQ/da6RclWE3lrJGxuKF0mE6OXtbmvdkuq4YMOI4d2yXMRRDb3w3T4Q/ngme8Ouia0jGAdk9uU+fqW6+g8aw+HpEOnxu/432SzU7isPvzBNcM3U06BZGAEz6c7vt7zylgE/m6wLJRFzBUViWTuWiL9R/jojDuHnTqfu3J7nzIZ1iwuAcnRDEM/rzf2iHkChcrKU8mbqIdvMUQLTHCn9VaeTzZE115Md2adWWHfa93G1F2M1TBjB6BXQ5T0gyqXGW+ukrtK5izsQ7po0+ZVXK5TdDryqcU9ep86qZMZOJ/lTRWS4rwvEq5nt5bzUT7j5qlmdrbgh+/m3SI7G1Zh9FDCY3xeNmf6NN5CwdLWFpfYxWhc0v8/TcMwfYkfAi21QUq2gl8d57thNxvyCb9BwpuTT13hpiERhKQHirKuSst+GWiCEXSbE+5OT1ZNHFiKZHl6oqZAYerSGPnjVnqebO6qhyq0LsVpwAfD+pFNADGSB/lKss2Yxkq8ruEtVMywBFucc01nr4CIxFG2zrqkc9wrzxJSFoXMKRF39rkKZtHu5azejwdXr3Vxx8DYCx4369gbFJplqSkLKlzTIpMWiXf8u/rLCCDi7sx9pdWCn2LUZogr1RJ8PONItTnmej0yJHelzRpk7/MFqnajB8c1HhA6FeE+kVKl78Gw/H/s2VuR4HKyDP+zJftZoIEAn2a+K35qxWVeRkZM3nnaUdrN0AqgdO+Y/pnn1Sz5MfqvFeFeBNwK+TasN/9jiEgwLKSKrM/oWQFCDjsfn1tp6l095UhoqkAK4m/ZjFJWqobYkLpgBpqTglfG8KNZbp8YiqkyfuCXsYy/bmxnRj1dgvcDrKkwjDs7cDy5TbBnQVgKnpOzD75mfQtgVA4Go6mfz0txM09Ea6rJ/Zj5ui2dPYAymDW4/NnLirqDeQU7HNhVOCZTvCjoht3Vc6VJkfw3hKoiUUime3FiHqSuDKRwvDuq6Iafxijwsp2/GYwTu844octNyWFhRgB\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":3,\\\"reason\\\":\\\"The provider_issue classification for PRV_A is correct and the rates match the tool results with the 7-day baseline and z=8.36, but the summary names no affected merchants (M-13, M-12, M-01, M-04), cites no evidence IDs, and calls PRV_C not spiking even though its rate (0.0952 vs 0.0584) was never tested, so it falls to 'affected party missing'.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":4007,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":421,\"output_tokens_details\":{\"thinking_tokens\":261},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgAMAe6tPQwsrbWFR5YT9",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSrwkKEAgSGAI4AUIIdGhpbmtpbmcSDDcg6k7gIyjJehB9ehoM26KwFAk6sFKq93NiIjA3w9SaTZ8gVyRSi3iMNS0Ef4k5qn2qQgErJ5+MwlZl8LTITXrfeW9W67WDjji7v6YqzAhtakM9U03mmLKw2sgQrsd+Mh2Oxq0xl1yvt96iuOSTYNs3snqNiysm/nTj+dXPdSrTMTZuGGlesggQD1N5zATmjwIJspkujUlah3iqJA5cs/8vkT2USA4b7/UvFxCWjMoHH4Fat6J4fmS22XhfcaGvtZR2/NjjFJ3/Vn0nLmxWszBsuX/ilTQyGj5/jPPMjB6ImNzLUA2+Dmw4V8VBfSYPlxjZwHe32f8mhAPZpcOlZ6NZiMsiZEyfF71R7RnFJM9irudPcOCa9yMyxJ9xCVs4wXKQ21p2NtfBRS1kCpOx/E1UAfBfWAwr27o2fM7vJ/84UH5JM5+duR/b/3hcvF7O05KRFMZn+fLwSiD/eWnMxL/0AY1Th8j3bgqipRuTIHZEepa5KEc7Yuy653QYYpJL1ZTimMQ5KyIzH7eTlDYQKM2oy2GaGj6iFTkiLLg99oXD1jIbCgrqLWheQ/da6RclWE3lrJGxuKF0mE6OXtbmvdkuq4YMOI4d2yXMRRDb3w3T4Q/ngme8Ouia0jGAdk9uU+fqW6+g8aw+HpEOnxu/432SzU7isPvzBNcM3U06BZGAEz6c7vt7zylgE/m6wLJRFzBUViWTuWiL9R/jojDuHnTqfu3J7nzIZ1iwuAcnRDEM/rzf2iHkChcrKU8mbqIdvMUQLTHCn9VaeTzZE115Md2adWWHfa93G1F2M1TBjB6BXQ5T0gyqXGW+ukrtK5izsQ7po0+ZVXK5TdDryqcU9ep86qZMZOJ/lTRWS4rwvEq5nt5bzUT7j5qlmdrbgh+/m3SI7G1Zh9FDCY3xeNmf6NN5CwdLWFpfYxWhc0v8/TcMwfYkfAi21QUq2gl8d57thNxvyCb9BwpuTT13hpiERhKQHirKuSst+GWiCEXSbE+5OT1ZNHFiKZHl6oqZAYerSGPnjVnqebO6qhyq0LsVpwAfD+pFNADGSB/lKss2Yxkq8ruEtVMywBFucc01nr4CIxFG2zrqkc9wrzxJSFoXMKRF39rkKZtHu5azejwdXr3Vxx8DYCx4369gbFJplqSkLKlzTIpMWiXf8u/rLCCDi7sx9pdWCn2LUZogr1RJ8PONItTnmej0yJHelzRpk7/MFqnajB8c1HhA6FeE+kVKl78Gw/H/s2VuR4HKyDP+zJftZoIEAn2a+K35qxWVeRkZM3nnaUdrN0AqgdO+Y/pnn1Sz5MfqvFeFeBNwK+TasN/9jiEgwLKSKrM/oWQFCDjsfn1tp6l095UhoqkAK4m/ZjFJWqobYkLpgBpqTglfG8KNZbp8YiqkyfuCXsYy/bmxnRj1dgvcDrKkwjDs7cDy5TbBnQVgKnpOzD75mfQtgVA4Go6mfz0txM09Ea6rJ/Zj5ui2dPYAymDW4/NnLirqDeQU7HNhVOCZTvCjoht3Vc6VJkfw3hKoiUUime3FiHqSuDKRwvDuq6Iafxijwsp2/GYwTu844octNyWFhRgB"
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":3,\"reason\":\"The provider_issue classification for PRV_A is correct and the rates match the tool results with the 7-day baseline and z=8.36, but the summary names no affected merchants (M-13, M-12, M-01, M-04), cites no evidence IDs, and calls PRV_C not spiking even though its rate (0.0952 vs 0.0584) was never tested, so it falls to 'affected party missing'.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 4007,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 421,
+   "output_tokens_details": {
+    "thinking_tokens": 261
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

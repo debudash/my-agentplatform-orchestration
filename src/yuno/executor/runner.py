@@ -2,20 +2,25 @@
 resumes Runs once every action of the awaiting Step is decided. The model is never involved (ADR 0005)."""
 
 import asyncio
+import hashlib
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 
 import httpx
 from sqlalchemy import select, text, update
 
 from yuno.db.events import emit
-from yuno.db.models import Approval, ProposedAction, Run, Step
+from yuno.db.models import Approval, Artifact, ProposedAction, Run, Step
 from yuno.db.session import session_scope
 from yuno.domain.models import (
     RESOLVED_ACTION_STATUSES,
+    ArtifactReceipt,
+    ArtifactRelease,
+    ArtifactStatus,
     ProposedActionKind,
     RoutingChange,
     RoutingChangeReceipt,
@@ -54,9 +59,53 @@ async def _call_routing(args: dict[str, Any], key: str) -> dict[str, Any]:
     return {"change_id": receipt.id, "replayed": receipt.replayed, "receipt": receipt.model_dump(mode="json")}
 
 
+def _write_release(folder: Path, name: str, content: bytes, digest: str) -> bool:
+    """Write the file and its .sha256 next to it. False when exactly this content is already there (a replay)."""
+    target = folder / name
+    if target.is_file():
+        if hashlib.sha256(target.read_bytes()).hexdigest() == digest:
+            return False
+        raise Permanent(f"a different {name} was already released for this Run")
+    folder.mkdir(parents=True, exist_ok=True)
+    partial = folder / f".{name}.partial"
+    partial.write_bytes(content)
+    partial.replace(target)  # atomic: a reader sees the whole file or none
+    (folder / f"{name}.sha256").write_text(f"{digest}  {name}\n", encoding="utf-8")
+    return True
+
+
+async def _release_artifact(args: dict[str, Any], key: str) -> dict[str, Any]:
+    """S11-AC3: copy exactly the approved artifact out of the store as a file. It is written, never executed."""
+    release = ArtifactRelease.model_validate(args)
+    async with session_scope() as s:
+        artifact = await s.get(Artifact, release.artifact_id)
+        if artifact is None:
+            raise Permanent(f"artifact {release.artifact_id} does not exist")
+        content, run_id = artifact.content.encode("utf-8"), artifact.run_id
+    digest = hashlib.sha256(content).hexdigest()
+    if digest != release.sha256 or artifact.name != release.name:  # the approval covers these bytes only
+        raise Permanent("the stored artifact differs from the one approved")
+    folder = Path(get_settings().released_dir) / str(run_id)
+    try:
+        written = await asyncio.to_thread(_write_release, folder, release.name, content, digest)
+    except OSError as exc:  # a full or unmounted volume may recover; the same key retries
+        raise Transient(f"release directory: {exc}") from exc
+    path = str(folder / release.name)
+    async with session_scope() as s:
+        row = await s.get(Artifact, release.artifact_id, with_for_update=True)
+        replayed = not written or row.status == ArtifactStatus.released
+        if row.status != ArtifactStatus.released:
+            row.status, row.released_path, row.released_at = ArtifactStatus.released, path, engine.now()
+            row.released_by_action = (await s.execute(select(ProposedAction.id).where(
+                ProposedAction.idempotency_key == key))).scalar_one_or_none()
+    receipt = ArtifactReceipt(artifact_id=release.artifact_id, path=path, sha256=digest, size=len(content),
+                              replayed=replayed)
+    return receipt.model_dump(mode="json")
+
+
 # The target system for each Side-effecting Tool: stored arguments + idempotency key -> result.
 Target = Callable[[dict[str, Any], str], Awaitable[dict[str, Any]]]
-TARGETS: dict[str, Target] = {"propose_routing_change": _call_routing}
+TARGETS: dict[str, Target] = {"propose_routing_change": _call_routing, "release_artifact": _release_artifact}
 
 
 def target_for(tool: str) -> Target:

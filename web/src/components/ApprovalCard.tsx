@@ -23,6 +23,22 @@ export function blockedReason(me: Me | undefined, a: Action): string {
   return "";
 }
 
+/** S11: what a release would copy out of the sandbox. Model-written code: shown as text, never run. */
+function ArtifactPreview({ id }: { id: string }) {
+  const [artifact, setArtifact] = useState<Schemas["ArtifactOut"]>();
+  useEffect(() => {
+    api.GET("/artifacts/{artifact_id}", { params: { path: { artifact_id: id } } }).then(({ data }) => setArtifact(data));
+  }, [id]);
+  if (!artifact) return null;
+  return (
+    <details className="artifact">
+      <summary>{artifact.name} · {artifact.size} bytes · sha256 <code>{artifact.sha256.slice(0, 12)}</code> ·{" "}
+        {artifact.status} (model-written code; review before approving)</summary>
+      <pre>{artifact.content}</pre>
+    </details>
+  );
+}
+
 export default function ApprovalCard({ action, onDecided }: { action: Action; onDecided?: () => void }) {
   const me = useMe();
   const [reason, setReason] = useState("");
@@ -51,6 +67,8 @@ export default function ApprovalCard({ action, onDecided }: { action: Action; on
       <table className="args"><tbody>
         {Object.entries(args).map(([k, v]) => <tr key={k}><th>{k}</th><td>{String(v)}</td></tr>)}
       </tbody></table>
+      {action.tool === "release_artifact" && typeof args.artifact_id === "string" &&
+        <ArtifactPreview id={args.artifact_id} />}
       <p className="meta">evidence:{" "}
         {action.evidence.map((e) => (
           <Link key={e.evidence_id} className="chip" to={`/runs/${action.run_id}#${e.tool_call_id ?? ""}`}

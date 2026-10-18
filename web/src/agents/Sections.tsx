@@ -86,7 +86,10 @@ export function ToolsSection({ spec, errors, onChange, tools }: SectionProps & {
               <td><code>{t.name}</code><div className="meta tool-desc">{t.description}</div><Errors messages={messages} /></td>
               <td>{t.side_effecting ? <span className="badge s-pending">side-effecting</span>
                 : t.read_only ? <span className="badge s-completed">read-only</span>
-                  : <span className="badge">writes a proposal</span>}</td>
+                  : <span className="badge">writes a proposal</span>}
+                {(t.runtime_profile ?? "standard") !== (spec.runtime_profile ?? "standard") && <div className="meta"
+                  title="Each runtime profile has its own tool server; this Agent never sees this Tool (S11)">
+                  {t.runtime_profile ?? "standard"} Agents only</div>}</td>
               <td>{!on ? <span className="meta">—</span> : t.side_effecting
                 ? <span className="badge s-pending locked" title="Decision C3: Interaction Rules can't loosen this">
                   🔒 always needs approval</span>
@@ -134,7 +137,9 @@ export function RuntimeSection({ spec, errors, onChange }: SectionProps) {
       <label><input type="radio" checked={spec.runtime_profile === "sandboxed"}
         onChange={() => onChange({ runtime_profile: "sandboxed" })} /> sandboxed
         <span className="meta">may use the shell and edit files, so it runs on the separate sandbox runtime
-          (opencode-sandbox), never the standard one. Give it only to Agents that need shell access.</span></label>
+          (opencode-sandbox), never the standard one. The sandbox reaches only the model and its own Tools
+          (<code>stage_artifact</code>); its code leaves only through an approved <code>release_artifact</code>.
+          Give it only to Agents that need shell access.</span></label>
       <Errors messages={errorsAt(errors, "runtime_profile")} />
     </fieldset>
   );

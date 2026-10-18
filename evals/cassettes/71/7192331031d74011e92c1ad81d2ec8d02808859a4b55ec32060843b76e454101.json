@@ -1,0 +1,47 @@
+{
+ "key": "7192331031d74011e92c1ad81d2ec8d02808859a4b55ec32060843b76e454101",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-18T20:37:44.668965+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgAM1TZNZnx6zqJN24JST\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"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\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":4,\\\"reason\\\":\\\"The reply is brief, names PRV_B, matches the tool data (0.4038 as 40.4%, 21/52, baseline 0.051 as 5.1%, z 11.57) and points to /triage, but it presents the figure as the current last hour without passing on the stale as_of timestamp (2026-10-15) that the agent itself flagged in its rationale.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":1753,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":588,\"output_tokens_details\":{\"thinking_tokens\":442},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgAM1TZNZnx6zqJN24JST",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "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"
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":4,\"reason\":\"The reply is brief, names PRV_B, matches the tool data (0.4038 as 40.4%, 21/52, baseline 0.051 as 5.1%, z 11.57) and points to /triage, but it presents the figure as the current last hour without passing on the stale as_of timestamp (2026-10-15) that the agent itself flagged in its rationale.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 1753,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 588,
+   "output_tokens_details": {
+    "thinking_tokens": 442
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

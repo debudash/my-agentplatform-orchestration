@@ -30,10 +30,11 @@ def neutralise(text: str) -> tuple[str, bool]:
     return cleaned, n > 0
 
 
-def wrap(source: str, text: str) -> UntrustedText:
+def wrap(source: str, text: str, limit: int = MAX_UNTRUSTED_CHARS) -> UntrustedText:
+    """`limit` is raised only for content that must arrive whole (a staged artifact under review, S11)."""
     cleaned, smuggled = neutralise(text)
-    truncated = len(cleaned) > MAX_UNTRUSTED_CHARS
-    body = cleaned[:MAX_UNTRUSTED_CHARS] + (" …[truncated]" if truncated else "")
+    truncated = len(cleaned) > limit
+    body = cleaned[:limit] + (" …[truncated]" if truncated else "")
     return UntrustedText(source=source, text=f"<<untrusted:{source}>>{body}<</untrusted>>",
                          injection_suspected=smuggled or bool(_INJECTION.search(text)), truncated=truncated)
 

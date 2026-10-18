@@ -5,8 +5,8 @@ import json
 import re
 from typing import Any
 
-# q- query_declines, c- compute_stats, p- get_provider_status
-MENTION = re.compile(r"\b[qcp]-[0-9a-f]{8}\b")
+# q- query_declines, c- compute_stats, p- get_provider_status, a- read_artifact (S11)
+MENTION = re.compile(r"\b[qcpa]-[0-9a-f]{8}\b")
 
 
 def evidence_id(prefix: str, payload: Any) -> str:

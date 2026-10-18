@@ -22,9 +22,13 @@ services:
     environment:
       <<: *test-telegram
       TEST_FAULT_INJECTION: "true"  # ISS-082 test: a Run input can make the worker raise once; tests only
+    volumes: [released:/app/data/released]  # S11: a project volume, not the host's data/released
   tools:
     environment:
       INTERACTION_APPROVAL_WAIT_SECONDS: "20"  # a held Interaction Rule call gives up after 20 s in tests
+  sandbox-tools:
+    environment:
+      INTERACTION_APPROVAL_WAIT_SECONDS: "20"
   gateway:
     environment:
       TEST_CAPTURE_PROMPTS: "true"  # scripted_prompt events for S8 tests; never set outside tests
@@ -90,3 +94,7 @@ services:
       YUNO_TEST_LIVE_CASSETTES: /workspace/live-cassettes
       YUNO_TEST_LIVE_SPEND: /workspace/live-spend
       YUNO_TEST_FAKE_KEY: sk-ant-test-0000000000
+    volumes: [released:/app/data/released]  # S11 tests read what the executor released
+
+volumes:
+  released: {}

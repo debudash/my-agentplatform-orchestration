@@ -29,3 +29,34 @@
       label: approver rejected
       condition: {predicates: [{field: approval, op: "==", value: rejected}]}
     - {id: finish, source: operator, target: done, is_default: true}
+
+- name: Dev pipeline
+  template: dev-pipeline
+  description: >-
+    The Coder writes and tests code in a network-isolated sandbox and stages it, the CodeReviewer reads the staged
+    artifact and approves it or sends it back, and the Deployer proposes its release, which a human approver
+    decides on. Code leaves the sandbox only through that approved release.
+  start: coder
+  nodes:
+    - {id: coder, kind: agent, agent: Coder, label: Write and test code, position: {x: 0, y: 0}}
+    - {id: review, kind: agent, agent: CodeReviewer, label: Review the artifact, position: {x: 260, y: 0}}
+    - {id: deploy, kind: agent, agent: Deployer, label: Propose release, position: {x: 520, y: 0}}
+    - {id: done, kind: end, end_status: completed, label: Released, position: {x: 780, y: 0}}
+    - {id: failed, kind: end, end_status: failed, label: Not approved in review, position: {x: 260, y: 160}}
+    - {id: declined, kind: end, end_status: rejected, label: Release rejected, position: {x: 520, y: 160}}
+  edges:
+    - {id: to_review, source: coder, target: review, is_default: true}
+    - id: send_back
+      source: review
+      target: coder
+      label: send back with feedback
+      condition: {predicates: [{field: verdict, op: "==", value: reject}]}
+      max_traversals: 2
+      on_exhausted: failed
+    - {id: approved, source: review, target: deploy, is_default: true, label: approved}
+    - id: release_rejected
+      source: deploy
+      target: declined
+      label: approver rejected
+      condition: {predicates: [{field: approval, op: "==", value: rejected}]}
+    - {id: finish, source: deploy, target: done, is_default: true}

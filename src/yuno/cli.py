@@ -22,6 +22,7 @@ def main() -> None:
     w.add_argument("--concurrency", type=int, default=None, help="default: WORKER_CONCURRENCY (4)")
     sub.add_parser("gateway")
     sub.add_parser("tools")
+    sub.add_parser("sandbox-tools")
     sub.add_parser("ingress")
     sub.add_parser("migrate")
     seed = sub.add_parser("seed")
@@ -42,6 +43,8 @@ def main() -> None:
             _serve("yuno.gateway.app:app", 8200)
         case "tools":
             _serve("yuno.tools.server:create_app", 8100, factory=True)
+        case "sandbox-tools":  # S11: the only MCP server the sandbox reaches (A26)
+            _serve("yuno.tools.sandbox_server:create_app", 8110, factory=True)
         case "ingress":
             _serve("yuno.channels.ingress:app", 8500)
         case "migrate":

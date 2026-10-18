@@ -80,6 +80,10 @@ _Avoid_: Sign-off, confirmation
 A per-Agent setting for which non-side-effecting Tools it may use without asking a human.
 _Avoid_: Permission, policy
 
+**Artifact**:
+A text file a sandboxed Agent staged for review. It leaves the sandbox only when an Approval releases exactly its hashed content; the platform never executes it.
+_Avoid_: Output file, build, deliverable
+
 ## Payments (demo domain)
 
 **Provider**:

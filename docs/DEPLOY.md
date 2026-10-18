@@ -51,6 +51,19 @@ Each local guarantee maps to a managed control:
 | Observability | OTel → optional Jaeger, `/metrics` | ADOT → X-Ray / CloudWatch, Amazon Managed Prometheus, alarms on queue depth, spend and watchdog terminations |
 | CI/CD | Pipeline defined but disabled | lint → unit → integration → **eval gate** → build → staging smoke and safety → canary → monitor |
 
+### The sandbox in production (S11)
+Locally one long-lived `opencode-sandbox` container serves sandboxed Steps one at a time. In production each guarantee becomes a managed control, and the sandbox becomes one per Step:
+
+| Guarantee | Local | AWS |
+|---|---|---|
+| Reaches only the gateway and sandbox-tools | `sandbox` network, `internal: true`, three members | Its own private subnet with no NAT or internet gateway; a security group whose only egress rules are to the gateway's and sandbox-tools' security groups; VPC endpoints only for ECR and CloudWatch Logs |
+| Throwaway workspace | One directory per Step on the `sandbox-workspace` volume, removed after the Step; one Step at a time | One Fargate task per sandboxed Step (Firecracker micro-VM), started by the worker through `ecs:RunTask` and stopped after the Step, with ephemeral storage only, so no state (workspace or OpenCode's own session history) outlives a Step |
+| Hardening | Non-root, read-only root, tmpfs homes, no capabilities, `no-new-privileges`, pid/memory/CPU limits | Same task-definition settings (`readonlyRootFilesystem`, `user`, Linux parameters with no added capabilities), CPU/memory limits per task, no task role permissions |
+| No secrets | No environment at all | No task role, no Secrets Manager access, nothing in the task definition but the image |
+| Narrow write path | `sandbox-tools` with the `yuno_sandbox_tools` database role | The same service on ECS with its own IAM-authenticated RDS user holding the same grants |
+| Approved releases only | The executor writes `data/released/<run id>/<name>` + `.sha256` | The executor writes to an S3 bucket only it can write to (bucket policy), with Object Lock, the SHA-256 as the object checksum, and the Approval ID as object metadata; delivery pipelines read from there |
+| Model calls metered | The gateway refuses unattributed calls from the sandbox's address | Same rule keyed on the sandbox subnet's CIDR instead of one container's address |
+
 ### Why not Railway
 We checked Railway for a hosted demo (2026-10-17). Every service could run there **except the code-execution sandbox**:
 - every service in an environment can reach every other one, and there are no network policies;
