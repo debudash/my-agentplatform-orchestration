@@ -16,10 +16,7 @@ An append-only record of every AI agent action in this repository. Hooks append 
 | 2026-10-18 06:10 | summary | Claude Code (Opus 5.5), main session | S0 | Built tracer bullet (15 tests green, clean-clone passed). /code-review: Standards 5 hard + judgement calls, Spec 5 missing + 5 wrong. Fixed ISS-001 (secret scope) and ISS-002 (cassette keys); remaining findings assigned to S1/S3/S4/S12 in ISSUE_LOG | 1a9231e..61671e7 |
 | 2026-10-18 05:52 | auto | commit | main | Log S0 review findings, AI log hooks and helper scripts (4 files) | 4426cd4 |
 | 2026-10-18 06:06 | auto | commit | main | Log S0 review findings, AI log hooks and helper scripts (4 files) | 4426cd4 |
-| 2026-10-18 06:06 | auto | commit | main | Log S0 review findings, AI log hooks and helper scripts (4 files) | 4426cd4 |
 | 2026-10-18 06:11 | auto | commit | main | Log S0 review findings, AI log hooks and helper scripts (4 files) | 4426cd4 |
-| 2026-10-18 06:14 | auto | commit | main | Log S0 review findings, AI log hooks and helper scripts (4 files) | 4426cd4 |
-| 2026-10-18 06:14 | auto | commit | main | Log S0 review findings, AI log hooks and helper scripts (4 files) | 4426cd4 |
 | 2026-10-18 06:14 | auto | commit | main | Log S0 review findings, AI log hooks and helper scripts (4 files) | 4426cd4 |
 | 2026-10-18 06:17 | auto | commit | main | Log S0 review findings, AI log hooks and helper scripts (4 files) | 4426cd4 |
 | 2026-10-18 06:19 | auto | commit | main | Log S0 review findings, AI log hooks and helper scripts (4 files) | 4426cd4 |
@@ -30,8 +27,6 @@ An append-only record of every AI agent action in this repository. Hooks append 
 | 2026-10-18 06:21 | auto | general-purpose | main | sub-agent finished | aadc98c9cbe17b679 |
 | 2026-10-18 06:21 | auto | commit | main | Correct integration-test isolation rule: unique data and cleanup, not rollback (3 files) | 6330069 |
 | 2026-10-18 06:22 | auto | commit | main | Correct integration-test isolation rule: unique data and cleanup, not rollback (3 files) | 6330069 |
-| 2026-10-18 06:22 | auto | commit | main | Correct integration-test isolation rule: unique data and cleanup, not rollback (3 files) | 6330069 |
-| 2026-10-18 06:22 | auto | commit | main | Correct integration-test isolation rule: unique data and cleanup, not rollback (3 files) | 6330069 |
 | 2026-10-18 06:22 | auto | general-purpose | main | sub-agent finished | a6ac1e1aa9a8c743a |
 | 2026-10-18 06:23 | auto | commit | main | Correct integration-test isolation rule: unique data and cleanup, not rollback (3 files) | 6330069 |
 | 2026-10-18 06:23 | auto | commit | main | Decide: chat starts Workflows only on an explicit /triage command (2 files) | 81fab6e |
@@ -40,3 +35,6 @@ An append-only record of every AI agent action in this repository. Hooks append 
 | 2026-10-18 06:30 | auto | commit | main | Decide: chat starts Workflows only on an explicit /triage command (2 files) | 81fab6e |
 | 2026-10-18 06:31 | auto | commit | main | Decide: chat starts Workflows only on an explicit /triage command (2 files) | 81fab6e |
 | 2026-10-18 06:31 | auto | general-purpose | main | sub-agent finished | a26ca79586b521a1d |
+| 2026-10-18 | summary | Claude Code (Opus 5.5), S9 builder sub-agent | S9 | Built Schedules test-first: pure fire-time arithmetic (interval, cron with timezone/DST, once/delay), a SKIP LOCKED worker tick that creates each fire time's Run once under the unique key (savepoint), catch-up once/skip, schedules API (CRUD, enable/disable, fire-now) and Schedules page. The first integration run exposed ISS-003 (API committed after responding), fixed and logged. Added tzdata so zones resolve on Windows hosts. `/code-review` not yet run | dc57fd4..HEAD |
+| 2026-10-18 | summary | Claude Code (Opus 5.5), S9 builder sub-agent | S9 | Review fixes: rebased on main and renumbered the commit-before-response issue to ISS-003; per-schedule savepoint with catch-all; deleted target disables; skip decided by lag past a grace; narrowed IntegrityError; plain-language cron cadence; PUT keeps next fire; guarded descriptions; UI edit and JSON input; tests clean up their schedules; Schedule and Fire Time in GLOSSARY | 6a9c1cc..HEAD |
+| 2026-10-18 06:32 | auto | commit | main | Record hook-written AI log entries (1 files) | 6bf019e |

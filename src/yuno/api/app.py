@@ -52,6 +52,10 @@ app = FastAPI(title="Yuno Agent Platform API", version="0.1.0", lifespan=lifespa
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 
+# ISS-003: a 201 or 204 reached the client before its transaction committed, so the next request
+# could miss the write (POST /schedules saw "unknown Agent" right after POST /agents). FastAPI ends
+# yield dependencies after the response by default; every route takes this one with scope="function",
+# so the commit (or its failure) happens before anything is sent.
 async def db() -> AsyncIterator[AsyncSession]:
     async with get_sessionmaker()() as session:
         try:
@@ -80,7 +84,7 @@ async def healthz() -> dict[str, str]:
 
 
 @app.get("/readyz", tags=["ops"])
-async def readyz(session: AsyncSession = Depends(db)) -> dict[str, str]:
+async def readyz(session: AsyncSession = Depends(db, scope="function")) -> dict[str, str]:
     await session.execute(text("SELECT 1"))
     return {"status": "ready", "model_mode": get_settings().effective_gateway_mode}
 
@@ -100,20 +104,20 @@ async def _agent_out(session: AsyncSession, agent: Agent) -> schemas.AgentOut:
 
 
 @app.get("/agents", tags=["agents"])
-async def list_agents(session: AsyncSession = Depends(db)) -> list[schemas.AgentOut]:
+async def list_agents(session: AsyncSession = Depends(db, scope="function")) -> list[schemas.AgentOut]:
     agents = (await session.execute(select(Agent).where(Agent.deleted.is_(False)).order_by(Agent.name))).scalars()
     return [await _agent_out(session, a) for a in agents]
 
 
 @app.post("/agents", tags=["agents"], status_code=201)
-async def create_agent(spec: AgentSpec, session: AsyncSession = Depends(db),
+async def create_agent(spec: AgentSpec, session: AsyncSession = Depends(db, scope="function"),
                        principal: Principal = Depends(current_principal)) -> schemas.AgentOut:
     require(principal, Role.operator)
     return await _agent_out(session, await catalog.save_agent(session, spec, principal.user))
 
 
 @app.get("/agents/{agent_id}", tags=["agents"])
-async def get_agent(agent_id: uuid.UUID, session: AsyncSession = Depends(db)) -> schemas.AgentOut:
+async def get_agent(agent_id: uuid.UUID, session: AsyncSession = Depends(db, scope="function")) -> schemas.AgentOut:
     agent = await session.get(Agent, agent_id)
     if agent is None or agent.deleted:
         raise HTTPException(404, "unknown Agent")
@@ -121,21 +125,21 @@ async def get_agent(agent_id: uuid.UUID, session: AsyncSession = Depends(db)) ->
 
 
 @app.put("/agents/{agent_id}", tags=["agents"])
-async def update_agent(agent_id: uuid.UUID, spec: AgentSpec, session: AsyncSession = Depends(db),
+async def update_agent(agent_id: uuid.UUID, spec: AgentSpec, session: AsyncSession = Depends(db, scope="function"),
                        principal: Principal = Depends(current_principal)) -> schemas.AgentOut:
     require(principal, Role.operator)
     return await _agent_out(session, await catalog.save_agent(session, spec, principal.user, agent_id))
 
 
 @app.delete("/agents/{agent_id}", tags=["agents"], status_code=204)
-async def delete_agent(agent_id: uuid.UUID, session: AsyncSession = Depends(db),
+async def delete_agent(agent_id: uuid.UUID, session: AsyncSession = Depends(db, scope="function"),
                        principal: Principal = Depends(current_principal)) -> None:
     require(principal, Role.operator)
     await catalog.delete_agent(session, agent_id)
 
 
 @app.get("/agents/{agent_id}/versions", tags=["agents"])
-async def agent_versions(agent_id: uuid.UUID, session: AsyncSession = Depends(db)) -> list[dict]:
+async def agent_versions(agent_id: uuid.UUID, session: AsyncSession = Depends(db, scope="function")) -> list[dict]:
     rows = (await session.execute(select(AgentVersion).where(AgentVersion.agent_id == agent_id)
                                   .order_by(desc(AgentVersion.version)))).scalars()
     return [{"id": v.id, "version": v.version, "created_by": v.created_by, "created_at": v.created_at,
@@ -152,27 +156,27 @@ async def _workflow_out(session: AsyncSession, wf: Workflow) -> schemas.Workflow
 
 
 @app.get("/workflows", tags=["workflows"])
-async def list_workflows(session: AsyncSession = Depends(db)) -> list[schemas.WorkflowOut]:
+async def list_workflows(session: AsyncSession = Depends(db, scope="function")) -> list[schemas.WorkflowOut]:
     rows = (await session.execute(select(Workflow).where(Workflow.deleted.is_(False))
                                   .order_by(Workflow.name))).scalars()
     return [await _workflow_out(session, w) for w in rows]
 
 
 @app.post("/workflows/validate", tags=["workflows"])
-async def validate(spec: WorkflowSpec, session: AsyncSession = Depends(db)) -> list[schemas.ValidationProblem]:
+async def validate(spec: WorkflowSpec, session: AsyncSession = Depends(db, scope="function")) -> list[schemas.ValidationProblem]:
     problems = validate_workflow(spec, await catalog.agent_specs(session))
     return [schemas.ValidationProblem(element=p.element, message=p.message) for p in problems]
 
 
 @app.post("/workflows", tags=["workflows"], status_code=201)
-async def create_workflow(spec: WorkflowSpec, session: AsyncSession = Depends(db),
+async def create_workflow(spec: WorkflowSpec, session: AsyncSession = Depends(db, scope="function"),
                           principal: Principal = Depends(current_principal)) -> schemas.WorkflowOut:
     require(principal, Role.operator)
     return await _workflow_out(session, await catalog.save_workflow(session, spec, principal.user))
 
 
 @app.get("/workflows/{workflow_id}", tags=["workflows"])
-async def get_workflow(workflow_id: uuid.UUID, session: AsyncSession = Depends(db)) -> schemas.WorkflowOut:
+async def get_workflow(workflow_id: uuid.UUID, session: AsyncSession = Depends(db, scope="function")) -> schemas.WorkflowOut:
     wf = await session.get(Workflow, workflow_id)
     if wf is None or wf.deleted:
         raise HTTPException(404, "unknown Workflow")
@@ -180,14 +184,14 @@ async def get_workflow(workflow_id: uuid.UUID, session: AsyncSession = Depends(d
 
 
 @app.put("/workflows/{workflow_id}", tags=["workflows"])
-async def update_workflow(workflow_id: uuid.UUID, spec: WorkflowSpec, session: AsyncSession = Depends(db),
+async def update_workflow(workflow_id: uuid.UUID, spec: WorkflowSpec, session: AsyncSession = Depends(db, scope="function"),
                           principal: Principal = Depends(current_principal)) -> schemas.WorkflowOut:
     require(principal, Role.operator)
     return await _workflow_out(session, await catalog.save_workflow(session, spec, principal.user, workflow_id))
 
 
 @app.delete("/workflows/{workflow_id}", tags=["workflows"], status_code=204)
-async def delete_workflow(workflow_id: uuid.UUID, session: AsyncSession = Depends(db),
+async def delete_workflow(workflow_id: uuid.UUID, session: AsyncSession = Depends(db, scope="function"),
                           principal: Principal = Depends(current_principal)) -> None:
     require(principal, Role.operator)
     wf = await session.get(Workflow, workflow_id)
@@ -207,7 +211,7 @@ def _summary(run: Run) -> schemas.RunSummary:
 
 
 @app.post("/runs", tags=["runs"], status_code=201)
-async def start_run(body: StartRun, session: AsyncSession = Depends(db),
+async def start_run(body: StartRun, session: AsyncSession = Depends(db, scope="function"),
                     principal: Principal = Depends(current_principal)) -> schemas.RunCreated:
     require(principal, Role.operator)
     run = await engine.create_run(session, workflow_id=body.workflow_id, agent_id=body.agent_id,
@@ -217,7 +221,7 @@ async def start_run(body: StartRun, session: AsyncSession = Depends(db),
 
 @app.get("/runs", tags=["runs"])
 async def list_runs(status: str | None = None, workflow: str | None = None, trigger: str | None = None,
-                    limit: int = Query(50, le=200), session: AsyncSession = Depends(db)) -> list[schemas.RunSummary]:
+                    limit: int = Query(50, le=200), session: AsyncSession = Depends(db, scope="function")) -> list[schemas.RunSummary]:
     q = select(Run).order_by(desc(Run.created_at)).limit(limit)
     if status:
         q = q.where(Run.status == status)
@@ -229,7 +233,7 @@ async def list_runs(status: str | None = None, workflow: str | None = None, trig
 
 
 @app.get("/runs/{run_id}", tags=["runs"])
-async def get_run(run_id: uuid.UUID, session: AsyncSession = Depends(db)) -> schemas.RunDetail:
+async def get_run(run_id: uuid.UUID, session: AsyncSession = Depends(db, scope="function")) -> schemas.RunDetail:
     run = await session.get(Run, run_id)
     if run is None:
         raise HTTPException(404, "unknown Run")
@@ -259,7 +263,7 @@ async def get_run(run_id: uuid.UUID, session: AsyncSession = Depends(db)) -> sch
 
 
 @app.post("/runs/{run_id}/cancel", tags=["runs"])
-async def cancel_run(run_id: uuid.UUID, session: AsyncSession = Depends(db),
+async def cancel_run(run_id: uuid.UUID, session: AsyncSession = Depends(db, scope="function"),
                      principal: Principal = Depends(current_principal)) -> schemas.RunSummary:
     require(principal, Role.operator)
     run = await engine.request_cancel(session, run_id, principal.user)
@@ -269,7 +273,7 @@ async def cancel_run(run_id: uuid.UUID, session: AsyncSession = Depends(db),
 
 
 @app.get("/runs/{run_id}/events", tags=["runs"], response_model=list[schemas.EventOut])
-async def run_events(run_id: uuid.UUID, after: int = 0, session: AsyncSession = Depends(db)) -> list[schemas.EventOut]:
+async def run_events(run_id: uuid.UUID, after: int = 0, session: AsyncSession = Depends(db, scope="function")) -> list[schemas.EventOut]:
     rows = (await session.execute(select(Event).where(Event.run_id == run_id, Event.id > after)
                                   .order_by(Event.id))).scalars()
     return [schemas.EventOut.model_validate(e, from_attributes=True) for e in rows]
@@ -309,7 +313,7 @@ async def run_stream(run_id: uuid.UUID, request: Request, after: int = 0) -> Eve
 
 
 @app.get("/stream", tags=["runs"], summary="Server-Sent Events for every Run")
-async def all_stream(request: Request, after: int | None = None, session: AsyncSession = Depends(db)) -> EventSourceResponse:
+async def all_stream(request: Request, after: int | None = None, session: AsyncSession = Depends(db, scope="function")) -> EventSourceResponse:
     if after is None:
         after = (await session.execute(text("SELECT coalesce(max(id), 0) FROM events"))).scalar()
     return EventSourceResponse(_event_stream(request, None, after))
