@@ -1,5 +1,7 @@
 """Memory editor: list, add, edit and delete Agent Memory facts, and approve or reject Pending Memories."""
 
+import hashlib
+import hmac
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -12,7 +14,7 @@ from yuno.db.events import emit
 from yuno.db.models import Agent, Memory
 from yuno.domain.models import (
     Decision,
-    DecisionIn,
+    MemoryDecisionIn,
     MemoryIn,
     MemoryOut,
     MemoryScope,
@@ -80,9 +82,23 @@ async def add_memory(body: MemoryIn, session: AsyncSession = Depends(db, scope="
 @router.put("/{memory_id}")
 async def edit_memory(memory_id: uuid.UUID, body: MemoryUpdate, session: AsyncSession = Depends(db, scope="function"),
                       principal: Principal = Depends(current_principal)) -> MemoryOut:
+    """Edit an active fact. The edit makes it the editor's fact.
+
+    ISS-040: PUT rewrote any fact, including a pending or approved agent proposal, while it kept its
+    `agent:` source and the approver's decided_by, so a fact could say something nobody approved. Root
+    cause: edits never changed provenance and approval was not bound to the text. Now a pending (or
+    rejected) fact can't be edited, an edit re-attributes the fact to the editor (source human:ui:<user>,
+    decided_by cleared, `memory_edited` event), and a decision must carry the hash of the text it approves.
+    """
     require(principal, Role.operator)
     row = await _get(session, memory_id)
+    if row.status != MemoryStatus.active:
+        raise HTTPException(409, f"Memory is {row.status}; only active facts can be edited")
+    previous = row.source
     row.fact, row.expires_at = redact(body.fact), body.expires_at
+    row.source, row.decided_by = f"human:ui:{principal.user}", None
+    await emit(session, row.run_id, "memory_edited", {"memory_id": str(row.id), "by": principal.user,
+                                                      "previous_source": previous})
     return _out(row, await _agent_name(session, row.agent_id))
 
 
@@ -94,13 +110,16 @@ async def delete_memory(memory_id: uuid.UUID, session: AsyncSession = Depends(db
 
 
 @router.post("/{memory_id}/decision")
-async def decide_memory(memory_id: uuid.UUID, body: DecisionIn, session: AsyncSession = Depends(db, scope="function"),
+async def decide_memory(memory_id: uuid.UUID, body: MemoryDecisionIn,
+                        session: AsyncSession = Depends(db, scope="function"),
                         principal: Principal = Depends(current_principal)) -> MemoryOut:
     """Operators approve or reject a Pending Memory (D7). Only an approved fact ever reaches a prompt."""
     require(principal, Role.operator)
     row = await _get(session, memory_id)
     if row.status != MemoryStatus.pending:
         raise HTTPException(409, f"Memory is {row.status}, not pending")
+    if not hmac.compare_digest(body.fact_hash, hashlib.sha256(row.fact.encode()).hexdigest()):  # ISS-040
+        raise HTTPException(409, "the fact changed since it was shown; reload and review it again")
     row.status = MemoryStatus.active if body.decision == Decision.approve else MemoryStatus.rejected
     row.decided_by = principal.user
     await emit(session, row.run_id, "memory_decided", {"memory_id": str(row.id), "decision": body.decision.value,

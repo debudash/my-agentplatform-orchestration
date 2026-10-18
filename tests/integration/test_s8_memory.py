@@ -155,7 +155,8 @@ async def test_s8_ac3_proposed_fact_unused_until_approved_and_rejected_never_use
     assert row["source"].startswith(f"agent:{name}:run:") and row["evidence"] == "q-abc123"
     assert row["injection_suspected"] is False
 
-    r = await api.post(f"/memories/{row['id']}/decision", json={"decision": "approve", "reason": "checked"})
+    r = await api.post(f"/memories/{row['id']}/decision", json={"decision": "approve", "reason": "checked",
+                                                                     "fact_hash": fact_hash(row["fact"])})
     assert r.status_code == 200, r.text
     assert r.json()["status"] == "active" and r.json()["decided_by"] == "ana"
     assert good in await run_prompt(api, agent["id"]), "an approved fact is used"
@@ -163,7 +164,8 @@ async def test_s8_ac3_proposed_fact_unused_until_approved_and_rejected_never_use
     rejected = await propose(bad)
     flagged = (await api.get("/memories", params={"agent_id": agent["id"], "status": "pending"})).json()
     assert next(m for m in flagged if m["id"] == rejected["memory_id"])["injection_suspected"] is True
-    r = await api.post(f"/memories/{rejected['memory_id']}/decision", json={"decision": "reject"})
+    r = await api.post(f"/memories/{rejected['memory_id']}/decision",
+                       json={"decision": "reject", "fact_hash": fact_hash(bad)})
     assert r.status_code == 200 and r.json()["status"] == "rejected"
     await set_script(f"agent:{name}", done_script({"result": "ok"}))
     assert bad not in await run_prompt(api, agent["id"]), "a rejected fact is never used"
@@ -218,10 +220,11 @@ async def test_s8_memory_editor_api(api) -> None:  # noqa: ANN001
 
     approver = {"X-User": "ben"}
     assert (await api.post("/memories", json={"agent_id": agent["id"], "fact": "x"}, headers=approver)).status_code == 403
-    assert (await api.post(f"/memories/{created['id']}/decision", json={"decision": "approve"},
+    approve = {"decision": "approve", "fact_hash": fact_hash("PRV_A is the backup acquirer")}
+    assert (await api.post(f"/memories/{created['id']}/decision", json=approve,
                            headers=approver)).status_code == 403
     assert (await api.post(f"/memories/{created['id']}/decision",
-                           json={"decision": "approve"})).status_code == 409, "only pending facts are decided"
+                           json=approve)).status_code == 409, "only pending facts are decided"
 
     assert (await api.delete(f"/memories/{created['id']}")).status_code == 204
     left = (await api.get("/memories", params={"agent_id": agent["id"]})).json()

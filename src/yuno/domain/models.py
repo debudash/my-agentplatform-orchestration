@@ -410,17 +410,28 @@ class MemorySections(Strict):
     conversation: list[ConversationTurn] = Field(default_factory=list)
 
 
+MAX_FACT_CHARS, MAX_EVIDENCE_CHARS = 1000, 2000
+
+
 class MemoryIn(Strict):
     """A fact a human adds in the memory editor. Active immediately (decision A8)."""
 
     agent_id: UUID
-    fact: str = Field(min_length=1, max_length=1000)
+    fact: str = Field(min_length=1, max_length=MAX_FACT_CHARS)
     expires_at: datetime | None = None
 
 
 class MemoryUpdate(Strict):
-    fact: str = Field(min_length=1, max_length=1000)
+    fact: str = Field(min_length=1, max_length=MAX_FACT_CHARS)
     expires_at: datetime | None = None
+
+
+class MemoryDecisionIn(Strict):
+    """Approve or reject a Pending Memory. fact_hash binds the decision to the text the approver saw."""
+
+    decision: Decision
+    reason: str = ""
+    fact_hash: str = Field(pattern=r"^[0-9a-f]{64}$", description="sha256 (hex) of the fact text as shown")
 
 
 class MemoryOut(Strict):

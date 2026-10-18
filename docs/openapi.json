@@ -2164,6 +2164,7 @@
      "memory"
     ],
     "summary": "Edit Memory",
+    "description": "Edit an active fact. The edit makes it the editor's fact.\n\nISS-040: PUT rewrote any fact, including a pending or approved agent proposal, while it kept its\n`agent:` source and the approver's decided_by, so a fact could say something nobody approved. Root\ncause: edits never changed provenance and approval was not bound to the text. Now a pending (or\nrejected) fact can't be edited, an edit re-attributes the fact to the editor (source human:ui:<user>,\ndecided_by cleared, `memory_edited` event), and a decision must carry the hash of the text it approves.",
     "operationId": "edit_memory_memories__memory_id__put",
     "parameters": [
      {
@@ -2366,7 +2367,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/DecisionIn"
+        "$ref": "#/components/schemas/MemoryDecisionIn"
        }
       }
      }
@@ -2794,24 +2795,6 @@
     ],
     "title": "Decision"
    },
-   "DecisionIn": {
-    "properties": {
-     "decision": {
-      "$ref": "#/components/schemas/Decision"
-     },
-     "reason": {
-      "type": "string",
-      "title": "Reason",
-      "default": ""
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "decision"
-    ],
-    "title": "DecisionIn"
-   },
    "Edge": {
     "properties": {
      "id": {
@@ -3190,6 +3173,32 @@
     "type": "object",
     "title": "Limits",
     "description": "Operating limits. None means 'inherit'. The lowest of platform/workflow/agent applies."
+   },
+   "MemoryDecisionIn": {
+    "properties": {
+     "decision": {
+      "$ref": "#/components/schemas/Decision"
+     },
+     "reason": {
+      "type": "string",
+      "title": "Reason",
+      "default": ""
+     },
+     "fact_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Fact Hash",
+      "description": "sha256 (hex) of the fact text as shown"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "decision",
+     "fact_hash"
+    ],
+    "title": "MemoryDecisionIn",
+    "description": "Approve or reject a Pending Memory. fact_hash binds the decision to the text the approver saw."
    },
    "MemoryIn": {
     "properties": {

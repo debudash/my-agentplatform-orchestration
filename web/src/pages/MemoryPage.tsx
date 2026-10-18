@@ -13,6 +13,11 @@ function runOf(source: string): string | null {
   return m ? m[1] : null;
 }
 
+async function sha256(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 function errText(err: unknown): string {
   const detail = (err as { detail?: unknown }).detail;
   return typeof detail === "string" ? detail : JSON.stringify(detail ?? err);
@@ -66,10 +71,12 @@ export default function MemoryPage() {
     const { error: err } = await api.DELETE("/memories/{memory_id}", { params: { path: { memory_id: id } } });
     if (err) alert(errText(err)); else load();
   }
-  async function decide(id: string, decision: "approve" | "reject") {
+  async function decide(m: Memory, decision: "approve" | "reject") {
     const reason = decision === "reject" ? prompt("Reason for rejecting (optional)") ?? "" : "";
+    // ISS-040: the decision is bound to the exact text shown here.
+    const fact_hash = await sha256(m.fact);
     const { error: err } = await api.POST("/memories/{memory_id}/decision",
-      { params: { path: { memory_id: id } }, body: { decision, reason } });
+      { params: { path: { memory_id: m.id } }, body: { decision, reason, fact_hash } });
     if (err) alert(errText(err)); else load();
   }
 
@@ -93,8 +100,8 @@ export default function MemoryPage() {
                 <td>{run ? <Link to={`/runs/${run}`}>{m.source.replace(/:run:.*/, "")} · Run</Link> : m.source}</td>
                 <td>{day(m.created_at)}</td>
                 <td>
-                  <button onClick={() => decide(m.id, "approve")}>Approve</button>{" "}
-                  <button onClick={() => decide(m.id, "reject")}>Reject</button>
+                  <button onClick={() => decide(m, "approve")}>Approve</button>{" "}
+                  <button onClick={() => decide(m, "reject")}>Reject</button>
                 </td>
               </tr>);
           })}

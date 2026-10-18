@@ -493,7 +493,16 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Edit Memory */
+        /**
+         * Edit Memory
+         * @description Edit an active fact. The edit makes it the editor's fact.
+         *
+         *     ISS-040: PUT rewrote any fact, including a pending or approved agent proposal, while it kept its
+         *     `agent:` source and the approver's decided_by, so a fact could say something nobody approved. Root
+         *     cause: edits never changed provenance and approval was not bound to the text. Now a pending (or
+         *     rejected) fact can't be edited, an edit re-attributes the fact to the editor (source human:ui:<user>,
+         *     decided_by cleared, `memory_edited` event), and a decision must carry the hash of the text it approves.
+         */
         put: operations["edit_memory_memories__memory_id__put"];
         post?: never;
         /** Delete Memory */
@@ -704,15 +713,6 @@ export interface components {
          * @enum {string}
          */
         Decision: "approve" | "reject";
-        /** DecisionIn */
-        DecisionIn: {
-            decision: components["schemas"]["Decision"];
-            /**
-             * Reason
-             * @default
-             */
-            reason: string;
-        };
         /** Edge */
         Edge: {
             /** Id */
@@ -856,6 +856,23 @@ export interface components {
             model_calls_per_minute?: number | null;
             /** Daily Cost Usd */
             daily_cost_usd?: number | null;
+        };
+        /**
+         * MemoryDecisionIn
+         * @description Approve or reject a Pending Memory. fact_hash binds the decision to the text the approver saw.
+         */
+        MemoryDecisionIn: {
+            decision: components["schemas"]["Decision"];
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * Fact Hash
+             * @description sha256 (hex) of the fact text as shown
+             */
+            fact_hash: string;
         };
         /**
          * MemoryIn
@@ -2654,7 +2671,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DecisionIn"];
+                "application/json": components["schemas"]["MemoryDecisionIn"];
             };
         };
         responses: {
