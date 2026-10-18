@@ -94,6 +94,13 @@ def test_s7_ac4_api_and_web_publish_only_on_localhost() -> None:
     assert "routing" in compose["services"] and not compose["services"]["routing"].get("ports")
 
 
+def test_s2_only_the_routing_service_holds_its_database_url() -> None:
+    compose = yaml.safe_load((ROOT / "compose.yaml").read_text(encoding="utf-8"))
+    holders = {name for name, svc in compose["services"].items()
+               if "ROUTING_DATABASE_URL" in (svc.get("environment") or {})}
+    assert holders == {"routing"}  # the platform changes routing only through its API, with an idempotency key
+
+
 def test_s7_ac4_tunnel_targets_only_the_ingress_port() -> None:
     script = (ROOT / "scripts" / "tunnel.sh").read_text(encoding="utf-8")
     targets = re.findall(r"--url\s+\"?(http[^\s\"]+)", script)
