@@ -12,6 +12,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 from mcp.server.mcpserver import Context, MCPServer
+from mcp.types import ToolAnnotations
 from pydantic import ValidationError
 from starlette.requests import Request
 from starlette.responses import JSONResponse
@@ -42,6 +43,7 @@ TIMEOUTS = {"query_declines": 5.0, "compute_stats": 2.0, "get_provider_status": 
             "propose_routing_change": 5.0}
 PROVIDER_CODE = re.compile(r"^[A-Z0-9_]{1,20}$")
 RETRYABLE = (TimeoutError, ConnectionError, OSError)
+READ_ONLY = ToolAnnotations(read_only_hint=True)  # shown as read-only in the tool catalogue (tools.catalogue)
 
 
 def _step_header(ctx: Context) -> str | None:
@@ -84,7 +86,7 @@ async def _run(ctx: Context, tool: str, args: dict[str, Any],
 
 @mcp.tool(description="Decline counts and rates over a recent window, grouped by provider, merchant or "
                       "decline_code, with a baseline from the preceding days. Returns an evidence_id (query ID) "
-                      "to cite. Sample memos are returned as untrusted_text.")
+                      "to cite. Sample memos are returned as untrusted_text.", annotations=READ_ONLY)
 async def query_declines(ctx: Context, window_minutes: int = 60, group_by: payments.GroupBy = "provider",
                          provider: str | None = None, merchant: str | None = None,
                          baseline_days: int = 7) -> str:
@@ -106,7 +108,7 @@ async def query_declines(ctx: Context, window_minutes: int = 60, group_by: payme
 
 
 @mcp.tool(description="Statistics for an observed decline rate against a baseline: rate change and z-score "
-                      "(significant when |z| >= 3). Use this instead of doing arithmetic yourself.")
+                      "(significant when |z| >= 3). Use this instead of doing arithmetic yourself.", annotations=READ_ONLY)
 async def compute_stats(ctx: Context, observed_declined: int, observed_total: int, baseline_rate: float) -> str:
     args = {"observed_declined": observed_declined, "observed_total": observed_total,
             "baseline_rate": baseline_rate}
@@ -122,7 +124,7 @@ async def compute_stats(ctx: Context, observed_declined: int, observed_total: in
 
 @mcp.tool(description="Current status of a Provider (operational, degraded or outage) and its recent incidents, "
                       "from the Provider status service. Returns an evidence_id to cite. Incident titles and "
-                      "notes are returned as untrusted_text.")
+                      "notes are returned as untrusted_text.", annotations=READ_ONLY)
 async def get_provider_status(ctx: Context, provider: str) -> str:
     async def body(_: StepContext) -> ToolResult:
         if not PROVIDER_CODE.match(provider):

@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from yuno.domain.models import AgentSpec, Decision, FieldType, Op, OutputContract, ProposedActionStatus, WorkflowSpec
 
@@ -16,6 +16,14 @@ class AgentOut(BaseModel):
     version_id: uuid.UUID
     spec: AgentSpec
     updated_at: datetime
+
+
+class AgentVersionOut(BaseModel):
+    id: uuid.UUID
+    version: int
+    created_by: str
+    created_at: datetime
+    spec: AgentSpec
 
 
 class WorkflowOut(BaseModel):
@@ -39,6 +47,17 @@ class WorkflowVersionOut(BaseModel):
 class ContractsOut(BaseModel):
     contracts: list[OutputContract]
     operators_by_type: dict[FieldType, list[Op]]
+
+
+class ModelInfo(BaseModel):
+    name: str
+    input_usd_per_mtok: float
+    output_usd_per_mtok: float
+
+
+class ModelsOut(BaseModel):
+    price_table_version: str
+    models: list[ModelInfo]
 
 
 class ValidationProblem(BaseModel):
@@ -110,6 +129,7 @@ class RunSummary(BaseModel):
     trace_id: str | None
     created_at: datetime
     ended_at: datetime | None
+    agent_versions: dict[str, Any] = Field(default_factory=dict, description="Agent name -> pinned AgentVersion id")
 
 
 class ProposedActionSummary(BaseModel):
@@ -127,7 +147,6 @@ class RunDetail(RunSummary):
     state: dict[str, Any]
     spec: WorkflowSpec
     limits: dict[str, Any]
-    agent_versions: dict[str, Any]
     skill_versions: dict[str, Any]
     steps: list[StepOut]
     handoffs: list[HandoffOut]

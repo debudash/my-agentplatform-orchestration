@@ -6,9 +6,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from yuno.db.models import Agent, AgentVersion, Workflow, WorkflowVersion
-from yuno.domain.models import AgentSpec, WorkflowSpec
+from yuno.domain.models import AgentSpec, ToolInfo, WorkflowSpec
+from yuno.gateway.pricing import PRICES
 from yuno.orchestrator.validation import Problem, validate_workflow
 from yuno.skills.checks import agent_skill_problems
+from yuno.tools.catalogue import ALWAYS_AVAILABLE, platform_tools
 
 
 class CatalogError(Exception):
@@ -26,8 +28,26 @@ async def agent_specs(session: AsyncSession) -> dict[str, AgentSpec]:
     return {s.name: s for s in specs}
 
 
+def agent_problems(spec: AgentSpec, tools: list[ToolInfo]) -> list[Problem]:
+    """What the schema can't check: tools and model must exist; Side-effecting Tools are never autonomous (C3).
+    Each problem's element is the field's dotted path, like a pydantic `loc`, so the editor can place it."""
+    known = {t.name: t for t in tools}
+    problems = [Problem(f"{field}.{i}", f"unknown tool {name!r}")
+                for field in ("tools", "denied_tools") for i, name in enumerate(getattr(spec, field))
+                if name not in known and name not in ALWAYS_AVAILABLE]
+    for i, rule in enumerate(spec.interaction_rules):
+        if rule.tool not in known:
+            problems.append(Problem(f"interaction_rules.{i}", f"unknown tool {rule.tool!r}"))
+        elif known[rule.tool].side_effecting and rule.autonomous:
+            problems.append(Problem(f"interaction_rules.{i}",
+                                    f"{rule.tool} is side-effecting: it always needs an Approval"))
+    if spec.model not in PRICES:
+        problems.append(Problem("model", f"unknown model {spec.model!r}; choose one of {', '.join(PRICES)}"))
+    return problems
+
+
 async def save_agent(session: AsyncSession, spec: AgentSpec, by: str, agent_id: uuid.UUID | None = None) -> Agent:
-    problems = await agent_skill_problems(session, spec)  # S10: every Tool an attached Skill mentions is usable
+    problems = agent_problems(spec, await platform_tools()) + await agent_skill_problems(session, spec)
     if problems:
         raise CatalogError("agent is invalid", problems, status=422)
     if agent_id is None:

@@ -139,11 +139,14 @@ async def delete_agent(agent_id: uuid.UUID, session: AsyncSession = Depends(db, 
 
 
 @app.get("/agents/{agent_id}/versions", tags=["agents"])
-async def agent_versions(agent_id: uuid.UUID, session: AsyncSession = Depends(db, scope="function")) -> list[dict]:
+async def agent_versions(agent_id: uuid.UUID,
+                         session: AsyncSession = Depends(db, scope="function")) -> list[schemas.AgentVersionOut]:
+    if await session.get(Agent, agent_id) is None:
+        raise HTTPException(404, "unknown Agent")
     rows = (await session.execute(select(AgentVersion).where(AgentVersion.agent_id == agent_id)
                                   .order_by(desc(AgentVersion.version)))).scalars()
-    return [{"id": v.id, "version": v.version, "created_by": v.created_by, "created_at": v.created_at,
-             "spec": v.spec} for v in rows]
+    return [schemas.AgentVersionOut(id=v.id, version=v.version, created_by=v.created_by, created_at=v.created_at,
+                                    spec=AgentSpec.model_validate(v.spec)) for v in rows]
 
 
 # ---------------------------------------------------------------- workflows
@@ -223,7 +226,8 @@ def _summary(run: Run) -> schemas.RunSummary:
                               status_reason=run.status_reason, triggered_by=run.triggered_by,
                               trigger_kind=run.trigger.get("kind", "manual"), step_count=run.step_count,
                               tokens_in=run.tokens_in, tokens_out=run.tokens_out, cost_usd=float(run.cost_usd),
-                              trace_id=run.trace_id, created_at=run.created_at, ended_at=run.ended_at)
+                              trace_id=run.trace_id, created_at=run.created_at, ended_at=run.ended_at,
+                              agent_versions=run.agent_versions)
 
 
 @app.post("/runs", tags=["runs"], status_code=201)
@@ -237,8 +241,11 @@ async def start_run(body: StartRun, session: AsyncSession = Depends(db, scope="f
 
 @app.get("/runs", tags=["runs"])
 async def list_runs(status: str | None = None, workflow: str | None = None, trigger: str | None = None,
+                    agent: str | None = Query(None, description="Only Runs that pinned a version of this Agent"),
                     limit: int = Query(50, le=200), session: AsyncSession = Depends(db, scope="function")) -> list[schemas.RunSummary]:
     q = select(Run).order_by(desc(Run.created_at)).limit(limit)
+    if agent:
+        q = q.where(Run.agent_versions.has_key(agent))
     if status:
         q = q.where(Run.status == status)
     if workflow:
@@ -265,7 +272,7 @@ async def get_run(run_id: uuid.UUID, session: AsyncSession = Depends(db, scope="
     base = _summary(run).model_dump()
     return schemas.RunDetail(
         **base, input=run.state.get("input", {}), state=run.state, spec=WorkflowSpec.model_validate(run.spec),
-        limits=run.limits, agent_versions=run.agent_versions, skill_versions=run.skill_versions,
+        limits=run.limits, skill_versions=run.skill_versions,
         steps=[schemas.StepOut(id=s.id, seq=s.seq, node_id=s.node_id, agent=versions.get(s.agent_version_id, "?"),
                                status=s.status, status_reason=s.status_reason, tool_calls=s.tool_calls,
                                handoff_attempts=s.handoff_attempts, tokens_in=s.tokens_in, tokens_out=s.tokens_out,
