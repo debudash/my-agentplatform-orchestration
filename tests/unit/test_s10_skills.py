@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -85,15 +86,17 @@ def test_s10_ac2_attachment_problems_name_skill_and_tool() -> None:
 
 def test_s10_ac3_skill_tool_parts_become_loaded_skills() -> None:
     parts = [
-        {"type": "tool", "tool": "skill", "callID": "c1", "state": {"status": "completed", "input": {"name": "triage"}}},
+        {"type": "tool", "tool": "skill", "callID": "c1",
+         "state": {"status": "completed", "input": {"name": "triage"}, "time": {"start": 1792310597815}}},
         {"type": "tool", "tool": "skill", "callID": "c2", "state": {"status": "error", "input": {"name": "other"}}},
         {"type": "tool", "tool": "yuno_query_declines", "callID": "c3",
          "state": {"status": "completed", "input": {"group_by": "provider"}}},
         {"type": "text", "text": "thinking out loud"},
     ]
     assert [c.model_dump() for c in skills_loaded(parts)] == [
-        {"call_id": "c1", "skill": "triage", "status": "completed"},
-        {"call_id": "c2", "skill": "other", "status": "error"}]
+        {"call_id": "c1", "skill": "triage", "status": "completed",
+         "started_at": datetime(2026, 10, 18, 8, 3, 17, 815000, tzinfo=UTC)},
+        {"call_id": "c2", "skill": "other", "status": "error", "started_at": None}]
 
 
 def test_s10_tool_registry_covers_every_mcp_tool() -> None:

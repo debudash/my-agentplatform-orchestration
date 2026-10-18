@@ -194,6 +194,7 @@ class SkillCall(Strict):
     call_id: str
     skill: str | None = None
     status: str | None = None  # pending | running | completed | error
+    started_at: datetime | None = None  # when the runtime started the call, not when we read it
 
 
 class SkillSpec(Strict):

@@ -37,7 +37,9 @@ async def _run_loading(api: httpx.AsyncClient, agent: dict[str, Any], skill: str
 
 
 def _loaded(events: list[dict]) -> list[dict]:
-    return [e["data"] for e in events if e["type"] == "skill_loaded"]
+    loads = [e["data"] for e in events if e["type"] == "skill_loaded"]
+    assert all(d.get("at") for d in loads), loads  # ISS-067: when the runtime loaded it
+    return [{"skill": d["skill"], "version": d["version"]} for d in loads]
 
 
 async def test_s10_ac1_only_the_attached_agent_can_load_the_skill(api: httpx.AsyncClient) -> None:

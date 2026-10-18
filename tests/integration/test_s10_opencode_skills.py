@@ -38,7 +38,7 @@ async def _load_in_opencode(attached: list[str], on_disk: list[str], load: list[
 async def test_iss061_project_skill_loads_with_external_skills_disabled() -> None:
     name = unique("s10-load")
     [call] = await _load_in_opencode(attached=[name], on_disk=[name], load=[name])
-    assert call == {"call_id": call["call_id"], "skill": name, "status": "completed"}
+    assert (call["skill"], call["status"]) == (name, "completed") and call["started_at"]
 
 
 # ISS-062 (found by: S10 check against the real OpenCode container) a Skill not attached to the Agent loaded.

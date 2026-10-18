@@ -9,6 +9,7 @@ written to `.opencode/skills/<name>/SKILL.md` in the same directory.
 import json
 import shutil
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -61,8 +62,10 @@ def skills_loaded(parts: list[dict[str, Any]]) -> list[SkillCall]:
     for p in parts:
         if p.get("type") == "tool" and p.get("tool") == "skill":
             state = p.get("state") or {}
+            started = (state.get("time") or {}).get("start")  # epoch milliseconds
             calls.append(SkillCall(call_id=p.get("callID") or p.get("id") or "", status=state.get("status"),
-                                   skill=(state.get("input") or {}).get("name")))
+                                   skill=(state.get("input") or {}).get("name"),
+                                   started_at=datetime.fromtimestamp(started / 1000, UTC) if started else None))
     return calls
 
 

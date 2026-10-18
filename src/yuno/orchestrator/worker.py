@@ -18,7 +18,7 @@ from sqlalchemy import select, text
 from yuno.db.events import emit
 from yuno.db.models import AgentVersion, Event, Handoff, Run, Step
 from yuno.db.session import session_scope
-from yuno.domain.models import AgentSpec, Limits, RunState, RunStatus, StepFailure, StepStatus
+from yuno.domain.models import AgentSpec, Limits, RunState, RunStatus, SkillCall, StepFailure, StepStatus
 from yuno.observability.logging import get_logger, log_fields, run_id_var, setup_logging, step_id_var
 from yuno.orchestrator import engine, prompts
 from yuno.runtime.opencode import StepOutcome, StepSpec, runtime_for
@@ -110,18 +110,19 @@ async def _supervise(step_id: uuid.UUID, run_id: uuid.UUID, task: asyncio.Task, 
     return None
 
 
-async def _record_skills(run_id: uuid.UUID, step_id: uuid.UUID, spec: StepSpec, outcome: StepOutcome,
+async def _record_skills(run_id: uuid.UUID, step_id: uuid.UUID, spec: StepSpec, calls: list[SkillCall],
                          seen: set[str]) -> None:
     """S10: OpenCode's built-in `skill` tool bypasses our MCP server, so its calls are read from the session."""
     versions = {f.name: f.version for f in spec.skills}
-    new = [c for c in outcome.skills if c.status == "completed" and c.call_id not in seen]
+    new = [c for c in calls if c.status == "completed" and c.call_id not in seen]
     if not new:
         return
     async with session_scope() as s:
         for call in new:
             seen.add(call.call_id)
-            await emit(s, run_id, "skill_loaded", {"skill": call.skill, "version": versions.get(call.skill)},
-                       step_id=step_id)
+            at = call.started_at.isoformat() if call.started_at else None
+            await emit(s, run_id, "skill_loaded", {"skill": call.skill, "version": versions.get(call.skill),
+                                                   "at": at}, step_id=step_id)
 
 
 def _classify(outcome: StepOutcome) -> tuple[RunStatus, str] | None:
@@ -165,13 +166,13 @@ async def execute_step(step_id: uuid.UUID) -> None:
                                                "runtime": agent.runtime_profile.value}, step_id=step.id)
     directory: Path | None = None
     stop_reason: tuple[RunStatus, str] | None = None
+    skills_seen: set[str] = set()
     try:
         session_id, directory = await runtime.create_session(spec)
         await _set_step(step.id, session_id=session_id, runtime=agent.runtime_profile.value)
         deadline = asyncio.get_running_loop().time() + spec.timeout_seconds
         text_ = spec.user_message
         retries = limits.effective("handoff_retries")
-        skills_seen: set[str] = set()
         for attempt in range(retries + 1):
             task = asyncio.create_task(runtime.prompt(session_id, directory, spec, text_))
             verdict = await _supervise(step.id, run.id, task, deadline)
@@ -187,7 +188,7 @@ async def execute_step(step_id: uuid.UUID) -> None:
                                "no_valid_handoff": (RunStatus.failed, "no valid handoff")}[verdict]
                 break
             outcome = task.result()
-            await _record_skills(run.id, step.id, spec, outcome, skills_seen)
+            await _record_skills(run.id, step.id, spec, outcome.skills, skills_seen)
             await _set_step(step.id, handoff_attempts=attempt + 1)
             if await _has_handoff(step.id):
                 break
@@ -206,6 +207,13 @@ async def execute_step(step_id: uuid.UUID) -> None:
         stop_reason = (RunStatus.failed, f"runtime unavailable: {type(exc).__name__}")
     finally:
         if directory is not None:
+            # ISS-067: loads were read only from a finished prompt, so a Step cut off by timeout, cancel, takeover
+            # or a runtime error lost them, and the event time was when we read them. Read the session once more
+            # before dispose (seen call IDs aren't repeated); each load carries the runtime's own start time (`at`).
+            if spec.skills:
+                with contextlib.suppress(Exception):
+                    await _record_skills(run.id, step.id, spec, await runtime.skill_calls(session_id, directory),
+                                         skills_seen)
             with contextlib.suppress(Exception):
                 await runtime.dispose(directory)
 
