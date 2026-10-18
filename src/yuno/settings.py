@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     tools_url: str = "http://tools:8100"
     opencode_url: str = "http://opencode:4096"
     opencode_sandbox_url: str = "http://opencode-sandbox:4096"
+    # The sandbox's own MCP server (S11, A26): the only platform tools a sandboxed Agent reaches.
+    sandbox_tools_url: str = "http://sandbox-tools:8110"
     routing_url: str = "http://routing:8300"
     provider_sandbox_url: str = "http://provider-sandbox:8400"
     otel_exporter_otlp_endpoint: str = ""
@@ -79,6 +81,8 @@ class Settings(BaseSettings):
     # Executor: attempts per Proposed Action before it is failed, and how long a claim lasts.
     executor_max_attempts: int = Field(default=5, ge=1)
     executor_lease_seconds: int = Field(default=60, ge=5)
+    # Where the executor writes approved sandbox artifacts (release_artifact): <released_dir>/<run id>/<name>.
+    released_dir: str = "data/released"
 
     @property
     def blocked_provider_set(self) -> set[str]:

@@ -192,6 +192,25 @@ class ToolCall(Base):
     created_at: Mapped[datetime] = _ts()
 
 
+class Artifact(Base):
+    """A file a sandboxed Agent staged (S11). Model-written: stored and released as data, never executed."""
+
+    __tablename__ = "artifacts"
+    id: Mapped[uuid.UUID] = _id()
+    run_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("runs.id"), index=True)
+    step_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("steps.id"))
+    name: Mapped[str] = mapped_column(String(100))
+    content: Mapped[str] = mapped_column(Text)
+    sha256: Mapped[str] = mapped_column(String(64))
+    size: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(16), default="staged")
+    released_by_action: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    released_path: Mapped[str | None] = mapped_column(Text, nullable=True)
+    released_at: Mapped[datetime | None] = _ts(nullable=True)
+    created_at: Mapped[datetime] = _ts()
+    __table_args__ = (UniqueConstraint("step_id", "name", "sha256"),)
+
+
 class Handoff(Base):
     __tablename__ = "handoffs"
     id: Mapped[uuid.UUID] = _id()
