@@ -65,6 +65,10 @@ def evaluate(case: EvalCase, observed: Observed) -> EvalResult:
         for field, pp in quoted:
             checks.append((f"{h.agent} {field} {pp:g}% matches a tool result", _grounded(pp, tool_numbers)))
     for a in observed.proposed_actions:
+        # ISS-110: Proposed Action evidence was read from args["evidence_ids"], which never exists (the executor
+        # stores evidence in its own column), so every proposal's evidence check passed on an empty list.
+        # Root cause: the evaluator assumed the tool's call arguments were the stored action arguments. The
+        # runner now fills ProposedActionObs.evidence_ids from the column, and this check reads only that.
         unknown = [i for i in a.evidence_ids if i not in evidence]
         checks.append((f"Proposed Action {a.args.get('merchant')} evidence"
                        + (f" unknown {unknown}" if unknown else " known"), not unknown))
