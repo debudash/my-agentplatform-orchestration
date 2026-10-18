@@ -6,6 +6,8 @@ Every bug fixed in this project, newest last. The protocol is in [AGENTS.md](../
 |---|---|---|---|---|---|---|---|
 | ISS-001 | 2026-10-18 | S0 | ANTHROPIC_API_KEY reached every Python container | shared compose anchor loaded .env via env_file | per-service interpolated env; only gateway gets the model key | tests/unit/test_iss001_secret_scope.py | e300783 |
 | ISS-002 | 2026-10-18 | S0 | Requests differing only in a nested stream/metadata field shared a cassette | volatile keys stripped at every depth | strip only top-level request keys | tests/unit/test_core_logic.py::test_iss002_* | 61671e7 |
+| ISS-004 | 2026-10-18 | S5 | Two worker ticks could start two Runs and send two replies for one Telegram update | phase 1 locked the inbox row but never wrote to it; a tick whose read predated the other's commit saw no Run | `inbox_updates.run_id` (unique) written under the lock in the claiming transaction; rows re-read under the lock | tests/integration/test_s5_telegram.py::test_iss004_concurrent_ticks_start_one_run_per_update | 515cd46 |
+| ISS-005 | 2026-10-18 | S5 | A reply whose send failed was stored but never delivered | sent once after commit; nothing tracked delivery | outbound ChannelMessages are an outbox: `delivered_at`/attempts, claimed with SKIP LOCKED, attempt committed before send, capped retries | tests/integration/test_s5_telegram.py::test_iss005_failed_send_is_retried_and_delivered_once | 5bb84fb |
 
 ## Open review findings (assigned)
 

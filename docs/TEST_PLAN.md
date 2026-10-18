@@ -62,3 +62,7 @@ Slices add rows as they are built.
 | S5-AC5 | `tests/integration/test_s5_telegram.py::test_s5_ac5_chat_agent_answers_with_tools_and_ui_shows_conversation` | integration | passing |
 | S5-AC6 | `tests/integration/test_s5_telegram.py::test_s5_ac6_simulator_uses_the_same_inbox`; `tests/unit/test_s5_channels.py::test_s5_ac6_bot_token_never_logged`, `::test_s5_ac6_redact_masks_bot_url_pattern` | integration, unit | passing |
 | S5 (T2 rate limit, `/remember`, status) | `tests/integration/test_s5_telegram.py::test_s5_allowlisted_chat_is_rate_limited`, `::test_s5_remember_saves_an_agent_fact`, `::test_s5_status_never_returns_secrets` | integration | passing |
+| S5 (/triage, notifications, A17) | `tests/integration/test_s5_telegram.py::test_s5_triage_command_starts_workflow_and_notifies_chat`, `::test_s5_model_cannot_start_triage`, `::test_s5_chat_is_told_when_its_run_awaits_approval`; `tests/unit/test_s5_channels.py::test_s5_commands_are_parsed_by_code`, `::test_s5_chat_reply_has_no_model_set_triage_flag` | integration, unit | passing |
+| S5 (ingress least privilege) | `tests/unit/test_s5_channels.py::test_s5_ingress_has_least_privilege_environment`; every ingress test runs as `yuno_ingress` | unit, integration | passing |
+| ISS-004 | `tests/integration/test_s5_telegram.py::test_iss004_concurrent_ticks_start_one_run_per_update` | integration | passing |
+| ISS-005 | `tests/integration/test_s5_telegram.py::test_iss005_failed_send_is_retried_and_delivered_once` | integration | passing |
