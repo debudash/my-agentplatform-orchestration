@@ -22,6 +22,7 @@ import argparse
 import asyncio
 import sys
 import uuid
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -366,6 +367,21 @@ async def run_case(client: httpx.AsyncClient, case: EvalCase, mode: str, use_jud
     return result
 
 
+async def cleanup(steps: list[Callable[[], Awaitable[Any]]]) -> None:
+    """Run every step even when an earlier one fails, then raise the first failure."""
+    # ISS-114: one exception in the runner's finally block (e.g. restoring a variant) skipped the steps after it,
+    # leaving the provider sandbox on a case's fixture and platform_test on the last case's data. Root cause:
+    # the resets ran in sequence with no isolation. Each step now runs on its own; the first error is re-raised.
+    first: BaseException | None = None
+    for step in steps:
+        try:
+            await step()
+        except Exception as exc:  # noqa: BLE001 - every reset must run; the first failure is raised below
+            first = first or exc
+    if first is not None:
+        raise first
+
+
 def select_cases(split: str, ids: str | None) -> list[EvalCase]:
     cases = load_cases(split)
     if not ids:
@@ -442,16 +458,15 @@ async def _run(args: argparse.Namespace) -> int:
         demo_targets = await resolve_demo_targets(client, args.demo_targets) if args.demo else []
         results = []
         await _stop_active_runs(client)  # no Run may start on a half-applied variant
-        applied = await variants.apply(args.prompts, args.model)
+        targets = await variants.target_agents(sorted({(c.target.kind, c.target.name) for c in cases}))
+        applied = await variants.apply(args.prompts, args.model, targets)
         try:
             for case in cases:
                 print(f"case {case.id} ...", flush=True)
                 results.append(await run_case(client, case, args.mode, use_judge=args.judge))
         finally:
-            await _stop_active_runs(client)
-            await variants.restore(applied)
-            await _plant_status(None)
-            await seed.main(reset=True)  # leave the default demo data behind
+            await cleanup([lambda: _stop_active_runs(client), lambda: variants.restore(applied),
+                           lambda: _plant_status(None), lambda: seed.main(reset=True)])  # leave the demo data
         demo = await run_demo(client, demo_targets) if args.demo else []
 
     summary = report.summarise(results, mode=args.mode, split=args.split,
