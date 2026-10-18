@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     routing_url: str = "http://routing:8300"
     provider_sandbox_url: str = "http://provider-sandbox:8400"
     otel_exporter_otlp_endpoint: str = ""
+    jaeger_ui_url: str = ""  # set by `make run-obs`; the UI links each Run to its trace there
 
     # Model gateway. "auto" means live when a key is set, otherwise replay.
     gateway_mode: Literal["auto", "live", "replay", "scripted"] = "auto"

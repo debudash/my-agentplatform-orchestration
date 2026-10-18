@@ -6,6 +6,7 @@ from yuno.api.routes_approvals import router as approvals_router
 from yuno.api.routes_channels import router as channels_router
 from yuno.api.routes_evals import router as evals_router
 from yuno.api.routes_memory import router as memory_router
+from yuno.api.routes_ops import router as ops_router
 from yuno.api.routes_schedules import router as schedules_router
 from yuno.api.routes_skills import router as skills_router
 
@@ -16,3 +17,4 @@ ROUTERS.append(memory_router)  # S8
 ROUTERS.append(skills_router)  # S10
 ROUTERS.append(agents_router)  # S6b
 ROUTERS.append(evals_router)  # S13
+ROUTERS.append(ops_router)  # S12

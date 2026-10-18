@@ -16,6 +16,7 @@ from sse_starlette.sse import EventSourceResponse
 
 from yuno import catalog
 from yuno.api import schemas
+from yuno.api.health import gateway_mode
 from yuno.api.identity import current_principal, require
 from yuno.api.sse import broker
 from yuno.db.models import (
@@ -32,10 +33,10 @@ from yuno.db.models import (
 )
 from yuno.db.session import get_sessionmaker
 from yuno.domain.models import BUILTIN_CONTRACTS, AgentSpec, Principal, Role, StartRun, Trigger, WorkflowSpec
+from yuno.observability import tracing
 from yuno.observability.logging import setup_logging
 from yuno.orchestrator import engine
 from yuno.orchestrator.validation import OPERATORS_BY_TYPE, validate_workflow
-from yuno.settings import get_settings
 
 ROUTERS: list = []
 
@@ -51,6 +52,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="Yuno Agent Platform API", version="0.1.0", lifespan=lifespan,
               description="Configure Agents and Workflows, run them, watch them live, and approve side effects.")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+tracing.setup_tracing("api", app)  # a Run started by a request joins that request's trace (S12)
 
 
 # ISS-003: a 201 or 204 reached the client before its transaction committed, so the next request
@@ -84,10 +86,15 @@ async def healthz() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/readyz", tags=["ops"])
-async def readyz(session: AsyncSession = Depends(db, scope="function")) -> dict[str, str]:
+@app.get("/readyz", tags=["ops"], responses={503: {"model": schemas.ReadyOut}})
+async def readyz(session: AsyncSession = Depends(db, scope="function")) -> schemas.ReadyOut:
+    """Ready when the database answers and the model gateway is reachable (Runs cannot progress without it)."""
     await session.execute(text("SELECT 1"))
-    return {"status": "ready", "model_mode": get_settings().effective_gateway_mode}
+    mode = await gateway_mode()
+    reachable = mode != "unreachable"
+    ready = schemas.ReadyOut(status="ready" if reachable else "not_ready", model_mode=mode,
+                             checks={"database": "ok", "gateway": "ok" if reachable else "unreachable"})
+    return ready if reachable else JSONResponse(ready.model_dump(), status_code=503)  # type: ignore[return-value]
 
 
 @app.get("/me", tags=["identity"])
