@@ -173,7 +173,7 @@ services:
     entrypoint: ["pytest"]
     command: ["-q"]
     restart: "no"
-    volumes: [workspace:/workspace, "./reports:/app/reports"]
+    volumes: [workspace:/workspace, "./reports:/app/reports", "./evals/reports:/app/evals/reports"]
     networks: [core]
 
 volumes:

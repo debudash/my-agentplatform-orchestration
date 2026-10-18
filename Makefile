@@ -94,7 +94,7 @@ eval-record: env ## record cassettes live as report LABEL (baseline also records
 
 bench: env ## p50/p95/p99 of status endpoints in the isolated test project; writes evals/reports/bench.md
 	$(TEST_COMPOSE) up -d --build --wait
-	$(TEST_COMPOSE) run --rm -v ./evals/reports:/app/evals/reports --entrypoint python test -m evals.bench \
+	$(TEST_COMPOSE) run --rm --entrypoint python test -m evals.bench \
 	  --base http://api:8000 $(ARGS); status=$$?; $(TEST_COMPOSE) down -v >/dev/null 2>&1; exit $$status
 
 tunnel: ## start cloudflared and register the Telegram webhook (needs TELEGRAM_BOT_TOKEN)
