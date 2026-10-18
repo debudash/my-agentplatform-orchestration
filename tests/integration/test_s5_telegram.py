@@ -256,6 +256,7 @@ async def test_iss004_concurrent_ticks_start_one_run_per_update(db) -> None:  # 
     from yuno.channels import processor
     from yuno.db.session import session_scope
 
+    await wait_idle(db)  # the rate-limit test before this one leaves Runs queued ahead of ours
     await set_script("agent:Concierge", concierge_script("one answer"))
     rows = [await insert_inbox_row(db, CHAT_RACE, f"race {i}") for i in range(4)]
 
