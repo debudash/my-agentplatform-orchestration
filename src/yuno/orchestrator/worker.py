@@ -32,7 +32,7 @@ from yuno.domain.models import (
 )
 from yuno.observability.logging import get_logger, log_fields, run_id_var, setup_logging, step_id_var
 from yuno.orchestrator import engine, prompts
-from yuno.runtime.opencode import RuntimeSession, StepOutcome, StepSpec, runtime_for
+from yuno.runtime.opencode import OpenCodeRuntime, RuntimeSession, StepOutcome, StepSpec, runtime_for
 from yuno.settings import get_settings
 
 log = get_logger("yuno.worker")
@@ -247,6 +247,7 @@ async def execute_step(step_id: uuid.UUID) -> None:
         stop_reason = VERDICTS["timeout"]
     except httpx.HTTPError as exc:
         log.exception("runtime call failed")
+        runtime.mark_cold()  # ISS-080: the server may have restarted; warm it up before its next Step
         stop_reason = (RunStatus.failed, f"runtime unavailable: {type(exc).__name__}")
     finally:
         if session is not None:
@@ -333,4 +334,16 @@ async def main(concurrency: int = 4) -> None:
     from yuno.orchestrator import plugins  # noqa: F401  (registers ticks and hooks)
 
     log.info("worker starting", extra=log_fields(ticks=[t[0] for t in TICKS]))
-    await asyncio.gather(step_loop(concurrency), *(_tick_loop(n, e, f) for n, e, f in TICKS))
+    await asyncio.gather(_warm_up(), step_loop(concurrency), *(_tick_loop(n, e, f) for n, e, f in TICKS))
+
+
+async def _warm_up() -> None:
+    """Warm the standard runtime at start (ISS-080), retrying until OpenCode answers; Steps also wait for it."""
+    runtime = OpenCodeRuntime(get_settings().opencode_url)
+    for _ in range(60):
+        try:
+            await runtime.ensure_warm()
+            return
+        except httpx.HTTPError:
+            log.warning("runtime warm-up failed, retrying")
+            await asyncio.sleep(2)

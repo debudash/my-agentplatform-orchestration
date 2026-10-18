@@ -8,6 +8,7 @@ directory is Step-specific, so Steps of the same config reuse the warm OpenCode 
 text (memory) travels in each prompt's `system` field and its input is the user message.
 """
 
+import asyncio
 import hashlib
 import json
 import shutil
@@ -18,6 +19,8 @@ from typing import Any
 
 import httpx
 
+from yuno.db.events import emit
+from yuno.db.session import session_scope
 from yuno.domain.models import (
     AgentSpec,
     GatewayErrorCode,
@@ -142,11 +145,68 @@ def gateway_error(err: dict[str, Any]) -> dict[str, Any]:
     return {"yuno_error": error["yuno_error"], "yuno_limit": error.get("yuno_limit")}
 
 
+WARMUP_DIR = slots.SLOT_ROOT / "warmup"
+_warm: set[str] = set()  # OpenCode servers this process has warmed up
+_warm_lock = asyncio.Lock()
+
+
+def warmup_config() -> dict[str, Any]:
+    """A config whose model calls the gateway answers itself (x-yuno-purpose: warmup), with no tools."""
+    s = get_settings()
+    model = s.default_agent_model
+    return {
+        "$schema": "https://opencode.ai/config.json",
+        "share": "disabled", "autoupdate": False, "snapshot": False, "lsp": False, "formatter": False,
+        "provider": {PROVIDER: {
+            "npm": "@ai-sdk/anthropic", "name": "Yuno gateway",
+            "options": {"baseURL": f"{s.gateway_url}/v1", "apiKey": "yuno-internal",
+                        "headers": {"x-yuno-purpose": "warmup"}},
+            "models": {model: {"id": model, "name": model, "tool_call": True,
+                               "limit": {"context": 200000, "output": 16000}}},
+        }},
+        "tools": {name: False for name in BUILTIN_TOOLS},
+        "agent": {AGENT_KEY: {"mode": "primary", "model": f"{PROVIDER}/{model}", "prompt": "Reply ok.",
+                              "tools": {name: False for name in BUILTIN_TOOLS}, "steps": 1}},
+        "default_agent": AGENT_KEY,
+    }
+
+
 class OpenCodeRuntime:
     """Drives one OpenCode server (standard or sandboxed) over its HTTP API."""
 
     def __init__(self, base_url: str):
         self.base_url = base_url.rstrip("/")
+
+    async def ensure_warm(self) -> None:
+        """Run one complete prompt on this OpenCode server before any Step can be aborted on it."""
+        # ISS-080: aborting a session while a freshly started OpenCode process loaded its model provider for the
+        # first time left that process broken: every later prompt, in any directory, answered 500 ("All fibers
+        # interrupted without error" in getModel) until a restart. One uninterrupted warm-up prompt per server
+        # (answered by the gateway, no model call) loads the provider first, so later aborts are harmless.
+        if self.base_url in _warm:
+            return
+        async with _warm_lock:
+            if self.base_url in _warm:
+                return
+            WARMUP_DIR.mkdir(parents=True, exist_ok=True)
+            (WARMUP_DIR / "opencode.json").write_text(json.dumps(warmup_config(), indent=1), encoding="utf-8")
+            params = {"directory": str(WARMUP_DIR)}
+            async with self._client(120.0) as c:
+                r = await c.post("/session", params=params, json={"title": "warm-up"})
+                r.raise_for_status()
+                r = await c.post(f"/session/{r.json()['id']}/message", params=params, json={
+                    "parts": [{"type": "text", "text": "warm up"}], "agent": AGENT_KEY,
+                    "model": {"providerID": PROVIDER, "modelID": get_settings().default_agent_model}})
+                r.raise_for_status()
+                ok = not (r.json().get("info") or {}).get("error")
+            async with session_scope() as s:
+                await emit(s, None, "runtime_warmup", {"runtime": self.base_url, "ok": ok})
+            if ok:
+                _warm.add(self.base_url)
+
+    def mark_cold(self) -> None:
+        """After a runtime failure (the server may have restarted), warm up again before the next Step."""
+        _warm.discard(self.base_url)
 
     def _client(self, timeout: float = 30.0) -> httpx.AsyncClient:
         return httpx.AsyncClient(base_url=self.base_url, timeout=httpx.Timeout(timeout, connect=10.0))
@@ -161,6 +221,7 @@ class OpenCodeRuntime:
         # new instance per Step: config load, MCP connect and tool setup, ~14 s before the first model call. Steps
         # now lease a slot keyed by the static config; the header carries the slot token, which tools/context maps
         # to the leased Step, so the directory never changes and the instance stays warm between Steps.
+        await self.ensure_warm()
         settings = get_settings()
         step_id = uuid.UUID(spec.step_id)
         slot = await slots.lease(config_hash(spec, self.base_url), self.base_url, step_id, settings.lease_seconds,

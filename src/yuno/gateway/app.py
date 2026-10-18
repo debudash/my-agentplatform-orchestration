@@ -32,6 +32,7 @@ from yuno.gateway.anthropic_wire import (
     Usage,
     error_body,
     estimate_input_tokens,
+    message_json,
     message_sse,
     parse_json_usage,
     parse_sse_usage,
@@ -59,6 +60,7 @@ app = FastAPI(title="Yuno model gateway", version="0.1.0", lifespan=_lifespan)
 _STRIP_PARAMS = ("temperature", "top_p", "top_k")
 _RETRYABLE = {429, 500, 502, 503, 504, 529}
 _ATTEMPTS = 4
+WARMUP_PURPOSE = "warmup"  # x-yuno-purpose of the agent runtime's warm-up prompt (runtime/opencode.py)
 
 
 class GatewayRefusal(Exception):
@@ -347,6 +349,10 @@ async def messages(request: Request) -> Response:
     streamed = bool(body.get("stream"))
     requested = body.get("model", settings.default_agent_model)
     who = await _attribution(request)
+    if who.purpose == WARMUP_PURPOSE:  # ISS-080: the runtime's warm-up prompt; canned, no model call, not metered
+        message = message_json(requested, [{"type": "text", "text": "ok"}], "end_turn", 1, 1)
+        return Response(message_sse(message) if streamed else json.dumps(message),
+                        media_type="text/event-stream" if streamed else "application/json")
     mode = settings.effective_gateway_mode
     key = cassette_key(body)
     try:
