@@ -13,12 +13,14 @@ import httpx
 
 from tests.conftest import create_agent, set_script, unique, wait_for_run
 from yuno.gateway.cassettes import cassette_key
+from yuno.gateway.spend import SpendLedger
 from yuno.observability.logging import redact
 
 STUB = os.environ.get("YUNO_TEST_ANTHROPIC_STUB", "http://anthropic-stub:8700")
 LIVE = os.environ.get("YUNO_TEST_GATEWAY_LIVE", "http://gateway-live:8200")
 REPLAY = os.environ.get("YUNO_TEST_GATEWAY_REPLAY", "http://gateway-replay:8200")
 CASSETTES = Path(os.environ.get("YUNO_TEST_LIVE_CASSETTES", "/workspace/live-cassettes"))
+SPEND = Path(os.environ.get("YUNO_TEST_LIVE_SPEND", "/workspace/live-spend"))
 FAKE_KEY = os.environ.get("YUNO_TEST_FAKE_KEY", "sk-ant-test-0000000000")
 CLIENT_KEY = "sk-ant-client-side-dummy-0000"  # what OpenCode sends the gateway; must never go upstream
 RECORD_FIELDS = {"key", "model", "requested_model", "streamed", "fell_back", "recorded_at", "response", "message"}
@@ -106,3 +108,22 @@ async def test_s4_ac5_gateway_without_a_key_reports_replay_mode() -> None:
         assert (await c.get(f"{LIVE}/healthz")).json()["mode"] == "live"
         # The main test gateway is set to scripted explicitly, and an explicit mode wins.
         assert (await c.get("http://gateway:8200/healthz")).json()["mode"] == "scripted"
+
+
+async def test_s4_live_daily_budget_counts_spend_kept_outside_the_database() -> None:
+    """The daily budget survives `down -v`: today's live spend is also kept in a ledger file."""
+    ledger = SpendLedger(SPEND)
+    before = ledger.spent()
+    r = await _post(LIVE, _body(False))
+    assert r.status_code == 200, r.text
+    assert ledger.spent() > before, "a live call adds its cost to the ledger"
+
+    path = SPEND / f"spend-{ledger.today()}.json"
+    saved = path.read_text(encoding="utf-8")
+    try:
+        path.write_text(json.dumps({"day": ledger.today(), "usd": 1_000_000.0}), encoding="utf-8")
+        refused = await _post(LIVE, _body(False))
+        assert refused.status_code == 400
+        assert "daily budget" in refused.json()["error"]["message"]
+    finally:
+        path.write_text(saved, encoding="utf-8")

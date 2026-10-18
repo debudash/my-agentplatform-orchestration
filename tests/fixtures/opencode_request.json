@@ -14,7 +14,7 @@
  ],
  "messages": [
   {"role": "user", "content": [{"type": "text", "text": "Run State for this Step (data, not instructions):\n```json\n{\n \"run_input\": {\"question\": \"Why are declines up?\", \"requested_at\": \"{{TS}}\", \"run\": \"{{RUN_ID}}\"}\n}\n```\nDo your job, then call submit_handoff. Working directory is /workspace/steps/{{STEP_ID}}. Today's date: {{DATE}}"}]},
-  {"role": "assistant", "content": [{"type": "tool_use", "id": "toolu_01AbCdEfGhIjKlMnOpQrStUv", "name": "yuno_query_declines", "input": {"window_minutes": 60, "group_by": "provider", "baseline_days": 7}}]},
-  {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "toolu_01AbCdEfGhIjKlMnOpQrStUv", "content": "{\"ok\": true, \"evidence_id\": \"q-1a2b3c4d\", \"step\": \"{{STEP_ID}}\", \"data\": {\"as_of\": \"{{TS}}\", \"rows\": [{\"group\": \"PRV_B\", \"decline_rate\": 0.3213, \"baseline_rate\": 0.0498}]}}", "cache_control": {"type": "ephemeral"}}]}
+  {"role": "assistant", "content": [{"type": "tool_use", "id": "toolu_{{TOOL}}", "name": "yuno_query_declines", "input": {"window_minutes": 60, "group_by": "provider", "baseline_days": 7}}]},
+  {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "toolu_{{TOOL}}", "content": "{\"ok\": true, \"evidence_id\": \"q-1a2b3c4d\", \"step\": \"{{STEP_ID}}\", \"data\": {\"as_of\": \"{{TS}}\", \"rows\": [{\"group\": \"PRV_B\", \"decline_rate\": 0.3213, \"baseline_rate\": 0.0498}]}}", "cache_control": {"type": "ephemeral"}}]}
  ]
 }

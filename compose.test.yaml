@@ -42,6 +42,7 @@ services:
       ANTHROPIC_API_KEY: sk-ant-test-0000000000
       ANTHROPIC_BASE_URL: http://anthropic-stub:8700
       CASSETTE_DIR: /workspace/live-cassettes
+      SPEND_LEDGER_DIR: /workspace/live-spend
     volumes: [workspace:/workspace]
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -71,4 +72,5 @@ services:
       YUNO_TEST_GATEWAY_LIVE: http://gateway-live:8200
       YUNO_TEST_GATEWAY_REPLAY: http://gateway-replay:8200
       YUNO_TEST_LIVE_CASSETTES: /workspace/live-cassettes
+      YUNO_TEST_LIVE_SPEND: /workspace/live-spend
       YUNO_TEST_FAKE_KEY: sk-ant-test-0000000000

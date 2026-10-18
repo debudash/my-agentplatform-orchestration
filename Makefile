@@ -64,8 +64,7 @@ eval-scripted: env ## offline smoke of the runner with each case's scripted turn
 
 eval-record: export GATEWAY_MODE = live
 eval-record: env ## record cassettes with the live model, plus the demo Runs (needs ANTHROPIC_API_KEY in .env)
-	@grep -qE '^ANTHROPIC_API_KEY=.+' .env || [ -n "$$ANTHROPIC_API_KEY" ] || \
-	  { echo "eval-record needs ANTHROPIC_API_KEY in .env"; exit 2; }
+	@bash scripts/require_key.sh
 	$(TEST_COMPOSE) up -d --build --wait
 	$(EVAL) --mode live --demo $(ARGS); status=$$?; $(TEST_COMPOSE) down -v >/dev/null 2>&1; exit $$status
 

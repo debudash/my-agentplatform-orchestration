@@ -36,6 +36,7 @@ from yuno.gateway.anthropic_wire import (
 )
 from yuno.gateway.cassettes import CassetteStore, cassette_key
 from yuno.gateway.pricing import cost_usd, worst_case_usd
+from yuno.gateway.spend import SpendLedger
 from yuno.observability.logging import get_logger, log_fields, register_secret, setup_logging
 from yuno.settings import get_settings
 
@@ -116,7 +117,9 @@ async def _check_budget(run_id: uuid.UUID | None, model: str, body: dict[str, An
         today = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
         spent_today = (await s.execute(select(func.coalesce(func.sum(ModelCall.cost_usd), 0))
                                        .where(ModelCall.created_at >= today, ModelCall.mode == "live"))).scalar()
-        if settings.effective_gateway_mode == "live" and float(spent_today) + worst > settings.daily_budget_usd:
+        # The ledger outlives the database, so a fresh database doesn't reset today's spend.
+        spent_today = max(float(spent_today), SpendLedger(settings.spend_ledger_dir).spent())
+        if settings.effective_gateway_mode == "live" and spent_today + worst > settings.daily_budget_usd:
             raise GatewayRefusal(400, "invalid_request_error",
                                  f"yuno_budget_exceeded: daily budget ${settings.daily_budget_usd} reached")
         if run_id is None:
@@ -172,6 +175,8 @@ async def _record(run_id, step_id, purpose, mode, model, requested, key, usage: 
     # Replayed and scripted calls are costed as if live, so eval reports show real cost per task.
     cost_live = cost_usd(model, usage.input_tokens, usage.output_tokens, usage.cache_read, usage.cache_write)
     cost = cost_live
+    if mode == "live":
+        SpendLedger(settings.spend_ledger_dir).add(cost_live)
     async with session_scope() as s:
         s.add(ModelCall(run_id=run_id, step_id=step_id, purpose=purpose, mode=mode, model=model,
                         requested_model=requested, cassette_key=key, stop_reason=usage.stop_reason,
@@ -226,7 +231,7 @@ async def messages(request: Request) -> Response:
             turn = scripted.pick_turn(turns, index + 1) if index + 1 < len(turns) else {"text": "Done."}
         message = scripted.render_turn(scripted.resolve_placeholders(turn, body), body, requested)
         text = message_sse(message) if streamed else json.dumps(message)
-        await _record(run_id, step_id, purpose, "scripted", requested, requested, None,
+        await _record(run_id, step_id, purpose, "scripted", requested, requested, key,
                       parse_json_usage(message), int((time.monotonic() - started) * 1000))
         return Response(text, media_type=media)
 
