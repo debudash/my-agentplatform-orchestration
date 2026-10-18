@@ -22,9 +22,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-from services.jsonlog import TraceparentMiddleware, traceparent_var
+from services.jsonlog import TraceparentMiddleware, caller_context, traceparent_var, tracer
 
 log = logging.getLogger("services.routing")
+# S12: a span per applied change, a child of the executor's span, exported only when OTLP is configured.
+_tracer = tracer("routing")
 
 DATABASE_URL = os.environ.get("ROUTING_DATABASE_URL", "postgresql+asyncpg://yuno:yuno@postgres:5432/routing")
 # The demo's Merchants and Providers (the platform's transaction generator uses the same names): each Merchant
@@ -142,6 +144,12 @@ async def healthz() -> dict[str, str]:
 
 @app.post("/routes/changes", status_code=201)
 async def apply_change(body: ChangeIn, idempotency_key: str = Header(min_length=8, max_length=128)) -> ChangeOut:
+    with _tracer.start_as_current_span("routing.apply_change", context=caller_context(),
+                                       attributes={"routing.merchant": body.merchant}):
+        return await _apply_change(body, idempotency_key)
+
+
+async def _apply_change(body: ChangeIn, idempotency_key: str) -> ChangeOut:
     request_hash = _hash(body)
     try:
         async with sessions() as s, s.begin():

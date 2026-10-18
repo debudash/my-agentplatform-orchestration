@@ -17,7 +17,10 @@ from datetime import UTC, datetime
 
 trace_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar("trace_id", default=None)
 traceparent_var: contextvars.ContextVar[str | None] = contextvars.ContextVar("traceparent", default=None)
+run_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar("run_id", default=None)
+step_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar("step_id", default=None)
 TRACEPARENT = re.compile(r"^00-([0-9a-f]{32})-([0-9a-f]{16})-[0-9a-f]{2}$")
+UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
 _SECRET_PATTERNS = [
     (re.compile(r"sk-ant-[A-Za-z0-9_\-]{8,}"), "sk-ant-***"),
@@ -43,7 +46,8 @@ class JsonFormatter(logging.Formatter):
 
     def format(self, record: logging.LogRecord) -> str:
         entry = {"ts": datetime.now(UTC).isoformat(), "level": record.levelname.lower(), "service": self.service,
-                 "logger": record.name, "msg": record.getMessage(), "trace_id": trace_id_var.get(),
+                 "logger": record.name, "msg": record.getMessage(), "run_id": run_id_var.get(), "step_id": step_id_var.get(),
+                 "trace_id": trace_id_var.get(),
                  **getattr(record, "fields", {})}
         if record.exc_info:
             entry["exc"] = self.formatException(record.exc_info)
@@ -51,7 +55,8 @@ class JsonFormatter(logging.Formatter):
 
 
 class TraceparentMiddleware:
-    """ASGI middleware: keep the caller's W3C trace context for this request's log lines and records."""
+    """ASGI middleware: keep the caller's W3C trace context and X-Yuno-Run/X-Yuno-Step for this request's log lines
+    and records (only well-formed values are kept)."""
 
     def __init__(self, app) -> None:  # noqa: ANN001
         self.app = app
@@ -60,11 +65,43 @@ class TraceparentMiddleware:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        header = dict(scope.get("headers") or []).get(b"traceparent", b"").decode("latin-1").strip().lower()
+        headers = dict(scope.get("headers") or [])
+
+        def value(name: bytes) -> str:
+            return headers.get(name, b"").decode("latin-1").strip().lower()
+
+        header, run, step = value(b"traceparent"), value(b"x-yuno-run"), value(b"x-yuno-step")
         match = TRACEPARENT.match(header)
-        tokens = (trace_id_var.set(match.group(1) if match else None), traceparent_var.set(header if match else None))
+        tokens = [(var, var.set(v)) for var, v in (
+            (trace_id_var, match.group(1) if match else None), (traceparent_var, header if match else None),
+            (run_id_var, run if UUID.match(run) else None), (step_id_var, step if UUID.match(step) else None))]
         try:
             await self.app(scope, receive, send)
         finally:
-            trace_id_var.reset(tokens[0])
-            traceparent_var.reset(tokens[1])
+            for var, token in tokens:
+                var.reset(token)
+
+
+def tracer(service: str):  # noqa: ANN201
+    """An OTel tracer for a stand-in: exporting over OTLP when OTEL_EXPORTER_OTLP_ENDPOINT is set, else a no-op."""
+    from opentelemetry import trace
+
+    endpoint = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT", "")
+    if not endpoint:
+        return trace.NoOpTracer()
+    from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+    from opentelemetry.sdk.resources import Resource
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import BatchSpanProcessor
+
+    provider = TracerProvider(resource=Resource.create({"service.name": service}))
+    provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=f"{endpoint.rstrip('/')}/v1/traces")))
+    return provider.get_tracer(service)
+
+
+def caller_context():  # noqa: ANN201
+    """The caller's trace context (from `traceparent`), as the parent for a stand-in's own span."""
+    from opentelemetry import propagate
+
+    header = traceparent_var.get()
+    return propagate.extract({"traceparent": header} if header else {})

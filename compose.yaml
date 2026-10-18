@@ -136,6 +136,7 @@ services:
     environment:  # its own database URL and nothing else (ISS-001)
       ROUTING_DATABASE_URL: postgresql+asyncpg://yuno:yuno@postgres:5432/routing
       SERVICE_NAME: routing
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}  # its own span per change (S12), under make run-obs
     depends_on: { postgres: { condition: service_healthy } }
     healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8300/healthz')"], interval: 3s, timeout: 3s, retries: 40 }
     networks: [core]
