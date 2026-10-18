@@ -50,6 +50,14 @@ _Avoid_: Reasoning trace, chain-of-thought, thoughts
 The platform's own timestamped record of what happened during a Run, streamed live to the UI.
 _Avoid_: Logs (unqualified), agent logs
 
+**Schedule**:
+A rule that starts Runs of an Agent or a Workflow by itself: on an interval, on a cron expression in a timezone, or once at a time or after a delay.
+_Avoid_: Job, cron job, timer
+
+**Fire Time**:
+The instant a Schedule is due to start a Run. Each Fire Time starts at most one Run, whatever the number of workers or restarts.
+_Avoid_: Tick, trigger time
+
 **Channel Message**:
 A message exchanged between a human and an Agent over an external messaging channel such as Telegram.
 _Avoid_: Chat message, message (unqualified)
