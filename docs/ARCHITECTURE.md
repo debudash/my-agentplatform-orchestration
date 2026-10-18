@@ -1,0 +1,341 @@
+# Architecture
+
+How the platform is built. The high-level view (HLA) shows the system, its containers and its trust boundaries. The low-level view (LLA) shows the modules, the data, the state machines and the sequence diagrams for the main flows. The threat model and known limitations are at the end. Terms come from [GLOSSARY.md](../GLOSSARY.md), and the reasons behind each choice are in [DECISIONS.md](DECISIONS.md) and [adr/](adr/).
+
+**The idea in one line:** *agents propose, the platform enforces.* Models decide what to look at and what to suggest. Code decides what is allowed, when a Run stops, and whether anything changes in the outside world.
+
+---
+
+## High-level architecture
+
+### System context
+
+```mermaid
+flowchart LR
+  op([Operator / Approver<br/>browser]) -->|HTTPS localhost| ui[Web UI]
+  tg([Channel User<br/>Telegram app]) --> tgapi[Telegram Bot API]
+  tgapi -->|webhook via tunnel| plat
+  ui --> plat[[Yuno Agent Platform]]
+  plat -->|Messages API| anth[Anthropic API]
+  plat -->|sendMessage| tgapi
+  plat --> routing[(Routing service<br/>stand-in for a real system)]
+  plat --> psb[(Provider status sandbox<br/>stand-in)]
+```
+
+### Containers and network zones
+
+```mermaid
+flowchart TB
+  subgraph host["Host (127.0.0.1 only)"]
+    web[web<br/>React + Vite]
+    api[api<br/>FastAPI · REST + SSE · OpenAPI]
+  end
+  subgraph internet_edge["Exposed through cloudflared tunnel"]
+    ingress[ingress<br/>webhook verify → inbox]
+  end
+  subgraph core["core network (internal)"]
+    worker[worker<br/>orchestrator · scheduler · watchdog · executor]
+    gateway[gateway<br/>live / replay / scripted]
+    tools[tools<br/>MCP server]
+    opencode[opencode<br/>standard runtime]
+    pg[(postgres<br/>platform · platform_test · routing)]
+    routing[routing<br/>service]
+    psb[provider-sandbox]
+  end
+  subgraph sandbox["sandbox network (isolated)"]
+    ocs[opencode-sandbox<br/>bash + edit, no secrets]
+  end
+  web --> api
+  api --> pg
+  ingress --> pg
+  worker --> pg
+  worker --> opencode
+  worker --> ocs
+  opencode --> gateway
+  opencode --> tools
+  ocs --> gateway
+  tools --> pg
+  tools --> psb
+  worker -->|approved actions only| routing
+  routing --> pg
+  gateway -->|live mode| anthropic[(Anthropic API)]
+```
+
+| Container | Responsibility | Reachable from |
+|---|---|---|
+| `web` | UI: Agent and Workflow editors, Run view, approvals, memory, schedules, evals, ops | Host browser |
+| `api` | REST + SSE, OpenAPI contract, role checks, creates Runs, records Approvals | `web`, host |
+| `ingress` | Verifies Telegram webhooks, applies the allowlist and rate limit, writes the inbox | **Tunnel only** |
+| `worker` | Claims Steps, drives OpenCode, applies conditions and limits, runs the executor, scheduler, watchdog and inbox processor | Internal |
+| `gateway` | The only path to the model: replay/record, metering, budgets, request cleaning, fallback after refusals | `opencode`, `opencode-sandbox`, eval runner |
+| `tools` | MCP server with the platform tools, guardrails and untrusted-text handling | `opencode` |
+| `opencode` | Runs one Step per session, with MCP tools only (bash and edit off) | `worker` |
+| `opencode-sandbox` | Runs sandboxed Steps, with bash and edit inside a throwaway workspace | `worker`; can reach only `gateway` |
+| `routing` | The routing-config system that side effects target. Idempotent by key. | `worker` (executor) |
+| `provider-sandbox` | Simulated Provider status API with seeded incidents | `tools` |
+| `postgres` | All state | Internal |
+
+### Trust boundaries
+1. **Internet → ingress.** Only Telegram, with the shared secret, reaches ingress, and only allowlisted chats get any further.
+2. **Model output → platform.** Everything a model produces is a *proposal*: tool calls are checked against the allowlist and guardrails, Handoffs are validated against the Output Contract, and side effects need a human Approval.
+3. **Outside text → model.** Memos, status notes and chat text are labelled untrusted and kept in a separate field.
+4. **Sandbox → everything.** Model-written code runs where it can reach nothing but the gateway.
+5. **Browser → API.** Identity comes from upstream headers (simulated locally). Roles are checked on every write.
+
+---
+
+## Low-level architecture
+
+### Module map (`src/yuno`)
+
+```mermaid
+flowchart LR
+  domain[[domain<br/>Pydantic types]]
+  api --> orchestrator
+  api --> db
+  worker_entry[worker entry] --> orchestrator
+  orchestrator --> runtime
+  orchestrator --> executor
+  orchestrator --> memory
+  orchestrator --> db
+  runtime -->|HTTP| OpenCode[(OpenCode)]
+  scheduler --> orchestrator
+  channels --> orchestrator
+  executor -->|HTTP + Idempotency-Key| Routing[(routing)]
+  tools --> db
+  gateway --> Anthropic[(Anthropic)]
+  observability -.-> api & orchestrator & gateway & tools
+  domain -.-> api & orchestrator & runtime & tools & executor & gateway & channels & memory & scheduler
+```
+
+| Module | Owns | Key interface |
+|---|---|---|
+| `domain` | Agent, AgentVersion, Workflow (nodes, edges, conditions), RunState, Step, Handoff, OutputContract, ProposedAction, Approval, Memory, Schedule, Limits, Event, DecisionTrace items | Pydantic models, shared everywhere |
+| `db` | SQLAlchemy models, Alembic migrations, repositories, `LISTEN/NOTIFY` | Async session factory, repositories |
+| `api` | HTTP and SSE, OpenAPI, identity and roles | `/agents`, `/workflows`, `/templates`, `/runs`, `/runs/{id}/events` (SSE), `/proposed-actions`, `/approvals`, `/memories`, `/schedules`, `/channels`, `/evals`, `/ops` |
+| `orchestrator` | Run lifecycle, graph walk, condition interpreter, workflow validation, limits, lease and watchdog | `start_run`, `advance(run)`, `validate_workflow`, `evaluate(condition, handoff)` |
+| `runtime` | The OpenCode adapter: sessions, prompts, abort, event mapping; writes Skills and agent definitions to the workspace | `RuntimeAdapter.run_step(step_spec) -> StepResult` |
+| `gateway` | Anthropic-compatible `/v1/messages`, cassettes, modes, metering, budgets, request cleaning, refusal fallback | HTTP; `X-Yuno-Run`/`X-Yuno-Step` headers for attribution |
+| `tools` | MCP server: `query_declines`, `compute_stats`, `get_provider_status`, `propose_routing_change`, `remember`, `submit_handoff`, plus sandbox tools | MCP streamable HTTP |
+| `executor` | Carries out approved Proposed Actions with idempotency keys and retries | `execute(proposed_action_id)` |
+| `channels` | `ChannelAdapter` (verify, parse, send), Telegram, simulator, inbox processor | `ChannelAdapter` protocol |
+| `scheduler` | Claims due schedules, creates Runs idempotently, computes next fire | `tick()` |
+| `memory` | Three scopes, retention, Pending Memory approval, building the memory section of prompts | `memory_for(agent, run, chat)` |
+| `observability` | OpenTelemetry setup, JSON logger, redaction, Prometheus metrics | `get_logger`, `redact`, `metrics` |
+
+### Data model (core)
+
+```mermaid
+erDiagram
+  AGENT ||--o{ AGENT_VERSION : has
+  AGENT_VERSION }o--o{ SKILL_VERSION : attaches
+  SKILL ||--o{ SKILL_VERSION : has
+  WORKFLOW ||--o{ WORKFLOW_VERSION : has
+  WORKFLOW_VERSION ||--o{ RUN : runs
+  RUN ||--o{ STEP : contains
+  STEP ||--o{ TOOL_CALL : makes
+  STEP ||--o| HANDOFF : submits
+  RUN ||--o{ EVENT : logs
+  RUN ||--o{ PROPOSED_ACTION : creates
+  PROPOSED_ACTION ||--o| APPROVAL : decided_by
+  PROPOSED_ACTION ||--o| EXECUTION : executed_as
+  AGENT ||--o{ MEMORY : remembers
+  SCHEDULE ||--o{ RUN : fires
+  CHANNEL_CONVERSATION ||--o{ CHANNEL_MESSAGE : contains
+  INBOX_UPDATE ||--o| CHANNEL_MESSAGE : becomes
+  RUN { uuid id; jsonb state; text status; text trace_id; jsonb limits; text triggered_by }
+  STEP { uuid id; text agent_version; text status; int tokens_in; int tokens_out; numeric cost; timestamptz lease_until }
+  PROPOSED_ACTION { uuid id; text tool; jsonb args; text args_hash; text idempotency_key; text status; timestamptz expires_at }
+  APPROVAL { uuid id; text decision; text decided_by; text reason; text args_hash }
+  MEMORY { uuid id; text scope; text fact; text source; text status; timestamptz expires_at }
+  SCHEDULE { uuid id; text kind; text expr; text tz; timestamptz next_fire_at; text target_kind; uuid target_id; text catch_up }
+```
+
+### Run state machine
+
+```mermaid
+stateDiagram-v2
+  [*] --> queued
+  queued --> running: worker claims Step
+  running --> running: Handoff → next node
+  running --> awaiting_approval: Proposed Action created
+  awaiting_approval --> running: approved → executed / rejected → rejection edge
+  awaiting_approval --> approval_expired: past expires_at
+  running --> completed: completed end node
+  running --> rejected: rejected end node
+  running --> failed: failed end node / step failure / loop on_exhausted→failed
+  running --> limit_exceeded: steps | time | cost | loops | tool_calls
+  running --> cancelled: cancel requested
+  awaiting_approval --> cancelled: cancel requested
+  completed --> [*]
+  rejected --> [*]
+  failed --> [*]
+  limit_exceeded --> [*]
+  cancelled --> [*]
+  approval_expired --> [*]
+```
+
+A Step moves through `queued → running → (submitted | failed | aborted | timed_out)`. Only the orchestrator writes Run and Step status.
+
+### Sequence: a decline-triage Run
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Ana as Operator (UI)
+  participant API
+  participant W as Worker/Orchestrator
+  participant OC as OpenCode
+  participant GW as Gateway
+  participant T as MCP tools
+  participant DB as Postgres
+  Ana->>API: POST /runs {workflow, input}
+  API->>DB: insert Run(queued), Step(Analyst), NOTIFY
+  API-->>Ana: 201 {run_id}; UI opens SSE /runs/{id}/events
+  W->>DB: claim Step (SKIP LOCKED), set lease
+  W->>OC: POST /session, POST /session/{id}/message (system, model, tools allowlist, RunState slice)
+  OC->>GW: /v1/messages (Haiku 5.5)
+  GW->>GW: clean request, check budget, meter
+  GW-->>OC: tool_use query_declines
+  OC->>T: MCP call query_declines(...)
+  T->>DB: fixed parameterised query (read-only role)
+  T-->>OC: {rows, query_id: q-17}
+  OC->>GW: ... compute_stats ... submit_handoff(Findings)
+  OC->>T: submit_handoff(findings, evidence_ids)
+  T->>DB: validate against Output Contract, store Handoff
+  OC-->>W: session idle
+  W->>DB: Step submitted; evaluate edges → Reviewer; append to RunState; NOTIFY
+  Note over W: Reviewer Step runs the same way. verdict=reject → edge back to Analyst (loop 1/3) with review_feedback
+  W->>DB: ... Reviewer approves → Operator Step
+  API-->>Ana: SSE events: step_started, tool_called, handoff, routed, ...
+```
+
+### Sequence: propose → approve → execute
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant OC as OpenCode (Operator agent)
+  participant T as MCP tools
+  participant DB as Postgres
+  participant W as Worker
+  actor Ben as Approver (UI)
+  participant API
+  participant R as Routing service
+  OC->>T: propose_routing_change(merchant, from, to, pct, evidence_ids)
+  T->>T: guardrails (max pct, blocked providers, max merchants)
+  T->>DB: insert ProposedAction(args, args_hash, idem_key=H(run, args_hash), expires_at)
+  T-->>OC: {status: pending_approval}
+  OC->>T: submit_handoff(ActionProposal)
+  W->>DB: Run → awaiting_approval; NOTIFY
+  Ben->>API: POST /proposed-actions/{id}/approve {reason}
+  API->>API: role=approver? not the Run's starter? args_hash matches?
+  API->>DB: insert Approval; NOTIFY
+  W->>DB: claim approved action (SKIP LOCKED)
+  W->>R: POST /routes/changes (stored args) Idempotency-Key: idem_key
+  R->>R: key seen? return stored result : apply + store
+  R-->>W: 200 {change_id}
+  W->>DB: Execution(change_id); Run continues on approved edge
+  Note over W,R: Retries reuse the same key, so there is only ever one effect
+```
+
+### Sequence: Telegram message
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant TG as Telegram
+  participant CF as cloudflared
+  participant IN as ingress
+  participant DB as Postgres
+  participant W as Worker
+  participant OC as OpenCode (chat agent)
+  TG->>CF: POST /telegram/webhook (X-Telegram-Bot-Api-Secret-Token)
+  CF->>IN: forward
+  IN->>IN: constant-time compare secret → 401 if bad
+  IN->>IN: chat_id in allowlist? per-chat rate limit
+  IN->>DB: insert InboxUpdate(update_id UNIQUE) ON CONFLICT DO NOTHING
+  IN-->>TG: 200
+  W->>DB: claim unprocessed InboxUpdate
+  alt "/remember <fact>"
+    W->>DB: Memory(scope=agent, status=active, source=human:telegram:chat)
+  else free text
+    W->>OC: single-Step Run of chat agent with Conversation Memory + untrusted text
+    OC-->>W: Handoff(ChatReply)
+  end
+  W->>TG: sendMessage (redacted)
+  W->>DB: ChannelMessage(in/out); NOTIFY → UI conversation view
+```
+
+### Sequence: eval case in replay mode
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant E as Eval runner
+  participant DB as platform_test
+  participant W as Worker (eval mode)
+  participant GW as Gateway (replay)
+  participant C as Cassettes
+  E->>DB: fresh schema, seed case transactions (seed, planted fault)
+  E->>W: start Run (seeded IDs, frozen clock)
+  W->>GW: model calls via OpenCode
+  GW->>GW: normalise request → key
+  GW->>C: lookup key
+  alt found
+    C-->>GW: recorded response
+  else missing
+    GW-->>W: 409 cassette_miss (fails loudly)
+  end
+  W-->>E: Run finished
+  E->>DB: read Run, Steps, Handoffs, tool calls, actions
+  E->>E: 6 deterministic evaluators + rubric judge (judge calls also replayed)
+  E->>E: write evals/reports/<version>.md
+```
+
+### Sequence: scheduled fire and watchdog
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant S as Scheduler tick (worker)
+  participant DB as Postgres
+  participant WD as Watchdog tick (worker)
+  S->>DB: SELECT due schedules FOR UPDATE SKIP LOCKED
+  S->>DB: INSERT Run (unique schedule_id, fire_time) ON CONFLICT DO NOTHING
+  S->>DB: UPDATE next_fire_at (same transaction)
+  WD->>DB: Steps with lease_until < now() or Runs past wall-clock limit
+  WD->>DB: Run → limit_exceeded:time / failed; abort its session; NOTIFY
+```
+
+---
+
+## Threat model and known limitations
+
+STRIDE summary. The Telegram-specific threats are covered in detail in [ADR 0001](adr/0001-telegram-as-messaging-channel.md).
+
+| Threat | Example | Control | Residual risk |
+|---|---|---|---|
+| **Spoofing** | Forged webhook; someone pretending to be an approver | Shared secret, constant-time compare; chat allowlist; approver role and no self-approval; API on localhost | Header identity relies on an upstream proxy in production |
+| **Tampering** | Approved arguments changed before execution | The Approval binds `args_hash`; the executor runs only the stored arguments | Someone with database access can tamper; production adds least-privilege roles |
+| **Repudiation** | "I never approved that" | The Approval records approver, time, hash and reason; append-only Event Log | Local identity is simulated |
+| **Information disclosure** | Secrets in logs; chain-of-thought exposed; data sent to Telegram | Redacting logger; gateway forces thinking display to `omitted`; reasoning never stored; outbound text redacted; secret-scan test | Telegram sees chat content (no end-to-end encryption for bots) |
+| **Denial of service** | Webhook floods, runaway agents, cost blow-ups | Rejected before any DB or model work; rate limits; limits at three levels; watchdog; cost budgets checked before each call | Volumetric attacks on the tunnel are out of scope locally |
+| **Elevation of privilege** | Prompt injection triggers a side effect; model-written bash reaches internal services; injected fact becomes permanent | Propose-then-execute with human Approval; isolated sandbox network; Pending Memory; guardrails on arguments; untrusted-text labelling | A model may still produce misleading *text*, but it can't cause effects |
+
+**Known limitations**
+- Webhook verification is a shared secret, not a signature. Slack's HMAC is the recommended upgrade path.
+- Identity is simulated locally through headers and a user switcher.
+- No parallel branches in Workflows.
+- One worker process locally. The design supports more (`SKIP LOCKED`, leases) but they aren't exercised under load.
+- Injection detection is rule-based and only a signal. Safety comes from the design, not from detection.
+- Evaluation numbers depend on recorded Cassettes. Re-recording against a changed model can change them.
+- No production deployment. See [DEPLOY.md](DEPLOY.md) for the AWS mapping and why Railway was rejected.
+
+---
+
+## Slice notes
+
+Each slice adds what it built here.
+
+- **S0:** _pending_

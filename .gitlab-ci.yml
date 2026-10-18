@@ -1,0 +1,67 @@
+# CI pipeline: DEFINED BUT DISABLED.
+# Nothing runs unless the CI/CD variable YUNO_CI_ENABLED is set to "true"
+# (Settings → CI/CD → Variables, or in a manual pipeline run).
+# Stages mirror the production story: lint → unit → integration → eval gate → build → smoke.
+
+workflow:
+  rules:
+    - if: '$YUNO_CI_ENABLED == "true"'
+    - when: never
+
+default:
+  image: docker:27
+  services:
+    - docker:27-dind
+  before_script:
+    - apk add --no-cache make bash git
+    - cp -n .env.example .env || true
+
+variables:
+  DOCKER_HOST: tcp://docker:2375
+  DOCKER_TLS_CERTDIR: ""
+  COMPOSE_PROJECT_NAME: yuno-ci
+
+stages: [lint, unit, integration, eval, build, smoke]
+
+lint:
+  stage: lint
+  script:
+    - make lint
+
+unit:
+  stage: unit
+  script:
+    - make test-unit
+
+integration:
+  stage: integration
+  script:
+    - make test-integration
+  artifacts:
+    when: always
+    paths: [reports/junit/]
+    reports:
+      junit: reports/junit/*.xml
+
+eval-gate:
+  stage: eval
+  # Offline replay from committed cassettes. Fails the pipeline if the PRD targets are missed
+  # (deterministic pass rate ≥ 90%, end-to-end success ≥ 80% on the test split).
+  script:
+    - make eval-gate
+  artifacts:
+    when: always
+    paths: [evals/reports/]
+
+build:
+  stage: build
+  script:
+    - docker compose build
+
+smoke:
+  stage: smoke
+  script:
+    - make run-detached
+    - make smoke
+  after_script:
+    - make down
