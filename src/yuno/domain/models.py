@@ -138,6 +138,11 @@ class Limits(Strict):
             out[name] = min(values) if values else None
         return Limits(**out)
 
+    def effective(self, name: str) -> Any:
+        """This limit's value, or the platform default when it is unset."""
+        value = getattr(self, name)
+        return value if value is not None else getattr(DEFAULT_LIMITS, name)
+
 
 DEFAULT_LIMITS = Limits(max_steps=12, max_wall_seconds=600, max_cost_usd=0.5, max_tokens=400_000,
                         max_tool_calls_per_step=15, step_timeout_seconds=180, handoff_retries=2,

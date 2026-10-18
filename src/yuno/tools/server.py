@@ -6,23 +6,18 @@ record the call as evidence in the Decision Trace.
 """
 
 import asyncio
-import json
 import time
 from collections.abc import Awaitable, Callable
 from typing import Any
 
 from mcp.server.mcpserver import Context, MCPServer
 from pydantic import ValidationError
-from sqlalchemy import select
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from yuno.db.events import emit
-from yuno.db.models import Handoff
-from yuno.db.session import session_scope
 from yuno.domain.models import ToolErrorCode, ToolResult
 from yuno.observability.logging import get_logger, log_fields, step_id_var
-from yuno.tools import payments
+from yuno.tools import handoffs, payments
 from yuno.tools.context import StepContext, ToolDenied, admit, error, load_step_context, record
 from yuno.tools.untrusted import UNTRUSTED_NOTE, wrap
 
@@ -118,21 +113,9 @@ async def submit_handoff(ctx: Context, payload: dict[str, Any]) -> str:
         try:
             valid = model.model_validate(payload).model_dump(mode="json")
         except ValidationError as exc:
-            problems = [{"field": ".".join(map(str, e["loc"])), "problem": e["msg"]} for e in exc.errors()]
-            async with session_scope() as s:
-                await emit(s, step.run_id, "handoff_rejected", {"problems": problems}, step_id=step.step_id)
-            return error(ToolErrorCode.INVALID_ARGS, "Handoff does not match the output contract: "
-                         + json.dumps(problems)[:900])
-        async with session_scope() as s:
-            existing = (await s.execute(select(Handoff).where(Handoff.step_id == step.step_id))).scalar_one_or_none()
-            if existing:
-                return ToolResult(ok=True, data={"accepted": True, "note": "already submitted; stop now"})
-            s.add(Handoff(run_id=step.run_id, step_id=step.step_id, node_id=step.node_id, agent=step.agent.name,
-                          contract=step.agent.output_contract.name, payload=valid))
-            await emit(s, step.run_id, "handoff", {"agent": step.agent.name, "contract":
-                                                   step.agent.output_contract.name, "payload": valid},
-                       step_id=step.step_id)
-        return ToolResult(ok=True, data={"accepted": True, "note": "Handoff accepted. Your Step is complete; stop."})
+            return await handoffs.decide(step, None, [{"field": ".".join(map(str, e["loc"])), "problem": e["msg"]}
+                                                      for e in exc.errors()])
+        return await handoffs.decide(step, valid, [])
 
     return await _run(ctx, "submit_handoff", {"payload": payload}, body, read_only=False)
 
