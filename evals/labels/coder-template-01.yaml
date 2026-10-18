@@ -1,0 +1,8 @@
+# Label (rubric coder-v1) against the case's SCRIPTED outputs. Live labels go in coder-template-01.live.yaml.
+case: coder-template-01
+rubric: coder-v1
+labelled_against: scripted
+labeller: ai  # written by the S13 builder (an AI), not a human
+scores:
+  final_summary: 5      # says what add() does, names add.mjs, reports the passing test honestly
+  reviewer_feedback: 5  # approve is right for tested, network-free code; cites the artifact it read

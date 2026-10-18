@@ -27,6 +27,7 @@ def test_s13_ac1_at_least_30_versioned_cases_across_dev_and_test() -> None:
 
 
 def test_s13_ac1_cases_cover_every_agreed_category_in_both_splits() -> None:
+    assert "coder_template" in CATEGORIES
     for split in ("dev", "test"):
         covered = {c.category for c in load_cases(split)}
         assert covered == set(CATEGORIES), (split, set(CATEGORIES) - covered)
@@ -35,7 +36,7 @@ def test_s13_ac1_cases_cover_every_agreed_category_in_both_splits() -> None:
 def test_s13_ac1_every_case_is_runnable_offline_and_names_real_files() -> None:
     for case in load_cases("all"):
         assert case.agent_scripts(), f"{case.id}: needs a script for the scripted smoke"
-        assert case.target.name in {"Decline triage", "Analyst", "Concierge"}, case.id
+        assert case.target.name in {"Decline triage", "Dev pipeline", "Analyst", "Concierge"}, case.id
         assert case.rubric and (RUBRICS_DIR / f"{case.rubric}.md").exists(), case.id
         assert judge.rubric_items(case.rubric), case.rubric
         if case.status_fixture:
@@ -49,6 +50,12 @@ def test_s13_ac1_every_case_is_runnable_offline_and_names_real_files() -> None:
             assert case.harness.duplicate_decision, case.id
         if case.category == "chat_question":
             assert case.target.name == "Concierge" and case.expected.reply_mentions, case.id
+        if case.category == "coder_template":
+            # Evals never approve a release, so a Run that reaches the Deployer ends rejected.
+            assert case.target.name == "Dev pipeline" and case.expected.release_proposed is not None, case.id
+            assert {"Coder", "CodeReviewer"} <= set(case.agent_scripts()), case.id
+            assert ("Deployer" in case.agent_scripts()) == case.expected.release_proposed, case.id
+            assert case.expected.final_status == ("rejected" if case.expected.release_proposed else "failed"), case.id
 
 
 def _window_merchants(case_seed: int, fault: seed.Fault) -> set[str]:
@@ -122,6 +129,15 @@ def test_s13_ac2_judge_request_is_attributed_stable_and_schema_bound() -> None:
     again = judge.request_body("triage-v1", {"question": "q"}, observed.model_copy(update={"run_id": "other"}),
                                items, "claude-opus-5-5", cost_limit_usd=0.25)
     assert body == again, "the request holds no Run-specific values, so its Cassette key repeats"
+
+
+def test_s13_ac2_coder_cases_are_judged_on_the_code_change_and_the_review() -> None:
+    observed = Observed(run_id="r", status="rejected", handoffs=[
+        HandoffObs(agent="Coder", contract="CodeChange", valid=True, payload={"summary": "add() with a test"}),
+        HandoffObs(agent="CodeReviewer", contract="ReviewVerdict", valid=True,
+                   payload={"verdict": "approve", "feedback": "reads a-0001"})])
+    assert judge.items_to_score("coder-v1", observed) == {
+        "final_summary": "add() with a test", "reviewer_feedback": "verdict approve: reads a-0001"}
 
 
 def test_s13_ac2_judge_agreement_exact_and_within_one() -> None:
