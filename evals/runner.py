@@ -322,7 +322,13 @@ async def _judge(case: EvalCase, observed: Observed, mode: str) -> dict[str, Any
             out["error"] = "skipped: the case has no scripted judge turn"
             return out
         keys = await _set_scripts({f"run:{observed.run_id}": turns})
-    body = judge.request_body(case.rubric, case.input, observed, items, settings.judge_model)
+    try:
+        body = judge.request_body(case.rubric, case.input, observed, items, settings.judge_model,
+                                  cost_limit_usd=case.limits.max_cost_usd)
+    except judge.JudgeError as exc:
+        await _clear_scripts(keys)
+        out["error"] = str(exc)
+        return out
     try:
         judge.check_independent(settings.judge_model, sorted({c.model for c in observed.model_calls}))
         async with httpx.AsyncClient(base_url=settings.gateway_url, timeout=300) as gateway:

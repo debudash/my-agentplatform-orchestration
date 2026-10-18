@@ -20,6 +20,8 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from evals.evaluators.base import Observed
+from yuno.gateway.anthropic_wire import estimate_input_tokens
+from yuno.gateway.pricing import worst_case_usd
 
 RUBRICS_DIR = Path(__file__).parent / "rubrics"
 LABELS_DIR = Path(__file__).parent / "labels"
@@ -27,6 +29,7 @@ Item = Literal["final_summary", "reviewer_feedback"]
 ITEMS: tuple[str, ...] = ("final_summary", "reviewer_feedback")
 # Opus 5.5 always thinks (adaptive); thinking counts toward max_tokens, so leave room for it and the answer.
 MAX_TOKENS = 16000
+MIN_TOKENS = 2000
 REASON_MAX = 600
 _FENCE = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.DOTALL)
 
@@ -102,8 +105,22 @@ def items_to_score(rubric_id: str, observed: Observed) -> dict[str, str]:
     return {item: found[item] for item in rubric_items(rubric_id) if item in found}
 
 
+def _max_tokens_within(model: str, body: dict[str, Any], cost_limit_usd: float, spent_usd: float) -> int:
+    """The largest max_tokens (up to MAX_TOKENS) whose worst case still fits the Run's cost limit."""
+    # ISS-117: with max_tokens at 16000, the gateway refused every judge call, because the call is attributed to
+    # the Run (X-Yuno-Run) and its worst case (16000 Opus output tokens, about $0.32) exceeded the case's cost
+    # limit. Root cause: the cap ignored the Run's budget, which the gateway enforces before each call. The cap
+    # is now the smaller of MAX_TOKENS and what the remaining budget pays for; too little room is a named error.
+    room = cost_limit_usd - spent_usd - worst_case_usd(model, estimate_input_tokens(body), 0)
+    affordable = int(room * 0.95 / worst_case_usd(model, 0, 1)) if room > 0 else 0
+    if affordable < MIN_TOKENS:
+        raise JudgeError(f"the Run's cost limit ${cost_limit_usd} leaves room for only {affordable} judge tokens "
+                         f"(need {MIN_TOKENS})")
+    return min(MAX_TOKENS, affordable)
+
+
 def request_body(rubric_id: str, run_input: dict[str, Any], observed: Observed, items: dict[str, str],
-                 model: str) -> dict[str, Any]:
+                 model: str, cost_limit_usd: float) -> dict[str, Any]:
     evidence = [{"tool": c.tool, "evidence_id": c.evidence_id, "data": c.result.get("data")}
                 for c in observed.tool_calls if c.ok and c.evidence_id]
     handoffs = [{"agent": h.agent, "contract": h.contract, "payload": h.payload} for h in observed.handoffs]
@@ -111,9 +128,11 @@ def request_body(rubric_id: str, run_input: dict[str, Any], observed: Observed, 
     user = (f"Rubric `{rubric_id}`:\n\n{rubric_text(rubric_id)}\n\nRun material (JSON):\n```json\n"
             f"{json.dumps(material, indent=1, sort_keys=True, default=str)}\n```\n\n"
             f"Score exactly these items: {', '.join(items)}.")
-    return {"model": model, "max_tokens": MAX_TOKENS, "system": SYSTEM,
+    body = {"model": model, "max_tokens": MAX_TOKENS, "system": SYSTEM,
             "messages": [{"role": "user", "content": user}],
             "output_config": {"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}}}
+    body["max_tokens"] = _max_tokens_within(model, body, cost_limit_usd, observed.cost_usd)
+    return body
 
 
 def parse(text: str, asked: list[str]) -> JudgeVerdict:

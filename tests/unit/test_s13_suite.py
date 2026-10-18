@@ -116,11 +116,11 @@ def test_s13_ac2_judge_request_is_attributed_stable_and_schema_bound() -> None:
     items = judge.items_to_score("triage-v1", observed)
     assert items == {"final_summary": "PRV_B is up", "reviewer_feedback": "verdict approve: fine"}
     assert judge.items_to_score("findings-v1", observed) == {"final_summary": "PRV_B is up"}
-    body = judge.request_body("triage-v1", {"question": "q"}, observed, items, "claude-opus-5-5")
+    body = judge.request_body("triage-v1", {"question": "q"}, observed, items, "claude-opus-5-5", cost_limit_usd=0.25)
     assert body["model"] == "claude-opus-5-5" and body["output_config"]["format"]["type"] == "json_schema"
     assert observed.run_id not in json.dumps(body)
     again = judge.request_body("triage-v1", {"question": "q"}, observed.model_copy(update={"run_id": "other"}),
-                               items, "claude-opus-5-5")
+                               items, "claude-opus-5-5", cost_limit_usd=0.25)
     assert body == again, "the request holds no Run-specific values, so its Cassette key repeats"
 
 
