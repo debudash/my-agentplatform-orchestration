@@ -57,6 +57,9 @@ services:
       TELEGRAM_ALLOWED_CHAT_IDS: ${TELEGRAM_ALLOWED_CHAT_IDS:-}
       TELEGRAM_API_BASE: ${TELEGRAM_API_BASE:-https://api.telegram.org}
       CHANNEL_AGENT: ${CHANNEL_AGENT:-}
+      CONVERSATION_RETENTION_HOURS: ${CONVERSATION_RETENTION_HOURS:-168}
+      CONVERSATION_MAX_EXCHANGES: ${CONVERSATION_MAX_EXCHANGES:-10}
+      RUN_MEMORY_RETENTION_DAYS: ${RUN_MEMORY_RETENTION_DAYS:-30}
     volumes: [workspace:/workspace]
     depends_on:
       migrate: { condition: service_completed_successfully }
