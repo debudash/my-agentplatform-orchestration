@@ -11,6 +11,7 @@ from yuno.db.events import emit
 from yuno.db.models import AgentVersion, Event, Run, RuntimeSlot, Step, ToolCall
 from yuno.db.session import session_scope
 from yuno.domain.models import AgentSpec, Limits, StepStatus, ToolError, ToolErrorCode, ToolResult
+from yuno.observability import tracing
 from yuno.observability.logging import redact_obj
 from yuno.settings import get_settings
 
@@ -98,8 +99,8 @@ async def record(ctx: StepContext | None, tool: str, args: dict[str, Any], resul
         await emit(s, ctx.run_id, "tool_call", {
             "tool": tool, "args": args, "ok": result.ok, "evidence_id": result.evidence_id,
             "error": result.error.model_dump() if result.error else None,
-            "injection_suspected": any(u.injection_suspected for u in result.untrusted_text)},
-            step_id=ctx.step_id)
+            "injection_suspected": any(u.injection_suspected for u in result.untrusted_text),
+            "trace_id": tracing.current_trace_id()}, step_id=ctx.step_id)
 
 
 def error(code: ToolErrorCode, message: str, retryable: bool = False) -> ToolResult:

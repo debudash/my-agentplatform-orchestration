@@ -23,6 +23,7 @@ from yuno.domain.models import (
 )
 from yuno.domain.models import ProposedActionStatus as Status
 from yuno.executor.proposals import args_hash
+from yuno.observability import tracing
 from yuno.observability.logging import get_logger, log_fields
 from yuno.orchestrator import engine
 from yuno.settings import get_settings
@@ -125,12 +126,15 @@ async def execute(c: Claim) -> None:
         approval = (await s.execute(select(Approval).where(Approval.proposed_action_id == c.action_id))).scalar_one()
         args, key, run_id, attempts, tool = dict(action.args), action.idempotency_key, action.run_id, \
             action.execution_attempts, action.tool
+        step_id, trace_id = action.step_id, (await s.get(Run, run_id)).trace_id
     if args_hash(args) != approval.args_hash:  # what runs must be exactly what was approved
         await _finish(c, run_id, Status.failed, {"error": "arguments differ from the approved hash"}, "action_failed")
         return
     renewal = asyncio.create_task(_renew(c))
     try:
-        outcome = await _attempt(tool, args, key)
+        # S12: the target call (routing) carries the Run's trace, under the Step that proposed the action.
+        with tracing.child_of_step(f"execute {tool}", trace_id, step_id, run_id):
+            outcome = await _attempt(tool, args, key)
     finally:
         renewal.cancel()
     if outcome is not None:

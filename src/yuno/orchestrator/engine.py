@@ -30,6 +30,7 @@ from yuno.domain.models import (
     Trigger,
     WorkflowSpec,
 )
+from yuno.observability import tracing
 from yuno.observability.logging import get_logger, log_fields
 from yuno.orchestrator.conditions import evaluate
 from yuno.settings import get_settings
@@ -111,10 +112,12 @@ async def create_run(session: AsyncSession, *, workflow_id: uuid.UUID | None = N
     # Limits given when starting a Run can only tighten the Workflow's: the lowest value wins.
     limits = run_limits(spec).merged_with(limits)
     state = RunState(input=run_input or {}, current_node=spec.start)
-    run = Run(id=run_id or uuid.uuid4(), workflow_version_id=workflow_version_id, agent_version_id=agent_version_id,
+    run_id = run_id or uuid.uuid4()
+    run = Run(id=run_id, workflow_version_id=workflow_version_id, agent_version_id=agent_version_id,
               status=RunStatus.queued, state=state.model_dump(mode="json"), spec=spec.model_dump(mode="json"),
               agent_versions={k: str(v.id) for k, v in versions.items()}, limits=limits.model_dump(mode="json"),
-              trigger=trigger.model_dump(mode="json"), triggered_by=triggered_by or trigger.by, trace_id=uuid.uuid4().hex,
+              trigger=trigger.model_dump(mode="json"), triggered_by=triggered_by or trigger.by,
+              trace_id=tracing.start_run_trace(run_id),  # S12: the request's trace, or a new one
               schedule_id=schedule_id, fire_time=fire_time)
     session.add(run)
     await session.flush()

@@ -7,6 +7,7 @@ applies the change once (201).
 
 import hashlib
 import json
+import logging
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -20,6 +21,10 @@ from sqlalchemy import DateTime, Integer, Numeric, String, func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+from services.jsonlog import TraceparentMiddleware, traceparent_var
+
+log = logging.getLogger("services.routing")
 
 DATABASE_URL = os.environ.get("ROUTING_DATABASE_URL", "postgresql+asyncpg://yuno:yuno@postgres:5432/routing")
 # The demo's Merchants and Providers (the platform's transaction generator uses the same names): each Merchant
@@ -50,6 +55,8 @@ class RouteChange(Base):
     to_provider: Mapped[str] = mapped_column(String(20))
     pct: Mapped[Decimal] = mapped_column(Numeric(6, 2))
     reason: Mapped[str] = mapped_column(String(500), default="")
+    # The caller's W3C trace context, so a change can be found in the platform trace of the Run that asked (S12).
+    traceparent: Mapped[str | None] = mapped_column(String(55), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -71,6 +78,7 @@ class ChangeOut(BaseModel):
     reason: str
     idempotency_key: str
     created_at: datetime
+    traceparent: str | None = None
     replayed: bool = False
 
 
@@ -87,6 +95,7 @@ sessions = async_sessionmaker(engine, expire_on_commit=False)
 async def _seed() -> None:
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        await conn.execute(text("ALTER TABLE route_changes ADD COLUMN IF NOT EXISTS traceparent VARCHAR(55)"))
     async with sessions() as s, s.begin():
         if (await s.execute(select(func.count()).select_from(MerchantRoute))).scalar():
             return
@@ -103,6 +112,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Routing service", lifespan=lifespan)
+app.add_middleware(TraceparentMiddleware)
 
 
 def _hash(body: ChangeIn) -> str:
@@ -112,7 +122,7 @@ def _hash(body: ChangeIn) -> str:
 def _out(c: RouteChange, replayed: bool = False) -> ChangeOut:
     return ChangeOut(id=c.id, merchant=c.merchant, from_provider=c.from_provider, to_provider=c.to_provider,
                      pct=float(c.pct), reason=c.reason, idempotency_key=c.idempotency_key, created_at=c.created_at,
-                     replayed=replayed)
+                     traceparent=c.traceparent, replayed=replayed)
 
 
 async def _existing(key: str, request_hash: str) -> JSONResponse | None:
@@ -160,10 +170,12 @@ async def apply_change(body: ChangeIn, idempotency_key: str = Header(min_length=
             target.pct += pct
             change = RouteChange(idempotency_key=idempotency_key, request_hash=request_hash, merchant=body.merchant,
                                  from_provider=body.from_provider, to_provider=body.to_provider, pct=pct,
-                                 reason=body.reason)
+                                 reason=body.reason, traceparent=traceparent_var.get())
             s.add(change)
             await s.flush()
             await s.refresh(change)
+            log.info("routing change applied", extra={"fields": {"change_id": change.id, "merchant": body.merchant,
+                                                                 "traceparent": change.traceparent}})
             return _out(change)
     except IntegrityError:  # the same key arrived concurrently and the other request won
         replay = await _existing(idempotency_key, request_hash)

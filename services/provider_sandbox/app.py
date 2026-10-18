@@ -15,6 +15,8 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
+from services.jsonlog import TraceparentMiddleware
+
 DEFAULT_SEED = Path(__file__).with_name("status.json")
 FLAKY = "PRV_FLAKY"
 
@@ -51,6 +53,7 @@ def create_app() -> FastAPI:
     seed_path = Path(os.environ.get("PROVIDER_STATUS_FILE") or DEFAULT_SEED)
     statuses = load_statuses(seed_path)
     app = FastAPI(title="Provider status sandbox", version="0.1.0")
+    app.add_middleware(TraceparentMiddleware)  # log lines carry the calling tool's trace ID (S12)
 
     if os.environ.get("PROVIDER_SANDBOX_FIXTURES", "").lower() == "true":
         @app.put("/_fixture")
