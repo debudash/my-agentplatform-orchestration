@@ -58,6 +58,8 @@ class Settings(BaseSettings):
     ceiling_max_tool_calls_per_step: int = Field(default=40, ge=1)
     ceiling_step_timeout_seconds: int = Field(default=300, ge=1)
     daily_budget_usd: float = Field(default=10.0, gt=0)
+    # First backoff delay for transient model errors (doubles each retry; a retry-after header wins).
+    gateway_retry_base_seconds: float = Field(default=1.0, ge=0)
 
     # Worker behaviour.
     worker_poll_seconds: float = 0.5
