@@ -338,6 +338,12 @@ Each criterion is proved by a test or eval that names its ID.
 - S6-AC3: Saving is blocked for a missing start, unreachable nodes, unknown fields, loops without limits, and nodes with no edge they can always take, with errors shown on the offending element.
 - S6-AC4: A rejection loop sends feedback back and ends at `on_exhausted` when the limit is reached.
 
+**S6b: Agent editor.** Agent CRUD and configuration from the UI (user stories 1-15).
+- S6b-AC1: An Operator can create, edit (new version) and delete an Agent from the UI; deleting an Agent used by a Workflow is refused with the Workflow names shown.
+- S6b-AC2: Every AgentSpec field is editable: role, system prompt, model + effort, Tool allowlist and denied tools, Output Contract (built-in or custom fields), limits, Interaction Rules, runtime profile, Skills, channels, conversation retention — and Side-effecting Tools are visibly marked "always needs approval" whatever the Interaction Rules say (story 6, decision C3).
+- S6b-AC3: Invalid configurations are refused with field-level errors (server-side validation surfaced in the form).
+- S6b-AC4: The editor shows the Agent's version history and which version each recent Run used.
+
 **S7: Identity and roles.**
 - S7-AC1: Only approvers can approve or reject.
 - S7-AC2: A user can't approve an action from a Run they started.
