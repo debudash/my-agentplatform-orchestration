@@ -18,6 +18,7 @@ class StepObs(_Row):
 
 
 class HandoffObs(_Row):
+    step_id: str = ""
     agent: str
     contract: str
     payload: dict[str, Any]
@@ -41,6 +42,7 @@ class ApprovalObs(_Row):
 
 
 class ProposedActionObs(_Row):
+    step_id: str = ""
     id: str = ""
     tool: str = ""
     status: str

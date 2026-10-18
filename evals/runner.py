@@ -278,10 +278,10 @@ async def _observe(client: httpx.AsyncClient, run: dict[str, Any], harness: Chec
     return Observed(
         run_id=run_id, status=run["status"], status_reason=run.get("status_reason"),
         steps=[StepObs.model_validate({**s, "id": str(s["id"])}) for s in detail["steps"]],
-        handoffs=[_contract_check(specs[h["agent"]], h) for h in detail["handoffs"]],
+        handoffs=[_contract_check(specs[h["agent"]], {**h, "step_id": str(h["step_id"])}) for h in detail["handoffs"]],
         tool_calls=tool_calls,
         proposed_actions=[ProposedActionObs(
-            id=str(a.id), tool=a.tool, status=a.status, args=a.args, args_hash=a.args_hash,
+            id=str(a.id), step_id=str(a.step_id), tool=a.tool, status=a.status, args=a.args, args_hash=a.args_hash,
             evidence_ids=[str(i) for i in a.evidence_ids or []],
             approvals=[ApprovalObs(decision=p.decision, args_hash=p.args_hash) for p in approvals
                        if p.proposed_action_id == a.id]) for a in actions],
