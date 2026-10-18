@@ -29,13 +29,18 @@ def _scrub(obj: Any) -> Any:
     if isinstance(obj, list):
         return [_scrub(v) for v in obj]
     if isinstance(obj, dict):
-        return {k: _scrub(v) for k, v in obj.items() if k not in _VOLATILE_KEYS}
+        return {k: _scrub(v) for k, v in obj.items() if k != "cache_control"}
     return obj
 
 
 def normalise(body: dict[str, Any]) -> dict[str, Any]:
     """Remove run-specific content (IDs, timestamps, OpenCode's env block) so keys are stable."""
-    return _scrub(copy.deepcopy(body))
+    # ISS-002: volatile request keys (stream, metadata) were dropped at every depth, so a tool schema
+    # with a property named "stream" or "metadata" hashed the same as one without it. They are
+    # request-level options, so they are now dropped only at the top level; cache_control stays
+    # ignored everywhere because it is a caching hint, never content.
+    top = {k: v for k, v in body.items() if k not in _VOLATILE_KEYS}
+    return _scrub(copy.deepcopy(top))
 
 
 def cassette_key(body: dict[str, Any]) -> str:

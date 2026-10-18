@@ -127,3 +127,11 @@ def test_scripted_model_turns() -> None:
     assert pick_turn(turns, 2) == {"tool": "b"}
     assert pick_turn(turns, 9) == {"tool": "b"}
     assert resolve_tool_name("query_declines", [{"name": "yuno_query_declines"}]) == "yuno_query_declines"
+
+
+def test_iss002_cassette_key_keeps_nested_metadata_and_stream_fields() -> None:
+    """ISS-002: only top-level volatile keys are ignored. Found by: S0 spec review."""
+    tool = {"name": "t", "input_schema": {"type": "object", "properties": {"stream": {"type": "string"}}}}
+    other = {"name": "t", "input_schema": {"type": "object", "properties": {}}}
+    assert cassette_key({"model": "m", "tools": [tool]}) != cassette_key({"model": "m", "tools": [other]})
+    assert cassette_key({"model": "m", "stream": True, "metadata": {"u": 1}}) == cassette_key({"model": "m"})
