@@ -2,7 +2,9 @@
 
 from yuno.api.app import ROUTERS
 from yuno.api.routes_channels import router as channels_router
+from yuno.api.routes_memory import router as memory_router
 from yuno.api.routes_schedules import router as schedules_router
 
 ROUTERS.append(schedules_router)  # S9
 ROUTERS.append(channels_router)  # S5
+ROUTERS.append(memory_router)  # S8
