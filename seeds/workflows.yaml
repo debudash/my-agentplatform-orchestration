@@ -2,13 +2,17 @@
 
 - name: Decline triage
   template: decline-triage
-  description: The Analyst investigates a decline spike, the Reviewer checks the findings against the evidence.
+  description: >-
+    The Analyst investigates a decline spike, the Reviewer checks the findings against the evidence, and the
+    Operator proposes a Routing Change that a human approver decides on.
   start: analyst
   nodes:
     - {id: analyst, kind: agent, agent: Analyst, label: Analyse declines, position: {x: 0, y: 0}}
     - {id: review, kind: agent, agent: Reviewer, label: Review findings, position: {x: 260, y: 0}}
-    - {id: done, kind: end, end_status: completed, label: Done, position: {x: 520, y: 0}}
+    - {id: operator, kind: agent, agent: Operator, label: Propose routing change, position: {x: 520, y: 0}}
+    - {id: done, kind: end, end_status: completed, label: Done, position: {x: 780, y: 0}}
     - {id: failed, kind: end, end_status: failed, label: No agreement, position: {x: 260, y: 160}}
+    - {id: declined, kind: end, end_status: rejected, label: Change rejected, position: {x: 520, y: 160}}
   edges:
     - {id: to_review, source: analyst, target: review, is_default: true}
     - id: send_back
@@ -18,4 +22,10 @@
       condition: {predicates: [{field: verdict, op: "==", value: reject}]}
       max_traversals: 2
       on_exhausted: failed
-    - {id: approved, source: review, target: done, is_default: true, label: approved}
+    - {id: approved, source: review, target: operator, is_default: true, label: approved}
+    - id: change_rejected
+      source: operator
+      target: declined
+      label: approver rejected
+      condition: {predicates: [{field: approval, op: "==", value: rejected}]}
+    - {id: finish, source: operator, target: done, is_default: true}

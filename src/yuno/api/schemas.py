@@ -6,7 +6,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from yuno.domain.models import AgentSpec, FieldType, Op, OutputContract, WorkflowSpec
+from yuno.domain.models import AgentSpec, Decision, FieldType, Op, OutputContract, ProposedActionStatus, WorkflowSpec
 
 
 class AgentOut(BaseModel):
@@ -112,6 +112,16 @@ class RunSummary(BaseModel):
     ended_at: datetime | None
 
 
+class ProposedActionSummary(BaseModel):
+    id: uuid.UUID
+    tool: str
+    args: dict[str, Any]
+    status: ProposedActionStatus
+    evidence_ids: list[str]
+    expires_at: datetime
+    result: dict[str, Any] | None
+
+
 class RunDetail(RunSummary):
     input: dict[str, Any]
     state: dict[str, Any]
@@ -122,7 +132,7 @@ class RunDetail(RunSummary):
     steps: list[StepOut]
     handoffs: list[HandoffOut]
     tool_calls: list[ToolCallOut]
-    proposed_actions: list[dict[str, Any]]
+    proposed_actions: list[ProposedActionSummary]
 
 
 class RunCreated(BaseModel):
@@ -143,7 +153,48 @@ class ScheduleOut(BaseModel):
     catch_up: str
     enabled: bool
     system: bool
+    created_by: str
     description: str
     next_fire_at: datetime | None
     last_fired_at: datetime | None
     created_at: datetime
+
+
+class ApprovalOut(BaseModel):
+    id: uuid.UUID
+    proposed_action_id: uuid.UUID
+    decision: Decision
+    decided_by: str
+    reason: str
+    args_hash: str
+    created_at: datetime
+
+
+class EvidenceLink(BaseModel):
+    evidence_id: str
+    tool: str | None = None
+    tool_call_id: uuid.UUID | None = None
+
+
+class ProposedActionOut(BaseModel):
+    id: uuid.UUID
+    run_id: uuid.UUID
+    step_id: uuid.UUID
+    tool: str
+    args: dict[str, Any]
+    args_hash: str
+    idempotency_key: str
+    evidence_ids: list[str]
+    evidence: list[EvidenceLink]
+    status: ProposedActionStatus
+    result: dict[str, Any] | None
+    execution_attempts: int
+    expires_at: datetime
+    created_at: datetime
+    executed_at: datetime | None
+    agent: str | None
+    node_id: str | None
+    workflow: str
+    run_status: str
+    run_triggered_by: str
+    approval: ApprovalOut | None

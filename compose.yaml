@@ -9,7 +9,6 @@ x-python: &python
   environment: &python-env
     DATABASE_URL: postgresql+asyncpg://yuno:yuno@postgres:5432/${YUNO_DB:-platform}
     READONLY_DATABASE_URL: postgresql+asyncpg://yuno_readonly:yuno_readonly@postgres:5432/${YUNO_DB:-platform}
-    ROUTING_DATABASE_URL: postgresql+asyncpg://yuno:yuno@postgres:5432/routing
     GATEWAY_MODE: ${GATEWAY_MODE:-auto}
     CASSETTE_DIR: ${CASSETTE_DIR:-/app/evals/cassettes}
     OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
@@ -60,12 +59,14 @@ services:
       TELEGRAM_ALLOWED_CHAT_IDS: ${TELEGRAM_ALLOWED_CHAT_IDS:-}
       TELEGRAM_API_BASE: ${TELEGRAM_API_BASE:-https://api.telegram.org}
       CHANNEL_AGENT: ${CHANNEL_AGENT:-}
+      EXECUTOR_MAX_ATTEMPTS: ${EXECUTOR_MAX_ATTEMPTS:-5}
     volumes: [workspace:/workspace]
     depends_on:
       migrate: { condition: service_completed_successfully }
       opencode: { condition: service_healthy }
       gateway: { condition: service_healthy }
       tools: { condition: service_healthy }
+      routing: { condition: service_healthy }
     networks: [core, egress]
 
   gateway:
@@ -99,6 +100,12 @@ services:
   tools:
     <<: *python
     command: ["tools"]
+    environment:
+      <<: *python-env
+      APPROVAL_TTL_HOURS: ${APPROVAL_TTL_HOURS:-24}
+      MAX_ROUTE_SHIFT_PCT: ${MAX_ROUTE_SHIFT_PCT:-50}
+      BLOCKED_PROVIDERS: ${BLOCKED_PROVIDERS:-PRV_X}
+      MAX_MERCHANTS_PER_RUN: ${MAX_MERCHANTS_PER_RUN:-5}
     depends_on:
       migrate: { condition: service_completed_successfully }
       provider-sandbox: { condition: service_healthy }
@@ -113,6 +120,18 @@ services:
     healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8400/healthz')"], interval: 3s, timeout: 3s, retries: 40 }
     networks: [core]
     restart: unless-stopped
+
+  # Stands in for the external routing system (its own database, idempotency keys). Only the executor writes
+  # to it; it publishes no port and sits on the internal network only.
+  routing:
+    <<: *python
+    entrypoint: ["uvicorn", "services.routing.app:app", "--host", "0.0.0.0", "--port", "8300"]
+    command: []
+    environment:  # its own database URL and nothing else (ISS-001)
+      ROUTING_DATABASE_URL: postgresql+asyncpg://yuno:yuno@postgres:5432/routing
+    depends_on: { postgres: { condition: service_healthy } }
+    healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8300/healthz')"], interval: 3s, timeout: 3s, retries: 40 }
+    networks: [core]
 
   opencode:
     build: { context: runtime/opencode }

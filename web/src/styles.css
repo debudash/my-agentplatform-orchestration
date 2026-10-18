@@ -70,3 +70,8 @@ tfoot th { border-top: 2px solid var(--line); }
 .untrusted { border-left: 3px solid #ccc; padding-left: .5rem; margin-top: .4rem; }
 .untrusted.suspect { border-color: #e0a100; background: #fff8e1; }
 .warn { color: #b06d00; }
+.approval { background: #fff; border: 1px solid var(--line); padding: .6rem .75rem; margin-bottom: .75rem; }
+.approval .args { width: auto; margin: .4rem 0; } .approval .args th { text-align: left; padding-right: 1rem; }
+.chip { display: inline-block; margin: 0 .25rem; padding: .05rem .45rem; border-radius: 1rem; background: #e8f1ff; font-size: .8rem; }
+.notice { background: #fff4d6; padding: .4rem .6rem; margin: .4rem 0 0; }
+.decide { display: flex; gap: .5rem; margin-top: .4rem; } .decide input { flex: 1; }

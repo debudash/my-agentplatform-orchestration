@@ -1997,6 +1997,217 @@
      }
     }
    }
+  },
+  "/proposed-actions": {
+   "get": {
+    "tags": [
+     "approvals"
+    ],
+    "summary": "List Proposed Actions",
+    "operationId": "list_proposed_actions_proposed_actions_get",
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/ProposedActionStatus"
+        },
+        {
+         "const": "all",
+         "type": "string"
+        }
+       ],
+       "default": "pending",
+       "title": "Status"
+      }
+     },
+     {
+      "name": "run_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Run Id"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "default": 100,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ProposedActionOut"
+         },
+         "title": "Response List Proposed Actions Proposed Actions Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/proposed-actions/{action_id}": {
+   "get": {
+    "tags": [
+     "approvals"
+    ],
+    "summary": "Get Proposed Action",
+    "operationId": "get_proposed_action_proposed_actions__action_id__get",
+    "parameters": [
+     {
+      "name": "action_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Action Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProposedActionOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/proposed-actions/{action_id}/decision": {
+   "post": {
+    "tags": [
+     "approvals"
+    ],
+    "summary": "Decide",
+    "operationId": "decide_proposed_actions__action_id__decision_post",
+    "parameters": [
+     {
+      "name": "action_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Action Id"
+      }
+     },
+     {
+      "name": "x-user",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-User"
+      }
+     },
+     {
+      "name": "x-roles",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Roles"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DecisionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApprovalOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -2128,6 +2339,51 @@
      "name"
     ],
     "title": "AgentSpec"
+   },
+   "ApprovalOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "proposed_action_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Proposed Action Id"
+     },
+     "decision": {
+      "$ref": "#/components/schemas/Decision"
+     },
+     "decided_by": {
+      "type": "string",
+      "title": "Decided By"
+     },
+     "reason": {
+      "type": "string",
+      "title": "Reason"
+     },
+     "args_hash": {
+      "type": "string",
+      "title": "Args Hash"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "proposed_action_id",
+     "decision",
+     "decided_by",
+     "reason",
+     "args_hash",
+     "created_at"
+    ],
+    "title": "ApprovalOut"
    },
    "ChannelMessageOut": {
     "properties": {
@@ -2389,6 +2645,40 @@
     ],
     "title": "ConversationOut"
    },
+   "Decision": {
+    "type": "string",
+    "enum": [
+     "approve",
+     "reject"
+    ],
+    "title": "Decision"
+   },
+   "DecisionIn": {
+    "properties": {
+     "decision": {
+      "$ref": "#/components/schemas/Decision"
+     },
+     "reason": {
+      "type": "string",
+      "maxLength": 2000,
+      "title": "Reason",
+      "default": ""
+     },
+     "args_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Args Hash",
+      "description": "The hash of the arguments the approver was shown"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "decision",
+     "args_hash"
+    ],
+    "title": "DecisionIn"
+   },
    "Edge": {
     "properties": {
      "id": {
@@ -2528,6 +2818,42 @@
      "created_at"
     ],
     "title": "EventOut"
+   },
+   "EvidenceLink": {
+    "properties": {
+     "evidence_id": {
+      "type": "string",
+      "title": "Evidence Id"
+     },
+     "tool": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tool"
+     },
+     "tool_call_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tool Call Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "evidence_id"
+    ],
+    "title": "EvidenceLink"
    },
    "FieldType": {
     "type": "string",
@@ -2914,6 +3240,236 @@
     ],
     "title": "Principal"
    },
+   "ProposedActionOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "run_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Run Id"
+     },
+     "step_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Step Id"
+     },
+     "tool": {
+      "type": "string",
+      "title": "Tool"
+     },
+     "args": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Args"
+     },
+     "args_hash": {
+      "type": "string",
+      "title": "Args Hash"
+     },
+     "idempotency_key": {
+      "type": "string",
+      "title": "Idempotency Key"
+     },
+     "evidence_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Evidence Ids"
+     },
+     "evidence": {
+      "items": {
+       "$ref": "#/components/schemas/EvidenceLink"
+      },
+      "type": "array",
+      "title": "Evidence"
+     },
+     "status": {
+      "$ref": "#/components/schemas/ProposedActionStatus"
+     },
+     "result": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Result"
+     },
+     "execution_attempts": {
+      "type": "integer",
+      "title": "Execution Attempts"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "executed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Executed At"
+     },
+     "agent": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Agent"
+     },
+     "node_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Node Id"
+     },
+     "workflow": {
+      "type": "string",
+      "title": "Workflow"
+     },
+     "run_status": {
+      "type": "string",
+      "title": "Run Status"
+     },
+     "run_triggered_by": {
+      "type": "string",
+      "title": "Run Triggered By"
+     },
+     "approval": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ApprovalOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "run_id",
+     "step_id",
+     "tool",
+     "args",
+     "args_hash",
+     "idempotency_key",
+     "evidence_ids",
+     "evidence",
+     "status",
+     "result",
+     "execution_attempts",
+     "expires_at",
+     "created_at",
+     "executed_at",
+     "agent",
+     "node_id",
+     "workflow",
+     "run_status",
+     "run_triggered_by",
+     "approval"
+    ],
+    "title": "ProposedActionOut"
+   },
+   "ProposedActionStatus": {
+    "type": "string",
+    "enum": [
+     "pending",
+     "approved",
+     "rejected",
+     "expired",
+     "executing",
+     "executed",
+     "failed",
+     "cancelled"
+    ],
+    "title": "ProposedActionStatus"
+   },
+   "ProposedActionSummary": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "tool": {
+      "type": "string",
+      "title": "Tool"
+     },
+     "args": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Args"
+     },
+     "status": {
+      "$ref": "#/components/schemas/ProposedActionStatus"
+     },
+     "evidence_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Evidence Ids"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At"
+     },
+     "result": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Result"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "tool",
+     "args",
+     "status",
+     "evidence_ids",
+     "expires_at",
+     "result"
+    ],
+    "title": "ProposedActionSummary"
+   },
    "Role": {
     "type": "string",
     "enum": [
@@ -3070,8 +3626,7 @@
      },
      "proposed_actions": {
       "items": {
-       "additionalProperties": true,
-       "type": "object"
+       "$ref": "#/components/schemas/ProposedActionSummary"
       },
       "type": "array",
       "title": "Proposed Actions"
@@ -3270,6 +3825,10 @@
       "type": "boolean",
       "title": "System"
      },
+     "created_by": {
+      "type": "string",
+      "title": "Created By"
+     },
      "description": {
       "type": "string",
       "title": "Description"
@@ -3318,6 +3877,7 @@
      "catch_up",
      "enabled",
      "system",
+     "created_by",
      "description",
      "next_fire_at",
      "last_fired_at",

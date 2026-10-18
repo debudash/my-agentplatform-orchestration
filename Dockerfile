@@ -13,6 +13,7 @@ COPY evals ./evals
 COPY services ./services
 COPY docs/openapi.json ./docs/openapi.json
 COPY compose.yaml ./compose.yaml
+COPY scripts/tunnel.sh ./scripts/tunnel.sh
 RUN uv sync --frozen --group dev
 RUN useradd --create-home --uid 1000 yuno && mkdir -p /workspace/steps && chown -R yuno /workspace /app
 USER yuno

@@ -244,6 +244,8 @@ class ProposedAction(Base):
     status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
     result: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     execution_attempts: Mapped[int] = mapped_column(Integer, default=0)
+    lease_until: Mapped[datetime | None] = _ts(nullable=True)  # an executor's claim; a lapsed one is re-claimed
+    claim_token: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)  # ISS-032
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _ts()
     executed_at: Mapped[datetime | None] = _ts(nullable=True)
@@ -293,6 +295,7 @@ class Schedule(Base):
     catch_up: Mapped[str] = mapped_column(String(8), default="once")
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     system: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_by: Mapped[str] = mapped_column(String(80), default="system")  # the starter of its Runs (S7)
     next_fire_at: Mapped[datetime | None] = _ts(nullable=True)
     last_fired_at: Mapped[datetime | None] = _ts(nullable=True)
     created_at: Mapped[datetime] = _ts()

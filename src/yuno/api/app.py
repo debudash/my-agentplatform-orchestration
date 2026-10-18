@@ -273,9 +273,7 @@ async def get_run(run_id: uuid.UUID, session: AsyncSession = Depends(db, scope="
                for s in steps],
         handoffs=[schemas.HandoffOut.model_validate(h, from_attributes=True) for h in handoffs],
         tool_calls=[schemas.ToolCallOut.model_validate(c, from_attributes=True) for c in calls],
-        proposed_actions=[{"id": a.id, "tool": a.tool, "args": a.args, "status": a.status,
-                           "evidence_ids": a.evidence_ids, "expires_at": a.expires_at, "result": a.result}
-                          for a in actions])
+        proposed_actions=[schemas.ProposedActionSummary.model_validate(a, from_attributes=True) for a in actions])
 
 
 @app.post("/runs/{run_id}/cancel", tags=["runs"])

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { api, Schemas, streamUrl, TERMINAL } from "../api/client";
+import ApprovalsPanel from "../components/ApprovalsPanel";
 import HandoffTrail from "../components/HandoffTrail";
 import RoutingDecisions, { describeRoute } from "../components/RoutingDecisions";
 import ToolCallsTable from "../components/ToolCallsTable";
@@ -12,6 +13,7 @@ export const EVENT_TYPES = [
   "handoff_reminder", "handoff_retries_exhausted", "routed", "step_finished", "run_finished", "awaiting_approval", "limit_hit",
   "loop_exhausted", "cancel_requested", "budget_exceeded", "cassette_miss", "action_proposed",
   "action_approved", "action_rejected", "action_executed", "action_expired", "skill_loaded", "watchdog",
+  "guardrail_blocked", "action_failed", "action_retry", "action_cancelled", "approval_resolved",
 ];
 
 export default function RunPage() {
@@ -57,6 +59,7 @@ export default function RunPage() {
         <tfoot><tr><th colSpan={4}>Run total</th><th>{run.steps.reduce((n, s) => n + s.tool_calls, 0)}</th>
           <th>{run.tokens_in} / {run.tokens_out}</th><th>${run.cost_usd.toFixed(4)}</th></tr></tfoot>
       </table>
+      <ApprovalsPanel runId={id!} version={events.length} />
       <h2>Decision Trace</h2>
       <h3>Handoffs <small>(the conversation between Agents)</small></h3>
       <HandoffTrail handoffs={run.handoffs} latestCall={latestCall} onSelect={setSelected} />

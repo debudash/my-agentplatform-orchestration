@@ -6,11 +6,12 @@ from typing import Any
 from sqlalchemy import func, select
 
 from yuno.db.events import emit
-from yuno.db.models import Event, Handoff, Step, ToolCall
+from yuno.db.models import Event, Handoff, Step
 from yuno.db.session import session_scope
 from yuno.domain.models import ToolErrorCode, ToolResult
 from yuno.tools.context import StepContext, error
 from yuno.tools.evidence import mentioned
+from yuno.tools.guardrails import grounded_evidence
 
 Problem = dict[str, str]
 
@@ -23,10 +24,7 @@ async def grounding_problems(step: StepContext, payload: dict[str, Any]) -> list
         problems.append({"field": "evidence_ids", "problem": "this contract requires at least one evidence ID"})
     referenced = list(dict.fromkeys([*cited, *mentioned(payload)]))
     if referenced:
-        async with session_scope() as s:
-            known = set((await s.execute(select(ToolCall.evidence_id).where(
-                ToolCall.run_id == step.run_id, ToolCall.ok.is_(True),
-                ToolCall.evidence_id.in_(referenced)))).scalars())
+        known = await grounded_evidence(step.run_id, referenced)
         for eid in referenced:
             if eid not in known:
                 where = "evidence_ids" if eid in cited else "text"

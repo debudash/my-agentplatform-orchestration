@@ -464,6 +464,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/proposed-actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Proposed Actions */
+        get: operations["list_proposed_actions_proposed_actions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/proposed-actions/{action_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Proposed Action */
+        get: operations["get_proposed_action_proposed_actions__action_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/proposed-actions/{action_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide */
+        post: operations["decide_proposed_actions__action_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -536,6 +587,31 @@ export interface components {
             channels?: string[];
             /** Denied Tools */
             denied_tools?: string[];
+        };
+        /** ApprovalOut */
+        ApprovalOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Proposed Action Id
+             * Format: uuid
+             */
+            proposed_action_id: string;
+            decision: components["schemas"]["Decision"];
+            /** Decided By */
+            decided_by: string;
+            /** Reason */
+            reason: string;
+            /** Args Hash */
+            args_hash: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** ChannelMessageOut */
         ChannelMessageOut: {
@@ -640,6 +716,25 @@ export interface components {
              */
             last_at: string;
         };
+        /**
+         * Decision
+         * @enum {string}
+         */
+        Decision: "approve" | "reject";
+        /** DecisionIn */
+        DecisionIn: {
+            decision: components["schemas"]["Decision"];
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * Args Hash
+             * @description The hash of the arguments the approver was shown
+             */
+            args_hash: string;
+        };
         /** Edge */
         Edge: {
             /** Id */
@@ -696,6 +791,15 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** EvidenceLink */
+        EvidenceLink: {
+            /** Evidence Id */
+            evidence_id: string;
+            /** Tool */
+            tool?: string | null;
+            /** Tool Call Id */
+            tool_call_id?: string | null;
         };
         /**
          * FieldType
@@ -846,6 +950,99 @@ export interface components {
             /** Roles */
             roles: components["schemas"]["Role"][];
         };
+        /** ProposedActionOut */
+        ProposedActionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Step Id
+             * Format: uuid
+             */
+            step_id: string;
+            /** Tool */
+            tool: string;
+            /** Args */
+            args: {
+                [key: string]: unknown;
+            };
+            /** Args Hash */
+            args_hash: string;
+            /** Idempotency Key */
+            idempotency_key: string;
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceLink"][];
+            status: components["schemas"]["ProposedActionStatus"];
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            } | null;
+            /** Execution Attempts */
+            execution_attempts: number;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Executed At */
+            executed_at: string | null;
+            /** Agent */
+            agent: string | null;
+            /** Node Id */
+            node_id: string | null;
+            /** Workflow */
+            workflow: string;
+            /** Run Status */
+            run_status: string;
+            /** Run Triggered By */
+            run_triggered_by: string;
+            approval: components["schemas"]["ApprovalOut"] | null;
+        };
+        /**
+         * ProposedActionStatus
+         * @enum {string}
+         */
+        ProposedActionStatus: "pending" | "approved" | "rejected" | "expired" | "executing" | "executed" | "failed" | "cancelled";
+        /** ProposedActionSummary */
+        ProposedActionSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Tool */
+            tool: string;
+            /** Args */
+            args: {
+                [key: string]: unknown;
+            };
+            status: components["schemas"]["ProposedActionStatus"];
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            } | null;
+        };
         /**
          * Role
          * @enum {string}
@@ -923,9 +1120,7 @@ export interface components {
             /** Tool Calls */
             tool_calls: components["schemas"]["ToolCallOut"][];
             /** Proposed Actions */
-            proposed_actions: {
-                [key: string]: unknown;
-            }[];
+            proposed_actions: components["schemas"]["ProposedActionSummary"][];
         };
         /** RunSummary */
         RunSummary: {
@@ -1001,6 +1196,8 @@ export interface components {
             enabled: boolean;
             /** System */
             system: boolean;
+            /** Created By */
+            created_by: string;
             /** Description */
             description: string;
             /** Next Fire At */
@@ -2359,6 +2556,108 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChannelStatus"];
+                };
+            };
+        };
+    };
+    list_proposed_actions_proposed_actions_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["ProposedActionStatus"] | "all";
+                run_id?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposedActionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_proposed_action_proposed_actions__action_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposedActionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_proposed_actions__action_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user"?: string | null;
+                "x-roles"?: string | null;
+            };
+            path: {
+                action_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

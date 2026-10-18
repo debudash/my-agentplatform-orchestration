@@ -85,8 +85,9 @@ async def _fire_due(s: AsyncSession, schedule: Schedule, now: datetime) -> int:
                                                       next_fire_at=_iso(following)))
         return 0
 
-    trigger = Trigger(kind="schedule", by=f"schedule:{schedule.name}", ref=str(schedule.id))
-    run = await create_scheduled_run(s, schedule, trigger, fire_time)
+    # The schedule's creator is its Runs' starter, so they cannot approve those Runs' actions (S7).
+    trigger = Trigger(kind="schedule", by=schedule.created_by, ref=str(schedule.id))
+    run = await create_scheduled_run(s, schedule, trigger, fire_time, triggered_by=f"schedule:{schedule.name}")
     schedule.last_fired_at = fire_time
     schedule.next_fire_at = following
     if kind == "once":
@@ -98,7 +99,7 @@ async def _fire_due(s: AsyncSession, schedule: Schedule, now: datetime) -> int:
 
 
 async def create_scheduled_run(s: AsyncSession, schedule: Schedule, trigger: Trigger,
-                               fire_time: datetime | None = None) -> Run | None:
+                               fire_time: datetime | None = None, triggered_by: str | None = None) -> Run | None:
     """Create the schedule's Run in a savepoint. A duplicate Fire Time creates nothing; a target that can no
     longer run creates nothing and disables the schedule."""
     info = _info(schedule, fire_time=_iso(fire_time))
@@ -106,7 +107,7 @@ async def create_scheduled_run(s: AsyncSession, schedule: Schedule, trigger: Tri
     try:
         async with s.begin_nested():
             return await engine.create_run(s, **target, run_input=schedule.input, trigger=trigger,
-                                           schedule_id=schedule.id, fire_time=fire_time)
+                                           schedule_id=schedule.id, fire_time=fire_time, triggered_by=triggered_by)
     except IntegrityError as exc:
         if UNIQUE_FIRE not in str(exc.orig):
             raise

@@ -65,7 +65,7 @@ async def _out(session: AsyncSession, s: Schedule) -> schemas.ScheduleOut:
     return schemas.ScheduleOut(
         id=s.id, name=s.name, kind=s.kind, expr=s.expr, timezone=s.timezone, target_kind=s.target_kind,
         target_id=s.target_id, target_name=await _target_name(session, s.target_kind, s.target_id), input=s.input,
-        catch_up=s.catch_up, enabled=s.enabled, system=s.system, description=_description(s),
+        catch_up=s.catch_up, enabled=s.enabled, system=s.system, created_by=s.created_by, description=_description(s),
         next_fire_at=s.next_fire_at, last_fired_at=s.last_fired_at, created_at=s.created_at)
 
 
@@ -86,7 +86,7 @@ async def list_schedules(session: AsyncSession = Depends(db, scope="function")) 
 async def create_schedule(spec: ScheduleSpec, session: AsyncSession = Depends(db, scope="function"),
                           principal: Principal = Depends(current_principal)) -> schemas.ScheduleOut:
     require(principal, Role.operator)
-    schedule = Schedule()
+    schedule = Schedule(created_by=principal.user)
     await _apply(session, schedule, spec)
     session.add(schedule)
     await session.flush()
