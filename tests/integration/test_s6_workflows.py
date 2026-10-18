@@ -8,9 +8,13 @@ from tests.conftest import create_agent, set_script, unique, wait_for_run
 from yuno.domain.models import RunState
 from yuno.orchestrator.prompts import step_input
 
+# Findings and ReviewVerdict require evidence (S1 grounding), so each scripted Agent first runs a
+# deterministic tool and cites its evidence ID through the scripted gateway's $evidence placeholder.
+_EVIDENCE_CALL = {"tool": "compute_stats", "input": {"observed_declined": 3, "observed_total": 10, "baseline_rate": 0.05}}
+
 
 def _submit(payload: dict[str, Any]) -> list[dict[str, Any]]:
-    return [{"tool": "submit_handoff", "input": {"payload": payload}}, {"text": "done"}]
+    return [_EVIDENCE_CALL, {"tool": "submit_handoff", "input": {"payload": payload}}, {"text": "done"}]
 
 
 async def _contract(api: httpx.AsyncClient, name: str) -> dict[str, Any]:
@@ -21,7 +25,7 @@ async def _contract(api: httpx.AsyncClient, name: str) -> dict[str, Any]:
 
 async def _agent(api: httpx.AsyncClient, prefix: str, contract: str = "Generic") -> str:
     name = unique(prefix)
-    await create_agent(api, name=name, tools=[], output_contract=await _contract(api, contract))
+    await create_agent(api, name=name, tools=["compute_stats"], output_contract=await _contract(api, contract))
     return name
 
 
@@ -90,8 +94,8 @@ async def test_s6_ac1_canvas_workflow_saves_edits_and_runs_as_drawn(api: httpx.A
 
 
 def _findings(confidence: float) -> dict[str, Any]:
-    return {"summary": "spike at PRV-A (q-1)", "classification": "provider_issue", "confidence": confidence,
-            "rationale": "q-1", "evidence_ids": ["q-1"]}
+    return {"summary": "spike at PRV-A ($evidence[0])", "classification": "provider_issue", "confidence": confidence,
+            "rationale": "$evidence[0]", "evidence_ids": ["$evidence[0]"]}
 
 
 async def test_s6_ac2_condition_on_a_contract_field_routes_both_ways(api: httpx.AsyncClient) -> None:
@@ -158,7 +162,8 @@ async def test_s6_ac4_rejection_loop_feeds_back_and_ends_at_on_exhausted(api: ht
     analyst, reviewer = await _agent(api, "s6-analyst", "Findings"), await _agent(api, "s6-reviewer", "ReviewVerdict")
     feedback = "Cite the baseline for PRV-A (q-1)."
     await set_script(f"agent:{analyst}", _submit(_findings(0.8)))
-    await set_script(f"agent:{reviewer}", _submit({"verdict": "reject", "feedback": feedback, "rationale": "q-1"}))
+    await set_script(f"agent:{reviewer}", _submit({"verdict": "reject", "feedback": feedback, "rationale": "$evidence[0]",
+                                                          "evidence_ids": ["$evidence[0]"]}))
     spec = {"name": unique("s6-loop"), "start": "analyst",
             "nodes": [_node("analyst", 0, 0, agent=analyst), _node("review", 300, 0, agent=reviewer),
                       _node("done", 600, 0, end="completed"), _node("gave_up", 300, 200, end="failed")],
