@@ -2,14 +2,25 @@
 
 import asyncio
 import uuid
+from datetime import UTC, datetime, timedelta
 
 import httpx
 
-from tests.integration.approvals import ROUTING, actions, approval_row, change, routing_changes, set_action, start
+from tests.integration.approvals import (
+    ROUTING,
+    actions,
+    approval_row,
+    change,
+    decide,
+    routing_changes,
+    set_action,
+    start,
+    wait_action,
+)
 from yuno.db.models import ProposedAction, Run
 from yuno.db.session import session_scope
 from yuno.domain.models import RunStatus
-from yuno.executor.runner import execute_approved
+from yuno.executor.runner import claim, execute, execute_approved
 from yuno.orchestrator import engine
 
 
@@ -61,6 +72,31 @@ async def test_s2_ac4_iss031_concurrent_duplicate_key_returns_the_original(api: 
     assert sorted(r.status_code for r in replies) == [200, 200, 200, 201], [r.text for r in replies]
     assert len({r.json()["id"] for r in replies}) == 1
     assert len(await routing_changes(key)) == 1
+
+
+async def test_s2_ac4_iss032_stale_executor_cannot_overwrite_the_claim_holder(api: httpx.AsyncClient) -> None:
+    """ISS-032: an executor whose lease lapsed kept going and overwrote the result of the one that re-claimed."""
+    run = await start(api, [change(merchant="M-12", pct=3), change(merchant="M-13", pct=3)])
+    action, sibling = sorted(await actions(api, run["id"]), key=lambda a: a["args"]["merchant"])
+    async with session_scope() as s:
+        s.add(approval_row(action))
+        await set_status(s, action["id"], "approved")
+    stale = None
+    for _ in range(5):  # take the claim before the worker's tick does
+        stale = await claim()
+        if stale is not None:
+            break
+        await set_action(action["id"], status="approved")
+    assert stale is not None
+    await set_action(action["id"], lease_until=datetime.now(UTC) - timedelta(seconds=1))  # the lease lapses
+
+    await execute_approved()  # a second executor re-claims and carries it out
+    first = await wait_action(api, action["id"], {"executed"})
+    await asyncio.gather(execute(stale), execute_approved())  # the stale one wakes up next to another tick
+    final = (await api.get(f"/proposed-actions/{action['id']}")).json()
+    assert final["status"] == "executed" and final["result"] == first["result"]
+    assert len(await routing_changes(action["idempotency_key"])) == 1
+    await decide(api, sibling["id"], "reject", "test cleanup")
 
 
 async def set_status(s, action_id: str, status: str) -> None:  # noqa: ANN001
