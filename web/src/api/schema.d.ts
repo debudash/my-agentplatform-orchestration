@@ -354,6 +354,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/channels/simulator/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simulator Message
+         * @description Send a message as a chat. It goes through the same inbox and processor as a Telegram webhook.
+         *
+         *     Only operators may use it. The identity header is trusted because the API listens on 127.0.0.1 only.
+         */
+        post: operations["simulator_message_channels_simulator_messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/channels/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Conversations */
+        get: operations["conversations_channels_conversations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/channels/conversations/{chat_key}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Conversation Messages */
+        get: operations["conversation_messages_channels_conversations__chat_key__messages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/channels/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Channel Status
+         * @description What the worker reported at start-up and what registration did. Never returns a secret.
+         */
+        get: operations["channel_status_channels_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -427,6 +503,49 @@ export interface components {
             /** Denied Tools */
             denied_tools?: string[];
         };
+        /** ChannelMessageOut */
+        ChannelMessageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Channel */
+            channel: string;
+            /** Chat Key */
+            chat_key: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "in" | "out";
+            /** Text */
+            text: string;
+            /** Agent */
+            agent: string | null;
+            /** Run Id */
+            run_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Delivered At */
+            delivered_at?: string | null;
+            /**
+             * Delivery Attempts
+             * @default 0
+             */
+            delivery_attempts: number;
+            /** Delivery Error */
+            delivery_error?: string | null;
+        };
+        /** ChannelStatus */
+        ChannelStatus: {
+            telegram: components["schemas"]["TelegramStatus"];
+            /** Simulator Agent */
+            simulator_agent: string | null;
+        };
         /** Condition */
         Condition: {
             /**
@@ -461,6 +580,22 @@ export interface components {
              * @enum {string}
              */
             item_type: "text" | "number";
+        };
+        /** ConversationOut */
+        ConversationOut: {
+            /** Channel */
+            channel: string;
+            /** Chat Key */
+            chat_key: string;
+            /** Message Count */
+            message_count: number;
+            /** Last Text */
+            last_text: string;
+            /**
+             * Last At
+             * Format: date-time
+             */
+            last_at: string;
         };
         /** Edge */
         Edge: {
@@ -556,6 +691,18 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** InboxAccepted */
+        InboxAccepted: {
+            /** Accepted */
+            accepted: boolean;
+            /** Chat Key */
+            chat_key: string;
+            /**
+             * Reason
+             * @description 'duplicate' or 'rate_limited' when not stored
+             */
+            reason?: string | null;
         };
         /**
          * InteractionRule
@@ -862,6 +1009,13 @@ export interface components {
              */
             enabled: boolean;
         };
+        /** SimulatorMessage */
+        SimulatorMessage: {
+            /** Chat Key */
+            chat_key: string;
+            /** Text */
+            text: string;
+        };
         /** StartRun */
         StartRun: {
             /** Workflow Id */
@@ -904,6 +1058,25 @@ export interface components {
             started_at: string | null;
             /** Ended At */
             ended_at: string | null;
+        };
+        /** TelegramStatus */
+        TelegramStatus: {
+            /**
+             * Configured
+             * @description A bot token and webhook secret are set (values are never returned)
+             */
+            configured: boolean;
+            /** Webhook Registered */
+            webhook_registered: boolean;
+            /** Webhook Host */
+            webhook_host?: string | null;
+            /** Allowlist Size */
+            allowlist_size: number;
+            /**
+             * Agent
+             * @description The Agent that answers this channel
+             */
+            agent: string | null;
         };
         /** ToolCallOut */
         ToolCallOut: {
@@ -1959,6 +2132,115 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulator_message_channels_simulator_messages_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user"?: string | null;
+                "x-roles"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulatorMessage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxAccepted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    conversations_channels_conversations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationOut"][];
+                };
+            };
+        };
+    };
+    conversation_messages_channels_conversations__chat_key__messages_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                chat_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelMessageOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    channel_status_channels_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelStatus"];
                 };
             };
         };

@@ -40,6 +40,11 @@ class Settings(BaseSettings):
     telegram_allowed_chat_ids: str = ""
     telegram_api_base: str = "https://api.telegram.org"
     public_webhook_url: str = ""
+    # Channels. channel_agent names the Agent that answers chats; empty means the most recently saved
+    # Agent with "telegram" in its channels.
+    channel_agent: str = ""
+    channel_rate_per_minute: int = Field(default=10, ge=1)
+    channel_history_messages: int = Field(default=10, ge=0, le=50)
 
     # Platform-wide hard ceilings. The UI cannot raise limits above these.
     ceiling_max_steps: int = Field(default=30, ge=1)

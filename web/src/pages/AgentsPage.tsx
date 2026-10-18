@@ -17,7 +17,8 @@ export default function AgentsPage() {
         <thead><tr><th>Name</th><th>Role</th><th>Model</th><th>Tools</th><th>Contract</th><th>v</th><th /></tr></thead>
         <tbody>{agents.map((a) => (
           <tr key={a.id}>
-            <td>{a.name}</td><td>{a.spec.role}</td><td>{a.spec.model}</td>
+            <td>{a.name}{(a.spec.channels ?? []).map((c) => <span key={c} className="badge" title="Answers this channel"> {c}</span>)}</td>
+            <td>{a.spec.role}</td><td>{a.spec.model}</td>
             <td>{(a.spec.tools ?? []).join(", ")}</td><td>{a.spec.output_contract?.name}</td><td>{a.version}</td>
             <td><button onClick={() => run(a.id)}>Run</button></td>
           </tr>))}

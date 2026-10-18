@@ -17,7 +17,6 @@ for _ in $(seq 1 60); do
 done
 [ -n "${url:-}" ] || { echo "tunnel did not start"; cat "$log"; exit 1; }
 echo "tunnel: $url"
-docker compose exec -T worker yuno-register-webhook "$url/telegram/webhook" 2>/dev/null \
-  || docker compose run --rm --no-deps --entrypoint python worker -m yuno.channels.register "$url/telegram/webhook"
+docker compose exec -T worker python -m yuno.channels.register "$url/telegram/webhook"
 echo "Telegram webhook registered. Press Ctrl+C to stop the tunnel."
 wait $pid

@@ -7,6 +7,8 @@ Every bug fixed in this project, newest last. The protocol is in [AGENTS.md](../
 | ISS-001 | 2026-10-18 | S0 | ANTHROPIC_API_KEY reached every Python container | shared compose anchor loaded .env via env_file | per-service interpolated env; only gateway gets the model key | tests/unit/test_iss001_secret_scope.py | e300783 |
 | ISS-002 | 2026-10-18 | S0 | Requests differing only in a nested stream/metadata field shared a cassette | volatile keys stripped at every depth | strip only top-level request keys | tests/unit/test_core_logic.py::test_iss002_* | 61671e7 |
 | ISS-003 | 2026-10-18 | S9 | A write answered 201/204 was not yet visible to the next request (POST /schedules saw "unknown Agent" right after POST /agents) | FastAPI ends yield dependencies after the response by default, so `db` committed after the client had its answer | Every route uses `Depends(db, scope="function")` | `tests/unit/test_iss_003_commit_before_response.py` | fc6e720 |
+| ISS-004 | 2026-10-18 | S5 | Two worker ticks could start two Runs and send two replies for one Telegram update | phase 1 locked the inbox row but never wrote to it; a tick whose read predated the other's commit saw no Run | `inbox_updates.run_id` (unique) written under the lock in the claiming transaction; rows re-read under the lock | tests/integration/test_s5_telegram.py::test_iss004_concurrent_ticks_start_one_run_per_update | 515cd46 |
+| ISS-005 | 2026-10-18 | S5 | A reply whose send failed was stored but never delivered | sent once after commit; nothing tracked delivery | outbound ChannelMessages are an outbox: `delivered_at`/attempts, claimed with SKIP LOCKED, attempt committed before send, capped retries | tests/integration/test_s5_telegram.py::test_iss005_failed_send_is_retried_and_delivered_once | 5bb84fb |
 
 ## Open review findings (assigned)
 
@@ -22,4 +24,5 @@ Findings from `/code-review` that are being fixed inside a later slice instead o
 | S0 review | UI shows "running" late: `claim_step` emits no event; RunPage doesn't reload on `step_started` | S1 (UI) / S12 |
 | S0 review | `ToolCall.args/result` stored without `redact_obj`; `group_by` typed `str`; raw `"running"` string in tools/context.py | S1 (tools) |
 | S0 review | OpenAPI test compares paths only | S12 |
+| S5 build | `api/app.py` `db` dependency commits after the response is sent (FastAPI's default for yield dependencies), so a client can read before a write endpoint's commit (seen as a race in the S5 triage test after `POST /workflows`). Fix: `Depends(db, scope="function")` on every route. S5's own routes already use it | S1 / S12 (owners of app.py) |
 | S0 review | Runtime errors classified by substring; dataclasses at module boundaries; gateway attribution 4-tuple | S3 (refactor) |

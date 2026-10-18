@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from enum import StrEnum
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, create_model, model_validator
@@ -105,7 +105,6 @@ BUILTIN_CONTRACTS: dict[str, OutputContract] = {
     ]),
     "ChatReply": OutputContract(name="ChatReply", fields=[
         _f("reply", "text", "Message to send to the user"),
-        _f("start_triage", "boolean", "Whether to start a decline-triage Run", required=False),
         _f("rationale", "text", "Max ~280 chars, cite evidence IDs", required=False),
     ]),
     "Generic": OutputContract(name="Generic", fields=[
@@ -292,8 +291,13 @@ class RunState(Strict):
         return None
 
 
+# The messaging channels, named once: adapters, inbox rows and Run triggers all use these values.
+ChannelName = Literal["telegram", "simulator"]
+CHANNEL_NAMES: tuple[str, ...] = get_args(ChannelName)
+
+
 class Trigger(Strict):
-    kind: Literal["manual", "schedule", "telegram", "simulator", "eval", "api"] = "manual"
+    kind: Literal["manual", "schedule", "eval", "api"] | ChannelName = "manual"
     by: str = "system"
     ref: str | None = None
 
@@ -406,3 +410,61 @@ class Role(StrEnum):
 class Principal(Strict):
     user: str
     roles: set[Role]
+
+
+# ---------------------------------------------------------------- Channels
+
+class InboundMessage(Strict):
+    """One message from a Channel User, after the channel adapter verified and parsed it."""
+
+    channel: ChannelName
+    chat_key: str = Field(description="'<channel>:<chat id>', unique across channels")
+    external_id: str = Field(description="The channel's own update ID; unique per channel")
+    text: str
+    sender: str = ""
+
+
+class SimulatorMessage(Strict):
+    chat_key: str = Field(min_length=1, max_length=60, pattern=r"^[A-Za-z0-9_\-]+$")
+    text: str = Field(min_length=1, max_length=4000)
+
+
+class InboxAccepted(Strict):
+    accepted: bool
+    chat_key: str
+    reason: str | None = Field(default=None, description="'duplicate' or 'rate_limited' when not stored")
+
+
+class ChannelMessageOut(Strict):
+    id: UUID
+    channel: str
+    chat_key: str
+    direction: Literal["in", "out"]
+    text: str
+    agent: str | None
+    run_id: UUID | None
+    created_at: datetime
+    delivered_at: datetime | None = None
+    delivery_attempts: int = 0
+    delivery_error: str | None = None
+
+
+class ConversationOut(Strict):
+    channel: str
+    chat_key: str
+    message_count: int
+    last_text: str
+    last_at: datetime
+
+
+class TelegramStatus(Strict):
+    configured: bool = Field(description="A bot token and webhook secret are set (values are never returned)")
+    webhook_registered: bool
+    webhook_host: str | None = None
+    allowlist_size: int
+    agent: str | None = Field(description="The Agent that answers this channel")
+
+
+class ChannelStatus(Strict):
+    telegram: TelegramStatus
+    simulator_agent: str | None
