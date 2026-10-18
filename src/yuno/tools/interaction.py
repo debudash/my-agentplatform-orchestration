@@ -83,6 +83,12 @@ async def _decision(ctx: StepContext, action_id: uuid.UUID, limit: float, starte
                     return ToolError(code=ToolErrorCode.NOT_APPROVED, message=f"{by} rejected this call: {reason}")
                 case ProposedActionStatus.pending if step.status == StepStatus.running:
                     pass
+                # ISS-092: the worker's approval_expiry tick expires any pending action past expires_at, and it
+                # could reach a held call before this loop's own deadline; the Agent was then told "this call
+                # was expired" instead of why. Expiry only ever means nobody decided in time, so say that; the
+                # action's expires_at also carries a grace period so the tool's own deadline normally wins.
+                case ProposedActionStatus.expired:
+                    return ToolError(code=ToolErrorCode.NOT_APPROVED, message=f"no decision within {limit:g} s")
                 case _:  # cancelled or expired elsewhere, or the Step ended while waiting
                     return ToolError(code=ToolErrorCode.NOT_APPROVED, message=f"this call was {action.status}")
         if time.monotonic() - started >= limit:

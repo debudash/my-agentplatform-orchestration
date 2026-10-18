@@ -16,6 +16,9 @@ from yuno.domain.models import ProposedActionKind, ProposedActionStatus
 from yuno.orchestrator.engine import now
 from yuno.settings import get_settings
 
+# ISS-092: past the tool's own deadline, so the expiry tick only cleans up calls whose tool server went away.
+HELD_CALL_GRACE_SECONDS = 30.0
+
 
 def canonical_args(args: BaseModel) -> dict[str, Any]:
     """The exact arguments an Approver sees and the executor sends: validated, typed, JSON-ready."""
@@ -68,7 +71,7 @@ async def hold_tool_call(run_id: uuid.UUID, step_id: uuid.UUID, tool: str, args:
                                 args=canonical, args_hash=hash_,
                                 idempotency_key=idempotency_key(run_id, step_id, f"{hash_}:{uuid.uuid4()}"),
                                 evidence_ids=[], status=ProposedActionStatus.pending, execution_attempts=0,
-                                expires_at=now() + timedelta(seconds=wait_seconds))
+                                expires_at=now() + timedelta(seconds=wait_seconds + HELD_CALL_GRACE_SECONDS))
         s.add(action)
         await s.flush()
         await emit(s, run_id, "action_proposed", {"proposed_action_id": str(action.id), "tool": tool,
