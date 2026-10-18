@@ -4,7 +4,7 @@ COMPOSE := docker compose
 TEST_COMPOSE = YUNO_DB=platform_test GATEWAY_MODE=$${GATEWAY_MODE:-scripted} docker compose -p $${YUNO_TEST_PROJECT:-yuno-test} -f compose.yaml -f compose.test.yaml
 
 .PHONY: help env run run-detached down reset logs smoke test test-unit test-integration lint eval eval-gate \
-        eval-record bench tunnel clean-clone openapi web-api ps
+        eval-scripted eval-record bench tunnel clean-clone openapi web-api ps
 
 help: ## list targets
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -46,20 +46,28 @@ test-integration: test
 lint: env ## ruff + typecheck
 	$(COMPOSE) run --rm --no-deps --entrypoint ruff test check src tests evals services
 
+# The eval runner runs inside the test project; reports land in evals/reports, Cassettes in evals/cassettes.
+EVAL = $(TEST_COMPOSE) run --rm -v "$(CURDIR)/evals/reports:/app/evals/reports" --entrypoint python test -m evals.runner
+
 eval: export GATEWAY_MODE = replay
 eval: env ## offline eval from committed cassettes (replay)
 	$(TEST_COMPOSE) up -d --build --wait
-	$(TEST_COMPOSE) run --rm --entrypoint python test -m evals.runner --mode replay $(ARGS); \
-	  status=$$?; $(TEST_COMPOSE) down -v >/dev/null 2>&1; exit $$status
+	$(EVAL) --mode replay $(ARGS); status=$$?; $(TEST_COMPOSE) down -v >/dev/null 2>&1; exit $$status
 
 eval-gate: env ## eval, failing if the PRD targets are missed
-	$(MAKE) eval ARGS="--gate"
+	$(MAKE) eval ARGS="--gate $(ARGS)"
+
+eval-scripted: export GATEWAY_MODE = scripted
+eval-scripted: env ## offline smoke of the runner with each case's scripted turns (no key, no cassettes)
+	$(TEST_COMPOSE) up -d --build --wait
+	$(EVAL) --mode scripted $(ARGS); status=$$?; $(TEST_COMPOSE) down -v >/dev/null 2>&1; exit $$status
 
 eval-record: export GATEWAY_MODE = live
-eval-record: env ## record cassettes with the live model (needs ANTHROPIC_API_KEY in .env)
+eval-record: env ## record cassettes with the live model, plus the demo Runs (needs ANTHROPIC_API_KEY in .env)
+	@grep -qE '^ANTHROPIC_API_KEY=.+' .env || [ -n "$$ANTHROPIC_API_KEY" ] || \
+	  { echo "eval-record needs ANTHROPIC_API_KEY in .env"; exit 2; }
 	$(TEST_COMPOSE) up -d --build --wait
-	$(TEST_COMPOSE) run --rm --entrypoint python test -m evals.runner --mode live $(ARGS); \
-	  status=$$?; $(TEST_COMPOSE) down -v >/dev/null 2>&1; exit $$status
+	$(EVAL) --mode live --demo $(ARGS); status=$$?; $(TEST_COMPOSE) down -v >/dev/null 2>&1; exit $$status
 
 bench: ## p50/p95/p99 of status endpoints against the running stack
 	$(COMPOSE) run --rm --no-deps --entrypoint python test -m evals.bench --base http://api:8000

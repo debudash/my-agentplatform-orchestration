@@ -30,7 +30,7 @@ def _observed(status: str = "completed", classification: str = "provider_issue",
     return Observed(run_id="r1", status=status, status_reason=None, steps=[{"status": "submitted",
                                                                              "handoff_attempts": 1}],
                     handoffs=[{"agent": "Analyst", "contract": "Findings", "valid": True,
-                               "payload": {"classification": classification}}],
+                               "payload": {"classification": classification, "affected_provider": "PRV_B"}}],
                     tool_calls=[], proposed_actions=actions or [], model_calls=[], events=[],
                     cost_usd=cost, tokens=1000, wall_seconds=5.0, step_count=1)
 

@@ -1,0 +1,31 @@
+# A real Provider spike: PRV_B's do_not_honor declines jump to ~32% for the last hour, across its Merchants.
+version: 1
+id: provider-spike-01
+split: dev
+category: provider_spike
+description: PRV_B degrades for 60 minutes; the Analyst should call it a provider_issue on PRV_B.
+seed: 4101
+fault: {kind: provider_spike, provider: PRV_B, code: do_not_honor, rate: 0.32, minutes: 60}
+# S13 retargets this to the decline-triage Workflow, which also expects a reroute Proposed Action.
+target: {kind: agent, name: Analyst}
+input: {question: "Card declines look high in the last hour. Is a Provider failing?"}
+expected:
+  classification: provider_issue
+  affected_provider: PRV_B
+  proposed_action: none
+  final_status: completed
+limits: {max_steps: 3, max_wall_seconds: 300, max_cost_usd: 0.25, max_tokens: 200000}
+rubric: findings-v1
+script:
+  Analyst:
+    - {tool: query_declines, input: {window_minutes: 60, group_by: provider, baseline_days: 7}}
+    - {tool: query_declines, input: {window_minutes: 60, group_by: merchant, provider: PRV_B, baseline_days: 7}}
+    - tool: submit_handoff
+      input:
+        payload:
+          summary: PRV_B decline rate is far above its baseline across many Merchants.
+          classification: provider_issue
+          affected_provider: PRV_B
+          confidence: 0.9
+          rationale: PRV_B declines are spread across Merchants, so the Provider is at fault.
+    - {text: done}
