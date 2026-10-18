@@ -17,8 +17,11 @@ _SECRET_PATTERNS = [
     (re.compile(r"sk-ant-[A-Za-z0-9_\-]{8,}"), "sk-ant-***"),
     (re.compile(r"/bot\d{5,}:[A-Za-z0-9_\-]{20,}"), "/bot***"),
     (re.compile(r"\b\d{5,}:[A-Za-z0-9_\-]{30,}\b"), "***telegram-token***"),
-    (re.compile(r"(?i)(x-api-key|authorization|x-telegram-bot-api-secret-token)(\"?\s*[:=]\s*\"?)[^\s\",}]+"),
-     r"\1\2***"),
+    # ISS-100: "Authorization: Bearer <token>" kept the token, because the value stopped at the first space and
+    # only the scheme word was masked. An optional scheme (Bearer, Basic, ...) is now matched before the value,
+    # so the credential after it is the part replaced.
+    (re.compile(r"(?i)(x-api-key|authorization|x-telegram-bot-api-secret-token)(\"?\s*[:=]\s*\"?)"
+                r"(?:(?:bearer|basic|token|bot)\s+)?[^\s\",}]+"), r"\1\2***"),
     (re.compile(r"\b(?:\d[ -]?){13,19}\b"), "***pan***"),
 ]
 _extra_secrets: set[str] = set()
