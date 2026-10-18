@@ -19,6 +19,7 @@ from yuno.domain.models import ToolErrorCode, ToolResult
 from yuno.observability.logging import get_logger, log_fields, step_id_var
 from yuno.tools import handoffs, payments
 from yuno.tools.context import StepContext, ToolDenied, admit, error, load_step_context, record
+from yuno.tools.evidence import evidence_id
 from yuno.tools.untrusted import UNTRUSTED_NOTE, wrap
 
 log = get_logger("yuno.tools")
@@ -82,7 +83,7 @@ async def query_declines(ctx: Context, window_minutes: int = 60, group_by: str =
             return error(ToolErrorCode.INVALID_ARGS, "window_minutes 5..10080, baseline_days 0..30")
         data = await payments.query_declines(window_minutes, group_by, provider, merchant, baseline_days)  # type: ignore[arg-type]
         memos = data.pop("memos")
-        eid = payments.evidence_id("q", {"args": args, "rows": data["rows"], "as_of": data["as_of"]})
+        eid = evidence_id("q", {"args": args, "rows": data["rows"], "as_of": data["as_of"]})
         untrusted = [wrap(f"transaction:{m['id']}:memo", m["memo"]) for m in memos]
         return ToolResult(ok=True, data=data, evidence_id=eid, untrusted_text=untrusted)
 
@@ -99,7 +100,7 @@ async def compute_stats(ctx: Context, observed_declined: int, observed_total: in
         if observed_declined < 0 or observed_total < 0 or not 0 <= baseline_rate <= 1:
             return error(ToolErrorCode.INVALID_ARGS, "counts must be >= 0 and baseline_rate in 0..1")
         data = payments.compute_stats(observed_declined, observed_total, baseline_rate)
-        return ToolResult(ok=True, data=data, evidence_id=payments.evidence_id("c", {"args": args}))
+        return ToolResult(ok=True, data=data, evidence_id=evidence_id("c", {"args": args}))
 
     return await _run(ctx, "compute_stats", args, body)
 
