@@ -15,6 +15,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
+from urllib.parse import urlparse
 
 import httpx
 from fastapi import FastAPI, Request
@@ -133,6 +134,24 @@ async def _attribution(request: Request) -> Attribution:
         return Attribution(run_id=step.run_id, step_id=step.id, purpose=purpose,
                            agent=agent.name if agent else None, agent_id=version.agent_id if version else None,
                            agent_limits=agent.limits if agent else None)
+
+
+# ISS-121: model-written bash in opencode-sandbox could call /v1/messages with no Run or Step headers. Such a call is
+# checked against the daily budget only, so a sandboxed Run's own cost and rate limits didn't bound it. A call from
+# the sandbox's address must now be attributed to a Step (OpenCode's session header does that for the runtime's own
+# calls), so whatever the sandbox spends is metered against a Run; only the canned warm-up stays unattributed.
+_SANDBOX_HOST = urlparse(settings.opencode_sandbox_url).hostname
+
+
+async def _from_sandbox(request: Request) -> bool:
+    peer = request.client.host if request.client else None
+    if not peer or not _SANDBOX_HOST:
+        return False
+    try:
+        found = await asyncio.get_running_loop().getaddrinfo(_SANDBOX_HOST, None)
+    except OSError:  # no sandbox on this gateway's networks
+        return False
+    return peer in {info[4][0] for info in found}
 
 
 def _budget_refusal(message: str, limit: GatewayLimit) -> GatewayRefusal:
@@ -357,6 +376,10 @@ async def messages(request: Request) -> Response:
         message = message_json(requested, [{"type": "text", "text": "ok"}], "end_turn", 1, 1)
         return Response(message_sse(message) if streamed else json.dumps(message),
                         media_type="text/event-stream" if streamed else "application/json")
+    if who.step_id is None and await _from_sandbox(request):
+        log.warning("unattributed call from the sandbox refused")
+        return JSONResponse(error_body("permission_error", "calls from the sandbox must belong to a running Step",
+                                       GatewayErrorCode.policy), status_code=403)
     mode = settings.effective_gateway_mode
     key = cassette_key(body)
     try:
