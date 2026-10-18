@@ -198,3 +198,23 @@ class ProposedActionOut(BaseModel):
     run_status: str
     run_triggered_by: str
     approval: ApprovalOut | None
+
+
+class SkillVersionOut(BaseModel):
+    id: uuid.UUID
+    version: int
+    description: str
+    body: str
+    tools_mentioned: list[str]
+    created_at: datetime
+
+
+class SkillOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    version: int
+    description: str
+    body: str
+    tools_mentioned: list[str]
+    attached_to: list[str]
+    updated_at: datetime
