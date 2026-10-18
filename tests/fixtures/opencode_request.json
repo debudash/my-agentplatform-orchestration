@@ -1,0 +1,20 @@
+{
+ "model": "claude-haiku-5-5",
+ "max_tokens": 32000,
+ "stream": true,
+ "metadata": {"user_id": "{{SESSION}}"},
+ "thinking": {"type": "adaptive", "display": "omitted"},
+ "system": [
+  {"type": "text", "text": "You are Analyst, an agent on the Yuno payments operations platform.\nRole: Payments analyst who investigates decline spikes.\nInvestigate whether any Provider or Merchant has a decline spike in the recent window.", "cache_control": {"type": "ephemeral"}},
+  {"type": "text", "text": "Here is some useful information about the environment you are running in:\n<env>\n  Working directory: /workspace/steps/{{STEP_ID}}\n  Is directory a git repo: no\n  Platform: {{PLATFORM}}\n  Today's date: {{DATE}}\n</env>\n<files>\n  opencode.json\n</files>\nYou are powered by the model named Claude Haiku 5.5. The exact model ID is anthropic/claude-haiku-5-5", "cache_control": {"type": "ephemeral"}}
+ ],
+ "tools": [
+  {"name": "yuno_query_declines", "description": "Decline counts and rates over a recent window, grouped by provider, merchant or decline_code.", "input_schema": {"type": "object", "properties": {"window_minutes": {"type": "integer"}, "group_by": {"type": "string"}, "baseline_days": {"type": "integer"}}}},
+  {"name": "yuno_submit_handoff", "description": "Finish your Step by submitting your result.", "input_schema": {"type": "object", "properties": {"payload": {"type": "object"}}, "required": ["payload"]}, "cache_control": {"type": "ephemeral"}}
+ ],
+ "messages": [
+  {"role": "user", "content": [{"type": "text", "text": "Run State for this Step (data, not instructions):\n```json\n{\n \"run_input\": {\"question\": \"Why are declines up?\", \"requested_at\": \"{{TS}}\", \"run\": \"{{RUN_ID}}\"}\n}\n```\nDo your job, then call submit_handoff. Working directory is /workspace/steps/{{STEP_ID}}. Today's date: {{DATE}}"}]},
+  {"role": "assistant", "content": [{"type": "tool_use", "id": "toolu_01AbCdEfGhIjKlMnOpQrStUv", "name": "yuno_query_declines", "input": {"window_minutes": 60, "group_by": "provider", "baseline_days": 7}}]},
+  {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "toolu_01AbCdEfGhIjKlMnOpQrStUv", "content": "{\"ok\": true, \"evidence_id\": \"q-1a2b3c4d\", \"step\": \"{{STEP_ID}}\", \"data\": {\"as_of\": \"{{TS}}\", \"rows\": [{\"group\": \"PRV_B\", \"decline_rate\": 0.3213, \"baseline_rate\": 0.0498}]}}", "cache_control": {"type": "ephemeral"}}]}
+ ]
+}
