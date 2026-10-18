@@ -14,3 +14,14 @@ An append-only record of every AI agent action in this repository. Hooks append 
 | 2026-10-18 05:52 | auto | commit | main | Scope secrets to the services that use them (3 files) | e300783 |
 | 2026-10-18 05:52 | auto | commit | main | Ignore volatile request keys only at the top level of cassette keys (2 files) | 61671e7 |
 | 2026-10-18 06:10 | summary | Claude Code (Opus 5.5), main session | S0 | Built tracer bullet (15 tests green, clean-clone passed). /code-review: Standards 5 hard + judgement calls, Spec 5 missing + 5 wrong. Fixed ISS-001 (secret scope) and ISS-002 (cassette keys); remaining findings assigned to S1/S3/S4/S12 in ISSUE_LOG | 1a9231e..61671e7 |
+| 2026-10-18 05:52 | auto | commit | main | Log S0 review findings, AI log hooks and helper scripts (4 files) | 4426cd4 |
+| 2026-10-18 06:06 | auto | commit | main | Log S0 review findings, AI log hooks and helper scripts (4 files) | 4426cd4 |
+| 2026-10-18 06:06 | auto | commit | main | Log S0 review findings, AI log hooks and helper scripts (4 files) | 4426cd4 |
+| 2026-10-18 06:11 | auto | commit | main | Log S0 review findings, AI log hooks and helper scripts (4 files) | 4426cd4 |
+| 2026-10-18 06:14 | auto | commit | main | Log S0 review findings, AI log hooks and helper scripts (4 files) | 4426cd4 |
+| 2026-10-18 06:14 | auto | commit | main | Log S0 review findings, AI log hooks and helper scripts (4 files) | 4426cd4 |
+| 2026-10-18 06:14 | auto | commit | main | Log S0 review findings, AI log hooks and helper scripts (4 files) | 4426cd4 |
+| 2026-10-18 06:17 | auto | commit | main | Log S0 review findings, AI log hooks and helper scripts (4 files) | 4426cd4 |
+| 2026-10-18 06:19 | auto | commit | main | Log S0 review findings, AI log hooks and helper scripts (4 files) | 4426cd4 |
+| 2026-10-18 06:19 | auto | general-purpose | main | sub-agent finished | a26ca79586b521a1d |
+| 2026-10-18 06:20 | auto | general-purpose | main | sub-agent finished | ad0614c637be69531 |
