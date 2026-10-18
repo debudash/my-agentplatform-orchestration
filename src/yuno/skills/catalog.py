@@ -12,7 +12,7 @@ from yuno.domain.models import AgentSpec, SkillSpec
 from yuno.observability.logging import get_logger, log_fields
 from yuno.orchestrator.validation import Problem
 from yuno.runtime.opencode import SkillFile
-from yuno.skills.checks import attachment_problems, mentioned_tools, text_problems
+from yuno.skills.checks import attachment_problems, mentioned_tools, spec_problems
 
 log = get_logger("yuno.skills")
 
@@ -28,7 +28,7 @@ async def attached_to(session: AsyncSession, name: str) -> list[AgentSpec]:
 
 async def check_skill(session: AsyncSession, spec: SkillSpec) -> tuple[list[str], list[Problem]]:
     """The Tools a Skill mentions, and why it can't be saved: script content, or a Tool an attached Agent lacks."""
-    problems = text_problems(spec.body)
+    problems = spec_problems(spec)
     tools = mentioned_tools(spec.body)
     for agent in await attached_to(session, spec.name):  # an edit must stay possible for every Agent using it
         problems += attachment_problems(agent, {spec.name: tools})
