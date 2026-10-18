@@ -172,6 +172,10 @@ class AgentSpec(Strict):
     skills: list[str] = Field(default_factory=list, description="Skill names attached to this Agent")
     channels: list[str] = Field(default_factory=list, description="e.g. ['telegram']")
     denied_tools: list[str] = Field(default_factory=list)
+    conversation_retention_hours: float | None = Field(
+        default=None, gt=0, description="Conversation Memory window; null uses CONVERSATION_RETENTION_HOURS")
+    conversation_max_exchanges: int | None = Field(
+        default=None, ge=0, le=50, description="Conversation Memory exchanges; null uses CONVERSATION_MAX_EXCHANGES")
 
 
 # ---------------------------------------------------------------- Workflows
@@ -449,6 +453,7 @@ class MemoryOut(Strict):
     expires_at: datetime | None = None
     created_at: datetime
     injection_suspected: bool = Field(default=False, description="The fact or evidence looks like an injection")
+    expired: bool = Field(default=False, description="Active but past expires_at: never reaches a prompt")
 
 
 # ---------------------------------------------------------------- Schedules

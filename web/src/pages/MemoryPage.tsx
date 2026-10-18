@@ -8,11 +8,6 @@ function day(iso: string | null | undefined) {
   return iso ? new Date(iso).toLocaleString() : <span className="meta">never</span>;
 }
 
-function runOf(source: string): string | null {
-  const m = source.match(/:run:([0-9a-f-]{36})$/);
-  return m ? m[1] : null;
-}
-
 async function sha256(text: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -91,13 +86,12 @@ export default function MemoryPage() {
         <table>
           <thead><tr><th>Agent</th><th>Proposed fact</th><th>Evidence</th><th>Source</th><th>Proposed</th><th /></tr></thead>
           <tbody>{pending.map((m) => {
-            const run = runOf(m.source);
             return (
               <tr key={m.id}>
                 <td>{m.agent ?? "?"}</td>
                 <td>{m.injection_suspected && <span className="error" title="Looks like a prompt injection">⚠ </span>}{m.fact}</td>
                 <td>{m.evidence ?? <span className="meta">none</span>}</td>
-                <td>{run ? <Link to={`/runs/${run}`}>{m.source.replace(/:run:.*/, "")} · Run</Link> : m.source}</td>
+                <td>{m.source}{m.run_id && <> · <Link to={`/runs/${m.run_id}`}>Run</Link></>}</td>
                 <td>{day(m.created_at)}</td>
                 <td>
                   <button onClick={() => decide(m, "approve")}>Approve</button>{" "}
@@ -120,11 +114,11 @@ export default function MemoryPage() {
           <tr key={m.id} className={m.status === "rejected" ? "meta" : ""}>
             <td>{m.injection_suspected && <span className="error" title="Looks like a prompt injection">⚠ </span>}{m.fact}</td>
             <td>{m.status}{m.decided_by && <span className="meta"> by {m.decided_by}</span>}</td>
-            <td>{m.source}</td>
+            <td>{m.source}{m.run_id && <> · <Link to={`/runs/${m.run_id}`}>Run</Link></>}</td>
             <td>{day(m.created_at)}</td>
-            <td>{day(m.expires_at)}</td>
+            <td>{day(m.expires_at)}{m.expired && <span className="error"> expired, not used</span>}</td>
             <td>
-              <button onClick={() => edit(m)}>Edit</button>{" "}
+              {m.status === "active" && <><button onClick={() => edit(m)}>Edit</button>{" "}</>}
               <button onClick={() => remove(m.id)}>Delete</button>
             </td>
           </tr>))}

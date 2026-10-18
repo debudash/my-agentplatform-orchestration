@@ -130,6 +130,31 @@ async def test_s8_ac2_conversation_memory_used_and_expires_by_time_and_count(api
     assert f"<<untrusted:{key}>>ask-{tag}-11" in sent, "chat history reaches the prompt as untrusted data"
 
 
+async def test_s8_ac2_agent_sets_its_own_conversation_retention(api, db) -> None:  # noqa: ANN001
+    """Story 66: the Agent's own window and exchange count override the platform defaults."""
+    concierge = (await api.get(f"/agents/{await agent_id_of(api, 'Concierge')}")).json()
+    original = concierge["spec"]
+    tighter = dict(original, conversation_retention_hours=1, conversation_max_exchanges=2)
+    assert (await api.put(f"/agents/{concierge['id']}", json=tighter)).status_code == 200
+    try:
+        await set_script("agent:Concierge", done_script({"reply": "noted"}))
+        chat_key, tag = f"s8-{uuid.uuid4().hex[:6]}", uuid.uuid4().hex[:6]
+        key = f"simulator:{chat_key}"
+        rows = [("in", f"two-hours-{tag}", 120)] + [("in", f"recent-{tag}-{i}", 30 - i) for i in range(6)]
+        for direction, body, minutes in rows:
+            await db.execute(text("""INSERT INTO channel_messages (id, channel, chat_key, direction, text, created_at)
+                                     VALUES (:i, 'simulator', :k, :d, :t, now() - make_interval(mins => :m))"""),
+                             {"i": uuid.uuid4(), "k": key, "d": direction, "t": body, "m": minutes})
+        await db.commit()
+        msgs = await chat(api, chat_key, "what now?")
+        sent = "\n".join((await prompts(api, msgs[-1]["run_id"])).values())
+        assert f"two-hours-{tag}" not in sent, "outside the Agent's 1 h window"
+        assert f"recent-{tag}-0" not in sent and f"recent-{tag}-1" not in sent, "beyond 2 exchanges (4 messages)"
+        assert all(f"recent-{tag}-{i}" in sent for i in (2, 3, 4, 5))
+    finally:
+        assert (await api.put(f"/agents/{concierge['id']}", json=original)).status_code == 200
+
+
 async def test_s8_ac3_proposed_fact_unused_until_approved_and_rejected_never_used(api) -> None:  # noqa: ANN001
     name = unique("s8-learner")
     agent = await create_agent(api, name=name, tools=["remember"])
@@ -152,13 +177,15 @@ async def test_s8_ac3_proposed_fact_unused_until_approved_and_rejected_never_use
 
     pending = (await api.get("/memories", params={"agent_id": agent["id"], "status": "pending"})).json()
     row = next(m for m in pending if m["id"] == proposed["memory_id"])
-    assert row["source"].startswith(f"agent:{name}:run:") and row["evidence"] == "q-abc123"
+    assert row["source"] == f"agent:{name}" and row["run_id"] and row["evidence"] == "q-abc123"
     assert row["injection_suspected"] is False
 
-    r = await api.post(f"/memories/{row['id']}/decision", json={"decision": "approve", "reason": "checked",
-                                                                     "fact_hash": fact_hash(row["fact"])})
+    approve = {"decision": "approve", "reason": "checked", "fact_hash": fact_hash(row["fact"])}
+    r = await api.post(f"/memories/{row['id']}/decision", json=approve)
+    assert r.status_code == 403, "ana started the proposing Run, so she can't approve its fact (A15)"
+    r = await api.post(f"/memories/{row['id']}/decision", json=approve, headers={"X-User": "admin"})
     assert r.status_code == 200, r.text
-    assert r.json()["status"] == "active" and r.json()["decided_by"] == "ana"
+    assert r.json()["status"] == "active" and r.json()["decided_by"] == "admin"
     assert good in await run_prompt(api, agent["id"]), "an approved fact is used"
 
     rejected = await propose(bad)
@@ -186,8 +213,6 @@ async def test_s8_ac4_remember_from_chat_creates_active_fact_used_later(api, db)
 
 
 async def test_s8_ac5_expired_fact_never_reaches_a_prompt(api, db) -> None:  # noqa: ANN001
-    from yuno.memory import store
-
     name = unique("s8-expiry")
     agent = await create_agent(api, name=name, tools=[])
     expired, live = f"expired-fact-{uuid.uuid4().hex[:6]}", f"live-fact-{uuid.uuid4().hex[:6]}"
@@ -199,8 +224,8 @@ async def test_s8_ac5_expired_fact_never_reaches_a_prompt(api, db) -> None:  # n
                              VALUES (:i, 'agent', :a, :f, 'human:ui:ana', 'active', now() - interval '1 minute')"""),
                      {"i": uuid.uuid4(), "a": agent["id"], "f": expired})
     await db.commit()
-    facts = [f.fact for f in await store.agent_facts(db, uuid.UUID(agent["id"]))]
-    assert live in facts and expired not in facts
+    listed = {m["fact"]: m for m in (await api.get("/memories", params={"agent_id": agent["id"]})).json()}
+    assert listed[expired]["expired"] is True and listed[live]["expired"] is False
 
     await set_script(f"agent:{name}", done_script({"result": "ok"}))
     sent = await run_prompt(api, agent["id"])
@@ -226,6 +251,8 @@ async def test_s8_memory_editor_api(api) -> None:  # noqa: ANN001
     assert (await api.post(f"/memories/{created['id']}/decision",
                            json=approve)).status_code == 409, "only pending facts are decided"
 
+    assert (await api.put(f"/memories/{created['id']}", json={"fact": "y"}, headers=approver)).status_code == 403
+    assert (await api.delete(f"/memories/{created['id']}", headers=approver)).status_code == 403
     assert (await api.delete(f"/memories/{created['id']}")).status_code == 204
     left = (await api.get("/memories", params={"agent_id": agent["id"]})).json()
     assert all(m["id"] != created["id"] for m in left)

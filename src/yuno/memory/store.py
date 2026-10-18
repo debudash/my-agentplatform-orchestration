@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from yuno.db.models import AgentVersion, ChannelMessage, Memory, Run
 from yuno.db.session import session_scope
-from yuno.domain.models import ConversationTurn, MemoryFact, MemoryScope, MemorySections, MemoryStatus
+from yuno.domain.models import AgentSpec, ConversationTurn, MemoryFact, MemoryScope, MemorySections, MemoryStatus
 from yuno.observability.logging import redact
 from yuno.orchestrator import engine
 from yuno.settings import get_settings
@@ -31,26 +31,44 @@ def create_fact(session: AsyncSession, *, agent_id: uuid.UUID, fact: str, source
     return row
 
 
+def is_expired(expires_at: datetime | None, now: datetime) -> bool:
+    return expires_at is not None and expires_at <= now
+
+
+def is_usable(status: str, expires_at: datetime | None, now: datetime) -> bool:
+    """The read-time rule (S8-AC5): only an active fact that hasn't expired may reach a prompt."""
+    return status == MemoryStatus.active and not is_expired(expires_at, now)
+
+
 async def agent_facts(session: AsyncSession, agent_id: uuid.UUID, now: datetime | None = None) -> list[MemoryFact]:
-    """Active, unexpired facts, oldest first. Pending and rejected facts never leave this function."""
+    """Usable facts, oldest first. Pending, rejected and expired facts never leave this function."""
     now = now or engine.now()
     rows = (await session.execute(
         select(Memory).where(Memory.scope == MemoryScope.agent, Memory.agent_id == agent_id,
-                             Memory.status == MemoryStatus.active,
-                             or_(Memory.expires_at.is_(None), Memory.expires_at > now))
+                             Memory.status == MemoryStatus.active)
         .order_by(Memory.created_at))).scalars().all()
-    return [MemoryFact(fact=m.fact, source=m.source, created_at=m.created_at, expires_at=m.expires_at) for m in rows]
+    return [MemoryFact(fact=m.fact, source=m.source, created_at=m.created_at, expires_at=m.expires_at)
+            for m in rows if is_usable(m.status, m.expires_at, now)]
 
 
-async def conversation(session: AsyncSession, chat_key: str, *, before: datetime,
+def conversation_policy(agent: AgentSpec | None) -> tuple[float, int]:
+    """(retention hours, max exchanges): the Agent's own settings, else the platform defaults."""
+    settings = get_settings()
+    hours = agent.conversation_retention_hours if agent else None
+    exchanges = agent.conversation_max_exchanges if agent else None
+    return (hours if hours is not None else settings.conversation_retention_hours,
+            exchanges if exchanges is not None else settings.conversation_max_exchanges)
+
+
+async def conversation(session: AsyncSession, chat_key: str, *, before: datetime, agent: AgentSpec | None = None,
                        exclude_run: uuid.UUID | None = None, now: datetime | None = None) -> list[ConversationTurn]:
     """The chat's last N exchanges (2N messages) inside the retention window, oldest first."""
-    settings = get_settings()
+    hours, exchanges = conversation_policy(agent)
     now = now or engine.now()
-    since = now - timedelta(hours=settings.conversation_retention_hours)
+    since = now - timedelta(hours=hours)
     q = (select(ChannelMessage).where(ChannelMessage.chat_key == chat_key, ChannelMessage.created_at > since,
                                       ChannelMessage.created_at <= before)
-         .order_by(desc(ChannelMessage.created_at)).limit(2 * settings.conversation_max_exchanges))
+         .order_by(desc(ChannelMessage.created_at)).limit(2 * exchanges))
     if exclude_run is not None:  # the message that started this Run is already in its input
         q = q.where(or_(ChannelMessage.run_id.is_(None), ChannelMessage.run_id != exclude_run))
     rows = (await session.execute(q)).scalars().all()
@@ -60,10 +78,11 @@ async def conversation(session: AsyncSession, chat_key: str, *, before: datetime
             for m in reversed(rows)]
 
 
-async def memory_for(session: AsyncSession, agent_id: uuid.UUID | None, run: Run,
-                     chat_key: str | None) -> MemorySections:
+async def memory_for(session: AsyncSession, agent_id: uuid.UUID | None, run: Run, chat_key: str | None,
+                     agent: AgentSpec | None = None) -> MemorySections:
     facts = await agent_facts(session, agent_id) if agent_id else []
-    turns = await conversation(session, chat_key, before=run.created_at, exclude_run=run.id) if chat_key else []
+    turns = (await conversation(session, chat_key, before=run.created_at, agent=agent, exclude_run=run.id)
+             if chat_key else [])
     return MemorySections(facts=facts, conversation=turns)
 
 

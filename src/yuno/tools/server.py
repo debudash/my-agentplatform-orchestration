@@ -18,9 +18,9 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from yuno.db.events import emit
-from yuno.db.models import AgentVersion, Handoff
+from yuno.db.models import Handoff
 from yuno.db.session import session_scope
-from yuno.domain.models import MemoryStatus, ToolErrorCode, ToolResult
+from yuno.domain.models import MAX_EVIDENCE_CHARS, MAX_FACT_CHARS, MemoryStatus, ToolErrorCode, ToolResult
 from yuno.memory import store as memory_store
 from yuno.observability.logging import get_logger, log_fields, step_id_var
 from yuno.tools import payments
@@ -138,9 +138,6 @@ async def submit_handoff(ctx: Context, payload: dict[str, Any]) -> str:
     return await _run(ctx, "submit_handoff", {"payload": payload}, body, read_only=False)
 
 
-MAX_FACT_CHARS, MAX_EVIDENCE_CHARS = 1000, 2000
-
-
 @mcp.tool(description="Propose a long-lived fact for yourself to remember in later Runs, with the evidence for it. "
                       "It is only a proposal: a human must approve it before it is ever used.")
 async def remember(ctx: Context, fact: str, evidence: str = "") -> str:
@@ -152,10 +149,10 @@ async def remember(ctx: Context, fact: str, evidence: str = "") -> str:
         # Pending, never active (decision A8): an injected instruction can't become a standing rule by itself.
         flagged = wrap(f"memory:proposed:{step.agent.name}", f"{fact}\n{evidence}")
         async with session_scope() as s:
-            version = await s.get(AgentVersion, step.agent_version_id)
-            row = memory_store.create_fact(s, agent_id=version.agent_id, fact=fact.strip(), evidence=evidence or None,
-                                           source=f"agent:{step.agent.name[:73]}:run:{step.run_id}",
-                                           status=MemoryStatus.pending, run_id=step.run_id)
+            # The proposing Run is in run_id; the source names only who proposed it.
+            row = memory_store.create_fact(s, agent_id=step.agent_id, fact=fact.strip(), evidence=evidence or None,
+                                           source=f"agent:{step.agent.name}", status=MemoryStatus.pending,
+                                           run_id=step.run_id)
             await emit(s, step.run_id, "memory_proposed", {"memory_id": str(row.id), "agent": step.agent.name,
                                                            "injection_suspected": flagged.injection_suspected},
                        step_id=step.step_id)

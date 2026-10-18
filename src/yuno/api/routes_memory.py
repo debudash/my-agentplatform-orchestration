@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from yuno.api.app import db
 from yuno.api.identity import current_principal, require
 from yuno.db.events import emit
-from yuno.db.models import Agent, Memory
+from yuno.db.models import Agent, Memory, Run
 from yuno.domain.models import (
     Decision,
     MemoryDecisionIn,
@@ -25,6 +25,7 @@ from yuno.domain.models import (
 )
 from yuno.memory import store
 from yuno.observability.logging import redact
+from yuno.orchestrator import engine
 from yuno.tools.untrusted import wrap
 
 router = APIRouter(prefix="/memories", tags=["memory"])
@@ -32,10 +33,11 @@ router = APIRouter(prefix="/memories", tags=["memory"])
 
 def _out(m: Memory, agent: str | None) -> MemoryOut:
     suspected = wrap("memory", f"{m.fact}\n{m.evidence or ''}").injection_suspected
+    expired = m.status == MemoryStatus.active and store.is_expired(m.expires_at, engine.now())
     return MemoryOut(id=m.id, scope=MemoryScope(m.scope), agent_id=m.agent_id, agent=agent, run_id=m.run_id,
                      chat_key=m.chat_key, fact=m.fact, source=m.source, evidence=m.evidence,
                      status=MemoryStatus(m.status), decided_by=m.decided_by, expires_at=m.expires_at,
-                     created_at=m.created_at, injection_suspected=suspected)
+                     created_at=m.created_at, injection_suspected=suspected, expired=expired)
 
 
 async def _agent_name(session: AsyncSession, agent_id: uuid.UUID | None) -> str | None:
@@ -113,13 +115,19 @@ async def delete_memory(memory_id: uuid.UUID, session: AsyncSession = Depends(db
 async def decide_memory(memory_id: uuid.UUID, body: MemoryDecisionIn,
                         session: AsyncSession = Depends(db, scope="function"),
                         principal: Principal = Depends(current_principal)) -> MemoryOut:
-    """Operators approve or reject a Pending Memory (D7). Only an approved fact ever reaches a prompt."""
+    """Operators approve or reject a Pending Memory (story 69). Only an approved fact ever reaches a prompt.
+
+    Separation of duties (A15): nobody approves a fact proposed by a Run they started.
+    """
     require(principal, Role.operator)
     row = await _get(session, memory_id)
     if row.status != MemoryStatus.pending:
         raise HTTPException(409, f"Memory is {row.status}, not pending")
     if not hmac.compare_digest(body.fact_hash, hashlib.sha256(row.fact.encode()).hexdigest()):  # ISS-040
         raise HTTPException(409, "the fact changed since it was shown; reload and review it again")
+    run = await session.get(Run, row.run_id) if row.run_id else None
+    if body.decision == Decision.approve and run is not None and run.triggered_by == principal.user:
+        raise HTTPException(403, f"{principal.user} started Run {run.id} and can't approve a fact it proposed")
     row.status = MemoryStatus.active if body.decision == Decision.approve else MemoryStatus.rejected
     row.decided_by = principal.user
     await emit(session, row.run_id, "memory_decided", {"memory_id": str(row.id), "decision": body.decision.value,

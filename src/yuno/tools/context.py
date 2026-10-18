@@ -22,6 +22,7 @@ class StepContext:
     agent: AgentSpec
     agent_version_id: uuid.UUID
     limits: Limits
+    agent_id: uuid.UUID | None = None
 
 
 class ToolDenied(Exception):
@@ -44,7 +45,7 @@ async def load_step_context(step_header: str | None) -> StepContext:
         settings = get_settings()
         ceiling = Limits(max_tool_calls_per_step=settings.ceiling_max_tool_calls_per_step)
         limits = Limits(**run.limits).merged_with(agent.limits, ceiling)
-        return StepContext(step.id, step.run_id, step.node_id, agent, version.id, limits)
+        return StepContext(step.id, step.run_id, step.node_id, agent, version.id, limits, version.agent_id)
 
 
 async def admit(ctx: StepContext, tool: str) -> None:

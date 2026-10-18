@@ -523,7 +523,9 @@ export interface paths {
         put?: never;
         /**
          * Decide Memory
-         * @description Operators approve or reject a Pending Memory (D7). Only an approved fact ever reaches a prompt.
+         * @description Operators approve or reject a Pending Memory (story 69). Only an approved fact ever reaches a prompt.
+         *
+         *     Separation of duties (A15): nobody approves a fact proposed by a Run they started.
          */
         post: operations["decide_memory_memories__memory_id__decision_post"];
         delete?: never;
@@ -604,6 +606,16 @@ export interface components {
             channels?: string[];
             /** Denied Tools */
             denied_tools?: string[];
+            /**
+             * Conversation Retention Hours
+             * @description Conversation Memory window; null uses CONVERSATION_RETENTION_HOURS
+             */
+            conversation_retention_hours?: number | null;
+            /**
+             * Conversation Max Exchanges
+             * @description Conversation Memory exchanges; null uses CONVERSATION_MAX_EXCHANGES
+             */
+            conversation_max_exchanges?: number | null;
         };
         /** ChannelMessageOut */
         ChannelMessageOut: {
@@ -927,6 +939,12 @@ export interface components {
              * @default false
              */
             injection_suspected: boolean;
+            /**
+             * Expired
+             * @description Active but past expires_at: never reaches a prompt
+             * @default false
+             */
+            expired: boolean;
         };
         /**
          * MemoryScope

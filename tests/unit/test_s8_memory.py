@@ -42,3 +42,34 @@ def test_s8_prompt_capture_takes_system_and_first_user_text() -> None:
                          {"role": "assistant", "content": [{"type": "text", "text": "model words"}]}]}
     assert prompt_capture(body) == {"system": "sys A\nsys B", "user": "run state"}
     assert prompt_capture({"system": "plain", "messages": []}) == {"system": "plain", "user": ""}
+
+
+def test_s8_ac5_expiry_is_checked_at_read_time() -> None:
+    from datetime import timedelta
+
+    from yuno.memory.store import is_expired, is_usable
+
+    assert is_usable("active", None, AT), "Agent Memory never expires by default"
+    assert is_usable("active", AT + timedelta(seconds=1), AT)
+    assert not is_usable("active", AT, AT) and is_expired(AT, AT), "expired at the instant it expires"
+    assert not is_usable("active", AT - timedelta(minutes=1), AT)
+    assert not is_usable("pending", None, AT) and not is_usable("rejected", None, AT)
+
+
+def test_s8_conversation_policy_prefers_the_agents_own_settings() -> None:
+    from yuno.memory.store import conversation_policy
+    from yuno.settings import get_settings
+
+    s = get_settings()
+    assert conversation_policy(None) == (s.conversation_retention_hours, s.conversation_max_exchanges)
+    assert conversation_policy(AgentSpec(name="a")) == (s.conversation_retention_hours, s.conversation_max_exchanges)
+    own = AgentSpec(name="a", conversation_retention_hours=2, conversation_max_exchanges=0)
+    assert conversation_policy(own) == (2, 0), "0 exchanges is a real setting, not 'unset'"
+
+
+def test_s8_prompt_capture_only_in_scripted_test_runs() -> None:
+    from yuno.gateway.scripted import capture_enabled
+
+    assert capture_enabled("scripted", False, True) and capture_enabled("scripted", True, False)
+    assert not capture_enabled("scripted", False, False), "off by default, even for the scripted model"
+    assert not capture_enabled("live", True, True) and not capture_enabled("replay", True, True)

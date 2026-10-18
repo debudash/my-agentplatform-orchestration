@@ -2316,7 +2316,7 @@
      "memory"
     ],
     "summary": "Decide Memory",
-    "description": "Operators approve or reject a Pending Memory (D7). Only an approved fact ever reaches a prompt.",
+    "description": "Operators approve or reject a Pending Memory (story 69). Only an approved fact ever reaches a prompt.\n\nSeparation of duties (A15): nobody approves a fact proposed by a Run they started.",
     "operationId": "decide_memory_memories__memory_id__decision_post",
     "parameters": [
      {
@@ -2518,6 +2518,33 @@
       },
       "type": "array",
       "title": "Denied Tools"
+     },
+     "conversation_retention_hours": {
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Conversation Retention Hours",
+      "description": "Conversation Memory window; null uses CONVERSATION_RETENTION_HOURS"
+     },
+     "conversation_max_exchanges": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 50.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Conversation Max Exchanges",
+      "description": "Conversation Memory exchanges; null uses CONVERSATION_MAX_EXCHANGES"
      }
     },
     "additionalProperties": false,
@@ -3345,6 +3372,12 @@
       "type": "boolean",
       "title": "Injection Suspected",
       "description": "The fact or evidence looks like an injection",
+      "default": false
+     },
+     "expired": {
+      "type": "boolean",
+      "title": "Expired",
+      "description": "Active but past expires_at: never reaches a prompt",
       "default": false
      }
     },

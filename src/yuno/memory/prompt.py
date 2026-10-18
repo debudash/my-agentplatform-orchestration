@@ -34,7 +34,7 @@ async def _sections(agent: AgentSpec, run: Run, with_chat: bool) -> MemorySectio
     async with session_scope() as s:
         agent_id = await store.agent_id_for(s, run, agent.name)
         return await store.memory_for(s, agent_id if not with_chat else None, run,
-                                      chat_key if isinstance(chat_key, str) else None)
+                                      chat_key if isinstance(chat_key, str) else None, agent)
 
 
 async def memory_section(agent: AgentSpec, run: Run) -> str:
