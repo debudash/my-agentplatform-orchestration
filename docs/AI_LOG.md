@@ -258,3 +258,24 @@ An append-only record of every AI agent action in this repository. Hooks append 
 | 2026-10-18 | summary | Claude Code (Opus 5.5), S4 builder sub-agent | S4 | S4 /code-review fixes. Honesty: scripted eval reports carry a "SCRIPTED SMOKE" banner and `is_model_result: false`, go to gitignored `evals/reports/_smoke/`, are not stored in `eval_runs`, and `--gate` refuses them; TEST_PLAN marks S4-AC3 pending recordings. ISS-051 (demo target named the template id; now resolved up front, exit 2) red-then-fix; ISS-052 test added for the reject path whose fix had landed untested (logged as a protocol breach). Per-case isolation (Run-scoped tables truncated, platform_test only), case limits via new `StartRun.limits` (lowest wins), an OpenCode two-run key-stability test (tool-use IDs now numbered in keys; scripted calls record keys) replacing the seeded-ID eval-mode claim in PRD/ADR 0004, a host-side daily spend ledger, a stricter key check, exit codes (not_run → 2, misses → 3 before the gate, catch-all → 2), typed evaluator inputs with one `graded()` helper, `EVAL_APPROVER` setting, a secret scan that proves itself on a planted key and covers reports and fixtures, and three duplicated issue-log rows removed | main..HEAD |
 | 2026-10-18 | summary | Claude Code (Opus 5.5), S4 builder sub-agent | S4 | The full `make test` after the review fixes found ISS-053 (the per-case reset's TRUNCATE CASCADE also emptied run-less platform events) and ISS-054 (the reset deleted Steps of Runs still running); each red test was committed before its fix | main..HEAD |
 | 2026-10-18 14:20 | auto | commit | main | Record hook-written AI log entries (1 files) | b3f24a1 |
+| 2026-10-18 14:23 | auto | commit | main | Merge slice S4: gateway modes and eval runner (reviewed) (15 files) | ef8352c |
+| 2026-10-18 14:36 | auto | commit | main | Merge slice S4: gateway modes and eval runner (reviewed) (15 files) | ef8352c |
+| 2026-10-18 14:57 | auto | commit | main | Merge slice S4: gateway modes and eval runner (reviewed) (15 files) | ef8352c |
+| 2026-10-18 14:57 | auto | commit | main | Merge slice S4: gateway modes and eval runner (reviewed) (15 files) | ef8352c |
+| 2026-10-18 14:57 | auto | commit | main | Merge slice S4: gateway modes and eval runner (reviewed) (15 files) | ef8352c |
+| 2026-10-18 15:36 | auto | commit | main | Merge slice S4: gateway modes and eval runner (reviewed) (15 files) | ef8352c |
+| 2026-10-18 15:44 | auto | commit | main | Merge slice S4: gateway modes and eval runner (reviewed) (15 files) | ef8352c |
+| 2026-10-18 15:44 | auto | commit | main | Merge slice S4: gateway modes and eval runner (reviewed) (15 files) | ef8352c |
+| 2026-10-18 15:44 | auto | commit | main | Merge slice S4: gateway modes and eval runner (reviewed) (15 files) | ef8352c |
+| 2026-10-18 15:46 | auto | commit | main | Merge slice S4: gateway modes and eval runner (reviewed) (15 files) | ef8352c |
+| 2026-10-18 15:46 | auto | commit | main | Merge slice S4: gateway modes and eval runner (reviewed) (15 files) | ef8352c |
+| 2026-10-18 15:46 | auto | commit | main | Merge slice S4: gateway modes and eval runner (reviewed) (15 files) | ef8352c |
+| 2026-10-18 15:47 | auto | commit | main | Merge slice S4: gateway modes and eval runner (reviewed) (15 files) | ef8352c |
+| 2026-10-18 15:48 | auto | commit | main | Merge slice S4: gateway modes and eval runner (reviewed) (15 files) | ef8352c |
+| 2026-10-18 15:51 | auto | commit | main | Merge slice S4: gateway modes and eval runner (reviewed) (15 files) | ef8352c |
+| 2026-10-18 15:52 | auto | commit | main | Merge slice S4: gateway modes and eval runner (reviewed) (15 files) | ef8352c |
+| 2026-10-18 16:10 | auto | commit | main | Merge slice S4: gateway modes and eval runner (reviewed) (15 files) | ef8352c |
+| 2026-10-18 16:11 | auto | commit | main | Merge slice S4: gateway modes and eval runner (reviewed) (15 files) | ef8352c |
+| 2026-10-18 16:11 | auto | commit | main | Merge slice S4: gateway modes and eval runner (reviewed) (15 files) | ef8352c |
+| 2026-10-18 16:16 | auto | commit | main | Merge slice S4: gateway modes and eval runner (reviewed) (15 files) | ef8352c |
+| 2026-10-18 16:20 | auto | general-purpose | main | sub-agent finished | a30387143c997ba6b |
