@@ -54,8 +54,10 @@ async def conversation(session: AsyncSession, chat_key: str, *, before: datetime
     if exclude_run is not None:  # the message that started this Run is already in its input
         q = q.where(or_(ChannelMessage.run_id.is_(None), ChannelMessage.run_id != exclude_run))
     rows = (await session.execute(q)).scalars().all()
+    # ISS-042: both sides are wrapped; the agent's earlier replies may quote what the user sent.
     return [ConversationTurn(speaker="user", text=wrap(chat_key, m.text).text, at=m.created_at) if m.direction == "in"
-            else ConversationTurn(speaker="agent", text=m.text, at=m.created_at) for m in reversed(rows)]
+            else ConversationTurn(speaker="agent", text=wrap(f"{chat_key}:agent", m.text).text, at=m.created_at)
+            for m in reversed(rows)]
 
 
 async def memory_for(session: AsyncSession, agent_id: uuid.UUID | None, run: Run,

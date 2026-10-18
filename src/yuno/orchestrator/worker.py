@@ -11,6 +11,7 @@ import uuid
 from collections.abc import Awaitable, Callable
 from datetime import timedelta
 from pathlib import Path
+from typing import Any
 
 import httpx
 from sqlalchemy import select, text
@@ -29,7 +30,9 @@ Tick = Callable[[], Awaitable[None]]
 TICKS: list[tuple[str, float, Tick]] = []
 MemoryHook = Callable[[AgentSpec, Run], Awaitable[str]]
 SkillHook = Callable[[AgentSpec, Run], Awaitable[list]]
-memory_section_for: MemoryHook | None = None
+InputHook = Callable[[AgentSpec, Run], Awaitable[dict[str, Any]]]
+memory_section_for: MemoryHook | None = None  # trusted memory, appended to the system prompt
+step_input_extra_for: InputHook | None = None  # untrusted data (e.g. chat history), added to the Step input
 skills_for: SkillHook | None = None
 
 
@@ -116,9 +119,10 @@ async def execute_step(step_id: uuid.UUID) -> None:
     limits = Limits(**run.limits).merged_with(agent.limits, engine.platform_ceiling())
     state = RunState.model_validate(run.state)
     memory = await memory_section_for(agent, run) if memory_section_for else ""
+    extra = await step_input_extra_for(agent, run) if step_input_extra_for else None
     skills = await skills_for(agent, run) if skills_for else []
     spec = StepSpec(step_id=str(step.id), agent=agent, system_prompt=prompts.system_prompt(agent, memory),
-                    user_message=prompts.step_input(state, step.node_id),
+                    user_message=prompts.step_input(state, step.node_id, extra),
                     timeout_seconds=float(limits.step_timeout_seconds or 180), skills=skills)
     runtime = runtime_for(agent)
     async with session_scope() as s:
