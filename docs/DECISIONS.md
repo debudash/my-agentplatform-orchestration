@@ -55,6 +55,7 @@ Decisions made while designing the platform, with the reason for each. Architect
 | A13 | Tools: `query_declines`, `compute_stats`, `get_provider_status`, `propose_routing_change`, plus `remember` and `submit_handoff`. Untrusted text is kept in a separate field and flagged. | Exceeds the required 3 tools and 2 real services. Injection is defended by design; detection is only a signal. |
 | A14 | `channel-ingress` is the only thing exposed through the tunnel. API and UI listen on 127.0.0.1. | The network layout itself enforces what is public. |
 | A16 | Sandboxed Agents (Coder template) run in a separate `opencode-sandbox` container on an isolated network. It can reach only the model gateway, holds no secrets, uses a throwaway workspace per Run and is hardened. Code leaves it only through the approval-gated `release_artifact`. | Model-written bash must not be able to reach internal services or get around the approval gate. |
+| A17 | Starting a Workflow from chat needs an explicit human command (`/triage`), parsed by code. The chat Agent may only suggest it. | A flag set by the model could be triggered by injected text; starting Workflows is a human decision, like `/remember` (A8). |
 | A15 | Identity comes from upstream headers (simulated by a UI user switcher). Roles are `operator` and `approver`. No approving your own Run. | Approvals are attributable, with separation of duties. |
 
 ## Repository

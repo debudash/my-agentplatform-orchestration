@@ -28,3 +28,9 @@ An append-only record of every AI agent action in this repository. Hooks append 
 | 2026-10-18 06:20 | auto | commit | main | Untrack tsbuildinfo; record hook-written AI log entries (3 files) | 8108309 |
 | 2026-10-18 06:21 | auto | general-purpose | main | sub-agent finished | a213bc198454f1fcd |
 | 2026-10-18 06:21 | auto | general-purpose | main | sub-agent finished | aadc98c9cbe17b679 |
+| 2026-10-18 06:21 | auto | commit | main | Correct integration-test isolation rule: unique data and cleanup, not rollback (3 files) | 6330069 |
+| 2026-10-18 06:22 | auto | commit | main | Correct integration-test isolation rule: unique data and cleanup, not rollback (3 files) | 6330069 |
+| 2026-10-18 06:22 | auto | commit | main | Correct integration-test isolation rule: unique data and cleanup, not rollback (3 files) | 6330069 |
+| 2026-10-18 06:22 | auto | commit | main | Correct integration-test isolation rule: unique data and cleanup, not rollback (3 files) | 6330069 |
+| 2026-10-18 06:22 | auto | general-purpose | main | sub-agent finished | a6ac1e1aa9a8c743a |
+| 2026-10-18 06:23 | auto | commit | main | Correct integration-test isolation rule: unique data and cleanup, not rollback (3 files) | 6330069 |
