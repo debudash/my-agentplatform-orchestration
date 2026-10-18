@@ -72,7 +72,7 @@ async def _run(ctx: Context, tool: str, args: dict[str, Any],
 @mcp.tool(description="Decline counts and rates over a recent window, grouped by provider, merchant or "
                       "decline_code, with a baseline from the preceding days. Returns an evidence_id (query ID) "
                       "to cite. Sample memos are returned as untrusted_text.")
-async def query_declines(ctx: Context, window_minutes: int = 60, group_by: str = "provider",
+async def query_declines(ctx: Context, window_minutes: int = 60, group_by: payments.GroupBy = "provider",
                          provider: str | None = None, merchant: str | None = None,
                          baseline_days: int = 7) -> str:
     args = {"window_minutes": window_minutes, "group_by": group_by, "provider": provider,
@@ -83,7 +83,7 @@ async def query_declines(ctx: Context, window_minutes: int = 60, group_by: str =
             return error(ToolErrorCode.INVALID_ARGS, "group_by must be provider, merchant or decline_code")
         if not 5 <= window_minutes <= 10080 or not 0 <= baseline_days <= 30:
             return error(ToolErrorCode.INVALID_ARGS, "window_minutes 5..10080, baseline_days 0..30")
-        data = await payments.query_declines(window_minutes, group_by, provider, merchant, baseline_days)  # type: ignore[arg-type]
+        data = await payments.query_declines(window_minutes, group_by, provider, merchant, baseline_days)
         memos = data.pop("memos")
         eid = evidence_id("q", {"args": args, "rows": data["rows"], "as_of": data["as_of"]})
         untrusted = [wrap(f"transaction:{m['id']}:memo", m["memo"]) for m in memos]
