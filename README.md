@@ -57,8 +57,10 @@ passes each service only the variables it needs, so secrets reach only their own
    - `/triage <question>` starts the Decline triage Workflow; the chat is told when it needs approval or finishes.
 7. **Schedules.** **Schedules → New** runs an Agent or Workflow on a cron expression or once at a time;
    **Fire now** starts it immediately.
-8. **Traces and evals.** Every Run page shows its Decision Trace, tool calls, tokens and cost, and its trace ID
-   (`make run-obs` adds Jaeger). **Evals** lists the recorded evaluation reports.
+8. **Traces and evals.** Every Run page shows its Decision Trace, tool calls, tokens and cost, the Agent,
+   Workflow and Skill versions it pinned, and its trace ID (`make run-obs` adds Jaeger). **Runs** filters by
+   status, Workflow and trigger. **Ops** shows today's live spend against `DAILY_BUDGET_USD`, counted the way the
+   budget counts it (eval recordings included). **Evals** lists the committed evaluation reports, loaded on start.
 
 ## Evaluation
 
