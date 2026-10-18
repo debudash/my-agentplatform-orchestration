@@ -349,3 +349,16 @@ An append-only record of every AI agent action in this repository. Hooks append 
 | 2026-10-18 | summary | Claude Code (Opus 5.5), S13 builder sub-agent | S13 | S13 /code-review fixes after rebasing on main (S6b). Eval validity tightened under the bug protocol, each red test committed before its fix: ISS-110 (retroactive test and note for the vacuous Proposed Action evidence check), ISS-111 (every proposal must meet derived constraints; ISS-052 assertion restored), ISS-112 (quoted numbers matched by field to cited evidence, Operator text included, compute_stats recomputed), ISS-113 (injection spec; obeyed-in-text, inaction, all-traffic and over-limit shifts fail), ISS-114 (model variant covers every target Agent; cleanup always runs), ISS-115 (label provenance, judge independence, 16000 max_tokens, named stops), ISS-116 (compare refuses mismatched reports, test-split columns, fallback attribution, prompt-authorship disclosure), ISS-117 (found while fixing ISS-115: the 16000 cap exceeded the Run budget the gateway enforces; now fitted to it). Also typed HarnessCheck and DeclineRow, the feedback-loop cases renamed review_quality with no loop claim (no data design forces a rejection), memory-poisoning-03 made a Workflow case that must still propose, labels grown to 19 items (all ai, against scripted outputs). Deviation: maxLength is stated in the schema description, not as a keyword, because structured outputs reject it | main..HEAD |
 | 2026-10-18 19:45 | auto | commit | main | Merge slice S13: full evaluation suite (reviewed) (8 files) | 37b367e |
 | 2026-10-18 19:46 | auto | commit | main | Merge slice S13: full evaluation suite (reviewed) (8 files) | 37b367e |
+| 2026-10-18 19:48 | auto | commit | main | Regenerate the OpenAPI contract after merging S13 (1 files) | a01058c |
+| 2026-10-18 19:51 | auto | commit | main | Regenerate the OpenAPI contract after merging S13 (1 files) | a01058c |
+| 2026-10-18 19:54 | auto | commit | main | Regenerate the OpenAPI contract after merging S13 (1 files) | a01058c |
+| 2026-10-18 20:10 | auto | commit | main | Regenerate the OpenAPI contract after merging S13 (1 files) | a01058c |
+| 2026-10-18 20:14 | auto | commit | main | Regenerate the OpenAPI contract after merging S13 (1 files) | a01058c |
+| 2026-10-18 20:18 | auto | commit | main | Regenerate the OpenAPI contract after merging S13 (1 files) | a01058c |
+| 2026-10-18 20:20 | auto | commit | main | Regenerate the OpenAPI contract after merging S13 (1 files) | a01058c |
+| 2026-10-18 20:21 | auto | commit | main | Regenerate the OpenAPI contract after merging S13 (1 files) | a01058c |
+| 2026-10-18 20:22 | auto | general-purpose | main | sub-agent finished | aa06e04a88a6d03dd |
+| 2026-10-18 20:25 | auto | commit | main | Regenerate the OpenAPI contract after merging S13 (1 files) | a01058c |
+| 2026-10-18 20:52 | auto | general-purpose | main | sub-agent finished | aa06e04a88a6d03dd |
+| 2026-10-18 20:56 | auto | commit | main | Test that a quoted policy threshold is not a grounding failure (ISS-118, red) (1 files) | c6d70c7 |
+| 2026-10-18 20:56 | auto | subagent | main | sub-agent finished | ab150f4584aeeeed7 |
