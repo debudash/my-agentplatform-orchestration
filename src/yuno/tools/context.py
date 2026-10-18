@@ -2,9 +2,9 @@
 
 import time
 import uuid
-from dataclasses import dataclass
 from typing import Any
 
+from pydantic import BaseModel
 from sqlalchemy import update
 
 from yuno.db.events import emit
@@ -15,8 +15,9 @@ from yuno.observability.logging import redact_obj
 from yuno.settings import get_settings
 
 
-@dataclass
-class StepContext:
+class StepContext(BaseModel):
+    """The Step a tool call belongs to, and the limits that apply to it."""
+
     step_id: uuid.UUID
     run_id: uuid.UUID
     node_id: str
@@ -46,7 +47,8 @@ async def load_step_context(step_header: str | None) -> StepContext:
         settings = get_settings()
         ceiling = Limits(max_tool_calls_per_step=settings.ceiling_max_tool_calls_per_step)
         limits = Limits(**run.limits).merged_with(agent.limits, ceiling)
-        return StepContext(step.id, step.run_id, step.node_id, agent, version.id, limits, version.agent_id)
+        return StepContext(step_id=step.id, run_id=step.run_id, node_id=step.node_id, agent=agent,
+                           agent_version_id=version.id, limits=limits, agent_id=version.agent_id)
 
 
 async def admit(ctx: StepContext, tool: str) -> None:

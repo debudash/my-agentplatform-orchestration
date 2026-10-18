@@ -18,6 +18,7 @@ from typing import Any
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel
 from sqlalchemy import func, select, update
 
 from yuno.db.events import emit
@@ -92,7 +93,16 @@ def clean_request(body: dict[str, Any]) -> dict[str, Any]:
     return body
 
 
-async def _attribution(request: Request) -> tuple[uuid.UUID | None, uuid.UUID | None, str, str | None]:
+class Attribution(BaseModel):
+    """The Run, Step and Agent a model call belongs to, and what it is for."""
+
+    run_id: uuid.UUID | None = None
+    step_id: uuid.UUID | None = None
+    purpose: str = "agent"
+    agent: str | None = None
+
+
+async def _attribution(request: Request) -> Attribution:
     """Find the Run and Step a call belongs to: OpenCode's session header, or explicit Yuno headers."""
     purpose = request.headers.get("x-yuno-purpose", "agent")
     run_hdr, step_hdr = request.headers.get("x-yuno-run"), request.headers.get("x-yuno-step")
@@ -100,15 +110,16 @@ async def _attribution(request: Request) -> tuple[uuid.UUID | None, uuid.UUID | 
         async with session_scope() as s:
             step = await s.get(Step, uuid.UUID(step_hdr))
             if step:
-                return step.run_id, step.id, purpose, None
+                return Attribution(run_id=step.run_id, step_id=step.id, purpose=purpose)
     session_id = request.headers.get("x-opencode-session-id")
     if session_id:
         async with session_scope() as s:
             row = (await s.execute(select(Step).where(Step.session_id == session_id))).scalar_one_or_none()
             if row:
                 agent = await s.get(AgentVersion, row.agent_version_id)
-                return row.run_id, row.id, purpose, (agent.spec.get("name") if agent else None)
-    return (uuid.UUID(run_hdr) if run_hdr else None), None, purpose, None
+                return Attribution(run_id=row.run_id, step_id=row.id, purpose=purpose,
+                                   agent=agent.spec.get("name") if agent else None)
+    return Attribution(run_id=uuid.UUID(run_hdr) if run_hdr else None, purpose=purpose)
 
 
 async def _check_budget(run_id: uuid.UUID | None, model: str, body: dict[str, Any]) -> None:
@@ -206,7 +217,8 @@ async def messages(request: Request) -> Response:
     body: dict[str, Any] = await request.json()
     streamed = bool(body.get("stream"))
     requested = body.get("model", settings.default_agent_model)
-    run_id, step_id, purpose, agent = await _attribution(request)
+    who = await _attribution(request)
+    run_id, step_id, purpose, agent = who.run_id, who.step_id, who.purpose, who.agent
     mode = settings.effective_gateway_mode
     key = cassette_key(body)
     try:

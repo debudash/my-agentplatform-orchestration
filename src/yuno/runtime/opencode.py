@@ -8,15 +8,16 @@ written to `.opencode/skills/<name>/SKILL.md` in the same directory.
 
 import json
 import shutil
-from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import httpx
 
-from yuno.domain.models import AgentSpec, RuntimeProfile, SkillCall
+from yuno.domain.models import AgentSpec, RuntimeProfile, SkillCall, SkillFile, StepOutcome, StepSpec
 from yuno.settings import get_settings
+
+__all__ = ["OpenCodeRuntime", "SkillFile", "StepOutcome", "StepSpec", "runtime_for"]  # Step types live in domain
 
 WORKSPACE_ROOT = Path("/workspace/steps")
 AGENT_KEY = "yuno"
@@ -28,33 +29,6 @@ PROMPT_TIMEOUT_HEADROOM = 15.0  # seconds past the Step timeout before the promp
 BUILTIN_TOOLS = ["bash", "edit", "write", "read", "grep", "glob", "list", "patch", "webfetch", "websearch",
                  "codesearch", "todowrite", "todoread", "task", "skill", "question", "lsp", "multiedit"]
 SANDBOX_TOOLS = ["bash", "edit", "write", "read", "grep", "glob", "list"]
-
-
-@dataclass
-class SkillFile:
-    name: str
-    description: str
-    body: str
-    version: int = 0
-
-
-@dataclass
-class StepSpec:
-    step_id: str
-    agent: AgentSpec
-    system_prompt: str
-    user_message: str
-    timeout_seconds: float
-    skills: list[SkillFile] = field(default_factory=list)
-
-
-@dataclass
-class StepOutcome:
-    session_id: str
-    error: str | None = None
-    error_kind: str | None = None
-    finish: str | None = None
-    skills: list[SkillCall] = field(default_factory=list)  # built-in `skill` tool calls in the session
 
 
 def skills_loaded(parts: list[dict[str, Any]]) -> list[SkillCall]:

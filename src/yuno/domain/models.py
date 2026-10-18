@@ -352,6 +352,38 @@ class StartRun(Strict):
         return self
 
 
+# ---------------------------------------------------------------- Agent runtime (worker <-> runtime adapter)
+
+class SkillFile(Strict):
+    """A Skill as it is written into a Step's runtime workspace."""
+
+    name: str
+    description: str
+    body: str
+    version: int = 0
+
+
+class StepSpec(Strict):
+    """Everything the agent runtime needs to run one Step."""
+
+    step_id: str
+    agent: AgentSpec
+    system_prompt: str
+    user_message: str
+    timeout_seconds: float
+    skills: list[SkillFile] = Field(default_factory=list)
+
+
+class StepOutcome(Strict):
+    """What one prompt of a Step's session ended with."""
+
+    session_id: str
+    error: str | None = None
+    error_kind: str | None = None
+    finish: str | None = None
+    skills: list[SkillCall] = Field(default_factory=list, description="Built-in `skill` tool calls in the session")
+
+
 # ---------------------------------------------------------------- Tools
 
 class ToolErrorCode(StrEnum):
