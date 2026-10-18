@@ -140,3 +140,5 @@ Slices add rows as they are built.
 | ISS-071 | `tests/integration/test_iss_071_cassette_miss.py` (one `cassette_miss`, Run `failed:cassette_miss` < 15 s after it) | integration | passing |
 | ISS-073, ISS-076, ISS-077 | `tests/integration/test_s3_issues.py` | integration | passing |
 | ISS-078, ISS-079, typed gateway errors | `tests/unit/test_s3_units.py` | unit | passing |
+| ISS-080 | `tests/integration/test_iss_080_runtime_warmup.py` (a successful `runtime_warmup` event, no warm-up model calls) | integration | passing |
+| ISS-081 | `tests/integration/test_iss_081_claim_deadlock.py` (bursts of concurrent start + cancel; every Run ends and a later Run completes) | integration | passing |
