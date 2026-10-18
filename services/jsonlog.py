@@ -3,6 +3,9 @@
 uvicorn loads it through `--log-config services/log_config.json`; the service name comes from SERVICE_NAME.
 `trace_id` comes from the incoming `traceparent` header (kept per request by `TraceparentMiddleware`), so a line
 can be joined to a Run's trace.
+
+Redaction uses the platform's pattern list, kept identical (tests/unit/test_s12_redaction_parity.py). The stand-ins
+hold no configured secrets, so they register none: only the patterns apply here.
 """
 
 import contextvars
@@ -20,9 +23,10 @@ _SECRET_PATTERNS = [
     (re.compile(r"sk-ant-[A-Za-z0-9_\-]{8,}"), "sk-ant-***"),
     (re.compile(r"/bot\d{5,}:[A-Za-z0-9_\-]{20,}"), "/bot***"),
     (re.compile(r"\b\d{5,}:[A-Za-z0-9_\-]{30,}\b"), "***telegram-token***"),
-    (re.compile(r"(?i)(x-api-key|authorization)(\"?\s*[:=]\s*\"?)[^\s\",}]+(\s+[^\s\",}]+)?"), r"\1\2***"),
+    # The credential after an optional scheme is masked (ISS-100 on the platform side).
+    (re.compile(r"(?i)(x-api-key|authorization|x-telegram-bot-api-secret-token)(\"?\s*[:=]\s*\"?)"
+                r"(?:(?:bearer|basic|token|bot)\s+)?[^\s\",}]+"), r"\1\2***"),
     (re.compile(r"\b(?:\d[ -]?){13,19}\b"), "***pan***"),
-    (re.compile(r"(?i)(secret|token|password)([\"']?\s*[:=]\s*[\"']?)[^\s\"',}]+"), r"\1\2***"),
 ]
 
 
