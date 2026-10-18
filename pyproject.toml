@@ -47,7 +47,7 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
 testpaths = ["tests"]
-markers = ["integration: needs the compose stack"]
+markers = ["integration: needs the compose stack", "bench: load test, run only with YUNO_BENCH=1 (make bench is the measurement)"]
 
 [tool.ruff]
 line-length = 120

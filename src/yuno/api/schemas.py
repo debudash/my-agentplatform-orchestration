@@ -14,6 +14,7 @@ from yuno.domain.models import (
     OutputContract,
     ProposedActionKind,
     ProposedActionStatus,
+    TelegramStatus,
     WorkflowSpec,
 )
 
@@ -305,3 +306,45 @@ class EvalCaseResultOut(BaseModel):
 class EvalRunOut(EvalRunSummaryOut):
     evaluators: dict[str, float]
     results: list[EvalCaseResultOut]
+
+
+# ---------------------------------------------------------------- ops (S12)
+
+class ReadyOut(BaseModel):
+    status: str
+    model_mode: str
+    checks: dict[str, str]
+
+
+class Termination(BaseModel):
+    run_id: uuid.UUID
+    workflow: str
+    status: str
+    reason: str | None
+    ended_at: datetime | None
+
+
+class NextFire(BaseModel):
+    schedule_id: uuid.UUID
+    name: str
+    next_fire_at: datetime
+
+
+class OpsSummary(BaseModel):
+    """What an operator watches: work waiting, decisions waiting, money spent, and how models are answered."""
+
+    queue_depth: int = Field(description="Queued Steps of Runs that can still run")
+    runs_queued: int
+    runs_running: int
+    runs_awaiting_approval: int
+    pending_approvals: int
+    pending_memories: int
+    spend_today_usd: float = Field(description="Live model spend since 00:00 UTC, the amount the daily budget caps")
+    metered_today_usd: float = Field(description="Cost of every model call today, replayed and scripted costed as live")
+    daily_budget_usd: float
+    model_mode: str = Field(description="The gateway's mode (live, replay, scripted), or 'unreachable'")
+    recent_terminations: list[Termination] = Field(description="The last Runs stopped by a limit, the watchdog or a failure")
+    next_schedules: list[NextFire]
+    telegram: TelegramStatus
+    jaeger_url: str | None = Field(description="Jaeger UI base URL when tracing export is configured")
+    generated_at: datetime

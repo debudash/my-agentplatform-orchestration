@@ -37,6 +37,7 @@
      "ops"
     ],
     "summary": "Readyz",
+    "description": "Ready when the database answers and the model gateway is reachable (Runs cannot progress without it).",
     "operationId": "readyz_readyz_get",
     "responses": {
      "200": {
@@ -44,11 +45,17 @@
       "content": {
        "application/json": {
         "schema": {
-         "additionalProperties": {
-          "type": "string"
-         },
-         "type": "object",
-         "title": "Response Readyz Readyz Get"
+         "$ref": "#/components/schemas/ReadyOut"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Service Unavailable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReadyOut"
         }
        }
       }
@@ -1173,6 +1180,7 @@
      "runs"
     ],
     "summary": "Run Events",
+    "description": "A page of the Run's Event Log in id order; pass the last id back as `after` for the next page.",
     "operationId": "run_events_runs__run_id__events_get",
     "parameters": [
      {
@@ -1191,8 +1199,22 @@
       "required": false,
       "schema": {
        "type": "integer",
+       "description": "Return events with a larger id (cursor)",
        "default": 0,
        "title": "After"
+      },
+      "description": "Return events with a larger id (cursor)"
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 2000,
+       "minimum": 1,
+       "default": 500,
+       "title": "Limit"
       }
      }
     ],
@@ -3317,6 +3339,47 @@
      }
     }
    }
+  },
+  "/metrics": {
+   "get": {
+    "tags": [
+     "ops"
+    ],
+    "summary": "Prometheus metrics (text exposition format)",
+    "operationId": "metrics_metrics_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       },
+       "text/plain": {}
+      }
+     }
+    }
+   }
+  },
+  "/ops/summary": {
+   "get": {
+    "tags": [
+     "ops"
+    ],
+    "summary": "Ops Summary",
+    "operationId": "ops_summary_ops_summary_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OpsSummary"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -5156,6 +5219,31 @@
     ],
     "title": "ModelsOut"
    },
+   "NextFire": {
+    "properties": {
+     "schedule_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Schedule Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "next_fire_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Next Fire At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "schedule_id",
+     "name",
+     "next_fire_at"
+    ],
+    "title": "NextFire"
+   },
    "Node": {
     "properties": {
      "id": {
@@ -5228,6 +5316,109 @@
      "not_empty"
     ],
     "title": "Op"
+   },
+   "OpsSummary": {
+    "properties": {
+     "queue_depth": {
+      "type": "integer",
+      "title": "Queue Depth",
+      "description": "Queued Steps of Runs that can still run"
+     },
+     "runs_queued": {
+      "type": "integer",
+      "title": "Runs Queued"
+     },
+     "runs_running": {
+      "type": "integer",
+      "title": "Runs Running"
+     },
+     "runs_awaiting_approval": {
+      "type": "integer",
+      "title": "Runs Awaiting Approval"
+     },
+     "pending_approvals": {
+      "type": "integer",
+      "title": "Pending Approvals"
+     },
+     "pending_memories": {
+      "type": "integer",
+      "title": "Pending Memories"
+     },
+     "spend_today_usd": {
+      "type": "number",
+      "title": "Spend Today Usd",
+      "description": "Live model spend since 00:00 UTC, the amount the daily budget caps"
+     },
+     "metered_today_usd": {
+      "type": "number",
+      "title": "Metered Today Usd",
+      "description": "Cost of every model call today, replayed and scripted costed as live"
+     },
+     "daily_budget_usd": {
+      "type": "number",
+      "title": "Daily Budget Usd"
+     },
+     "model_mode": {
+      "type": "string",
+      "title": "Model Mode",
+      "description": "The gateway's mode (live, replay, scripted), or 'unreachable'"
+     },
+     "recent_terminations": {
+      "items": {
+       "$ref": "#/components/schemas/Termination"
+      },
+      "type": "array",
+      "title": "Recent Terminations",
+      "description": "The last Runs stopped by a limit, the watchdog or a failure"
+     },
+     "next_schedules": {
+      "items": {
+       "$ref": "#/components/schemas/NextFire"
+      },
+      "type": "array",
+      "title": "Next Schedules"
+     },
+     "telegram": {
+      "$ref": "#/components/schemas/TelegramStatus"
+     },
+     "jaeger_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Jaeger Url",
+      "description": "Jaeger UI base URL when tracing export is configured"
+     },
+     "generated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Generated At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "queue_depth",
+     "runs_queued",
+     "runs_running",
+     "runs_awaiting_approval",
+     "pending_approvals",
+     "pending_memories",
+     "spend_today_usd",
+     "metered_today_usd",
+     "daily_budget_usd",
+     "model_mode",
+     "recent_terminations",
+     "next_schedules",
+     "telegram",
+     "jaeger_url",
+     "generated_at"
+    ],
+    "title": "OpsSummary",
+    "description": "What an operator watches: work waiting, decisions waiting, money spent, and how models are answered."
    },
    "OutputContract": {
     "properties": {
@@ -5548,6 +5739,32 @@
      "result"
     ],
     "title": "ProposedActionSummary"
+   },
+   "ReadyOut": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "model_mode": {
+      "type": "string",
+      "title": "Model Mode"
+     },
+     "checks": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Checks"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "model_mode",
+     "checks"
+    ],
+    "title": "ReadyOut"
    },
    "Role": {
     "type": "string",
@@ -6457,6 +6674,55 @@
      "spec"
     ],
     "title": "TemplateOut"
+   },
+   "Termination": {
+    "properties": {
+     "run_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Run Id"
+     },
+     "workflow": {
+      "type": "string",
+      "title": "Workflow"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "ended_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ended At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "run_id",
+     "workflow",
+     "status",
+     "reason",
+     "ended_at"
+    ],
+    "title": "Termination"
    },
    "ToolCallOut": {
     "properties": {

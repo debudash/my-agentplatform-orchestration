@@ -33,6 +33,7 @@ from yuno.domain.models import (
     StepStatus,
     StopVerdict,
 )
+from yuno.observability import tracing
 from yuno.observability.logging import get_logger, log_fields, run_id_var, setup_logging, step_id_var
 from yuno.orchestrator import engine, prompts
 from yuno.runtime.opencode import RuntimeSession, StepOutcome, StepSpec, runtime_for
@@ -234,7 +235,8 @@ async def execute_step(step_id: uuid.UUID) -> None:
     runtime = runtime_for(agent)
     async with session_scope() as s:
         await emit(s, run.id, "step_started", {"node": step.node_id, "agent": agent.name, "model": agent.model,
-                                               "runtime": agent.runtime_profile.value}, step_id=step.id)
+                                               "runtime": agent.runtime_profile.value,
+                                               "trace_id": tracing.current_trace_id()}, step_id=step.id)
     session: RuntimeSession | None = None
     task: asyncio.Task | None = None
     stop_reason: tuple[RunStatus, str] | None = None
@@ -376,9 +378,18 @@ async def step_loop(concurrency: int) -> None:
         await asyncio.sleep(settings.worker_poll_seconds)
 
 
+async def _trace_of(step_id: uuid.UUID) -> tuple[str, uuid.UUID]:
+    async with session_scope() as s:
+        step = await s.get(Step, step_id)
+        return (await s.get(Run, step.run_id)).trace_id, step.run_id
+
+
 async def _guarded(step_id: uuid.UUID) -> None:
     try:
-        await execute_step(step_id)
+        # S12: the Step runs inside its span in the Run's trace, so OpenCode, gateway and tools calls carry it.
+        trace_id, run_id = await _trace_of(step_id)
+        with tracing.step_span("step", trace_id, run_id, step_id):
+            await execute_step(step_id)
     except Exception:
         log.exception("step crashed", extra=log_fields(step_id=str(step_id)))
         await _finish_step(step_id, (RunStatus.failed, "worker error"))
@@ -386,6 +397,7 @@ async def _guarded(step_id: uuid.UUID) -> None:
 
 async def main(concurrency: int = 4) -> None:
     setup_logging("worker")
+    tracing.setup_tracing("worker")
     from yuno.orchestrator import plugins  # noqa: F401  (registers ticks and hooks)
 
     log.info("worker starting", extra=log_fields(ticks=[t[0] for t in TICKS]))

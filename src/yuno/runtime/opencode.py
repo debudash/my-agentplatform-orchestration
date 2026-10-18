@@ -34,6 +34,7 @@ from yuno.domain.models import (
     StepSpec,
 )
 from yuno.observability.logging import get_logger, log_fields
+from yuno.observability.tracing import headers_for
 from yuno.runtime import slots
 from yuno.settings import get_settings
 
@@ -233,7 +234,9 @@ class OpenCodeRuntime:
         _warm.discard(self.base_url)
 
     def _client(self, timeout: float = 30.0) -> httpx.AsyncClient:
-        return httpx.AsyncClient(base_url=self.base_url, timeout=httpx.Timeout(timeout, connect=10.0))
+        # The Step's trace context (S12); OpenCode ignores it, but its own logs and proxies can see it.
+        return httpx.AsyncClient(base_url=self.base_url, timeout=httpx.Timeout(timeout, connect=10.0),
+                                 headers=headers_for(self.base_url))
 
     async def healthy(self) -> bool:
         async with self._client(5.0) as c:

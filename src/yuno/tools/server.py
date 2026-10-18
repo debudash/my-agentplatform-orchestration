@@ -15,10 +15,12 @@ from typing import Any
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.types import ToolAnnotations
 from pydantic import ValidationError
+from sqlalchemy import select
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from yuno.db.events import emit
+from yuno.db.models import Run, RuntimeSlot, Step
 from yuno.db.session import session_scope
 from yuno.domain.models import (
     MAX_EVIDENCE_CHARS,
@@ -31,7 +33,8 @@ from yuno.domain.models import (
 )
 from yuno.executor import proposals
 from yuno.memory import store as memory_store
-from yuno.observability.logging import get_logger, log_fields, step_id_var
+from yuno.observability import tracing
+from yuno.observability.logging import get_logger, log_fields, run_id_var, setup_logging, step_id_var
 from yuno.settings import get_settings
 from yuno.tools import artifacts, guardrails, handoffs, interaction, payments, providers
 from yuno.tools.context import StepContext, ToolDenied, admit, error, load_step_context, record
@@ -53,9 +56,36 @@ def _step_header(ctx: Context) -> str | None:
     return headers.get("x-yuno-step") or headers.get("X-Yuno-Step")
 
 
+async def _step_trace(step_header: str | None) -> tuple[uuid.UUID, uuid.UUID, str] | None:
+    """The Step and Run a call belongs to, and the Run's trace ID (admission is checked separately)."""
+    # ISS-107: after S3 the header holds the runtime slot's token, not a Step ID, so parsing it as a UUID found no
+    # Step and every tool call ran outside its Run's trace. The Step is the one leasing the slot, as for admission.
+    if not step_header:
+        return None
+    async with session_scope() as s:
+        row = (await s.execute(select(Step.id, Step.run_id, Run.trace_id)
+                               .join(RuntimeSlot, RuntimeSlot.step_id == Step.id).join(Run, Run.id == Step.run_id)
+                               .where(RuntimeSlot.token == step_header))).first()
+    return (row[0], row[1], row[2]) if row and row[2] else None
+
+
 async def _run(ctx: Context, tool: str, args: dict[str, Any],
                body: Callable[[StepContext], Awaitable[ToolResult]], read_only: bool = True,
                profile: RuntimeProfile = RuntimeProfile.standard) -> str:
+    """S12: OpenCode calls tools without a traceparent, so the call joins its Run's trace from the Step header."""
+    found = await _step_trace(_step_header(ctx))
+    if found is None:
+        return await _run_admitted(ctx, tool, args, body, read_only, profile)
+    step_id, run_id, trace_id = found
+    run_id_var.set(str(run_id))
+    step_id_var.set(str(step_id))
+    with tracing.child_of_step(f"tool {tool}", trace_id, step_id, run_id, {"yuno.tool": tool}):
+        return await _run_admitted(ctx, tool, args, body, read_only, profile)
+
+
+async def _run_admitted(ctx: Context, tool: str, args: dict[str, Any],
+                        body: Callable[[StepContext], Awaitable[ToolResult]], read_only: bool,
+                        profile: RuntimeProfile) -> str:
     started = time.monotonic()
     step_ctx: StepContext | None = None
     held: interaction.Held | None = None
@@ -260,4 +290,6 @@ async def healthz(_: Request) -> JSONResponse:
 
 
 def create_app():  # noqa: ANN201
+    setup_logging("tools")
+    tracing.setup_tracing("tools")
     return mcp.streamable_http_app(stateless_http=True, json_response=True, host="0.0.0.0")  # noqa: S104

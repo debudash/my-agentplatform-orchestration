@@ -19,6 +19,8 @@ from typing import Any
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
+from opentelemetry import propagate
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel
 from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,7 +29,7 @@ from yuno.db.events import emit
 from yuno.db.models import AgentVersion, GatewayScript, ModelCall, Run, Step
 from yuno.db.session import session_scope
 from yuno.domain.models import AgentSpec, GatewayErrorCode, GatewayLimit, Limits, RuntimeProfile, StepStatus
-from yuno.gateway import scripted
+from yuno.gateway import metrics, scripted
 from yuno.gateway.anthropic_wire import (
     Usage,
     error_body,
@@ -41,7 +43,15 @@ from yuno.gateway.anthropic_wire import (
 from yuno.gateway.cassettes import CassetteStore, cassette_key
 from yuno.gateway.pricing import cost_usd, worst_case_usd
 from yuno.gateway.spend import SpendLedger
-from yuno.observability.logging import get_logger, log_fields, register_secret, setup_logging
+from yuno.observability import tracing
+from yuno.observability.logging import (
+    get_logger,
+    log_fields,
+    register_secret,
+    run_id_var,
+    setup_logging,
+    step_id_var,
+)
 from yuno.settings import get_settings
 
 log = get_logger("yuno.gateway")
@@ -50,6 +60,7 @@ settings = get_settings()
 async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
     setup_logging("gateway")
     register_secret(settings.anthropic_api_key.get_secret_value())
+    metrics.init(settings.effective_gateway_mode)
     log.info("gateway starting", extra=log_fields(mode=settings.effective_gateway_mode))
     yield
 
@@ -70,6 +81,7 @@ class GatewayRefusal(Exception):
         self.headers = headers or {}
 
     def response(self) -> JSONResponse:
+        metrics.refusal(self.detail.get("yuno_limit"))  # S12: budget and rate-limit refusals, by their typed limit
         return JSONResponse(error_body(self.kind, self.message, self.code, **self.detail), status_code=self.status,
                             headers=self.headers)
 
@@ -80,10 +92,15 @@ async def healthz() -> dict[str, str]:
 
 
 @app.get("/readyz")
-async def readyz() -> dict[str, str]:
+async def readyz() -> dict[str, Any]:
     async with session_scope() as s:
         await s.execute(select(1))
-    return {"status": "ready", "mode": settings.effective_gateway_mode}
+    return {"status": "ready", "mode": settings.effective_gateway_mode, "checks": {"database": "ok"}}
+
+
+@app.get("/metrics")
+async def prometheus_metrics() -> Response:
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
 def clean_request(body: dict[str, Any]) -> dict[str, Any]:
@@ -118,16 +135,23 @@ class Attribution(BaseModel):
 async def _attribution(request: Request) -> Attribution:
     """Find the Run and Step a call belongs to: explicit Yuno headers, or OpenCode's session header."""
     purpose = request.headers.get("x-yuno-purpose", "agent")
-    run_hdr, step_hdr = request.headers.get("x-yuno-run"), request.headers.get("x-yuno-step")
+    # ISS-105: a malformed X-Yuno-Step or X-Yuno-Run raised ValueError from uuid.UUID, so the caller got a 500. The
+    # headers are parsed up front and a bad one is refused as the caller's error, a 400 in the Messages API shape.
+    try:
+        run_hdr = uuid.UUID(request.headers["x-yuno-run"]) if request.headers.get("x-yuno-run") else None
+        step_hdr = uuid.UUID(request.headers["x-yuno-step"]) if request.headers.get("x-yuno-step") else None
+    except ValueError as exc:
+        raise GatewayRefusal(400, "invalid_request_error", "X-Yuno-Run and X-Yuno-Step must be UUIDs",
+                             GatewayErrorCode.invalid_attribution) from exc
     session_id = request.headers.get("x-opencode-session-id")
     async with session_scope() as s:
         step = None
         if step_hdr:
-            step = await s.get(Step, uuid.UUID(step_hdr))
+            step = await s.get(Step, step_hdr)
         if step is None and session_id:
             step = (await s.execute(select(Step).where(Step.session_id == session_id))).scalar_one_or_none()
         if step is None:
-            return Attribution(run_id=uuid.UUID(run_hdr) if run_hdr else None, purpose=purpose)
+            return Attribution(run_id=run_hdr, purpose=purpose)
         version = await s.get(AgentVersion, step.agent_version_id)
         agent = AgentSpec.model_validate(version.spec) if version else None
         return Attribution(run_id=step.run_id, step_id=step.id, purpose=purpose,
@@ -162,6 +186,50 @@ def _sandbox_refusal() -> JSONResponse:
     log.warning("sandbox gateway refused a call that belongs to no running sandboxed Step")
     return JSONResponse(error_body("permission_error", "calls from the sandbox must belong to a running sandboxed Step",
                                    GatewayErrorCode.policy), status_code=403)
+
+
+class _JoinRunTrace:
+    """S12: put each model call in its Run's trace, under the Step's span, found from the call's attribution.
+
+    ISS-106: as an `@app.middleware("http")` function the span closed when the response headers were ready, before
+    the body was sent. As plain ASGI middleware the span wraps the whole exchange. The attribution is computed once
+    here and shared with the handler through `request.state` (it used to run twice per call).
+    """
+
+    def __init__(self, app_: Any) -> None:
+        self.app = app_
+
+    async def __call__(self, scope: dict, receive: Any, send: Any) -> None:
+        if scope["type"] != "http" or scope["path"] != "/v1/messages":
+            await self.app(scope, receive, send)
+            return
+        if settings.gateway_sandbox_only:  # ISS-123: the sandbox instance never trusts attribution headers
+            await self.app(scope, receive, send)
+            return
+        request = Request(scope)
+        try:
+            who = await _attribution(request)
+        except GatewayRefusal as exc:
+            await exc.response()(scope, receive, send)
+            return
+        request.state.yuno_attribution = who
+        trace_id = await _run_trace_id(who.run_id) if who.run_id else None
+        if not trace_id:
+            with tracing.span("gateway.messages", propagate.extract(request.headers)):
+                await self.app(scope, receive, send)
+            return
+        run_id_var.set(str(who.run_id))
+        step_id_var.set(str(who.step_id) if who.step_id else None)
+        with tracing.child_of_step("gateway.messages", trace_id, who.step_id, who.run_id):
+            await self.app(scope, receive, send)
+
+
+async def _run_trace_id(run_id: uuid.UUID) -> str | None:
+    async with session_scope() as s:
+        return (await s.execute(select(Run.trace_id).where(Run.id == run_id))).scalar_one_or_none()
+
+
+app.add_middleware(_JoinRunTrace)
 
 
 def _budget_refusal(message: str, limit: GatewayLimit) -> GatewayRefusal:
@@ -264,6 +332,7 @@ async def _with_retries(call: Callable[[], Awaitable[Upstream]]) -> tuple[Upstre
         if answer.status not in _RETRYABLE or attempt == _ATTEMPTS - 1:
             return answer, retried
         retried.append(answer.status)
+        metrics.UPSTREAM_RETRIES.labels(status=str(answer.status)).inc()
         log.warning("model transient error, retrying", extra=log_fields(status=answer.status, attempt=attempt + 1))
         await asyncio.sleep(min(answer.retry_after if answer.retry_after is not None else delay, 20.0))
         delay *= 2
@@ -297,6 +366,7 @@ async def _record(who: Attribution, mode, model, requested, key, usage: Usage, l
     cost = cost_live
     if mode == "live":
         SpendLedger(settings.spend_ledger_dir).add(cost_live)
+    metrics.LATENCY.labels(mode=mode).observe(latency_ms / 1000)
     async with session_scope() as s:
         s.add(ModelCall(run_id=run_id, step_id=step_id, purpose=who.purpose, mode=mode, model=model,
                         requested_model=requested, cassette_key=key, stop_reason=usage.stop_reason,
@@ -318,7 +388,8 @@ async def _record(who: Attribution, mode, model, requested, key, usage: Usage, l
                 await emit(s, run_id, "model_retry", {"model": model, "statuses": retries}, step_id=step_id)
             await emit(s, run_id, "model_call", {"model": model, "mode": mode, "tokens_in": tin,
                                                  "tokens_out": usage.output_tokens, "cost_usd": round(cost, 6),
-                                                 "stop_reason": usage.stop_reason, "fell_back": fell_back},
+                                                 "stop_reason": usage.stop_reason, "fell_back": fell_back,
+                                                 "trace_id": tracing.current_trace_id()},
                        step_id=step_id)
 
 
@@ -384,7 +455,7 @@ async def messages(request: Request) -> Response:
             return _sandbox_refusal()
         who = sandboxed or Attribution(purpose=WARMUP_PURPOSE)
     else:
-        who = await _attribution(request)
+        who = getattr(request.state, "yuno_attribution", None) or await _attribution(request)
     # ISS-080: the runtime's warm-up prompt gets a canned answer, with no model call and no metering.
     # ISS-086: any request with the warm-up header got it, even one attributed to a Run or Step, so an Agent's calls
     # could skip budgets and metering. Only a call that belongs to no Run and no Step is a warm-up now.
@@ -414,6 +485,7 @@ async def messages(request: Request) -> Response:
         if record is None:
             msg = f"cassette_miss: no recording for request key {key} (model {requested}); run make eval-record"
             log.error("cassette miss", extra=log_fields(key=key, model=requested))
+            metrics.CASSETTE_MISSES.inc()
             async with session_scope() as s:
                 await emit(s, who.run_id, "cassette_miss", {"key": key, "model": requested}, step_id=who.step_id)
             # ISS-071: a miss answered 409, which the runtime's model client treats as retryable, so one missing

@@ -13,6 +13,7 @@ import WorkflowEditorPage from "./pages/WorkflowEditorPage";
 import ApprovalsPage from "./pages/ApprovalsPage";
 import MemoryPage from "./pages/MemoryPage";
 import EvalsPage from "./pages/EvalsPage";
+import OpsPage from "./pages/OpsPage";
 
 const USERS = [
   { id: "ana", label: "ana (operator)" },
@@ -40,6 +41,7 @@ export default function App() {
           <NavLink to="/approvals">Approvals</NavLink>
           <NavLink to="/memory">Memory</NavLink>
           <NavLink to="/evals">Evals</NavLink>
+          <NavLink to="/ops">Ops</NavLink>
         </nav>
         <span className={`mode mode-${mode}`} title="Model gateway mode">model: {mode}</span>
         <label className="user">user
@@ -62,6 +64,7 @@ export default function App() {
           <Route path="/approvals" element={<ApprovalsPage />} />
           <Route path="/memory" element={<MemoryPage />} />
           <Route path="/evals" element={<EvalsPage />} />
+          <Route path="/ops" element={<OpsPage />} />
         </Routes>
       </main>
     </div>

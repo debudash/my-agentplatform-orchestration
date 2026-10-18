@@ -132,7 +132,8 @@ class Run(Base):
     created_at: Mapped[datetime] = _ts()
     started_at: Mapped[datetime | None] = _ts(nullable=True)
     ended_at: Mapped[datetime | None] = _ts(nullable=True)
-    __table_args__ = (UniqueConstraint("schedule_id", "fire_time", name="uq_run_schedule_fire"),)
+    __table_args__ = (UniqueConstraint("schedule_id", "fire_time", name="uq_run_schedule_fire"),
+                      Index("ix_runs_created_at", "created_at"))  # S12: GET /runs, newest first
 
 
 class Step(Base):
@@ -233,6 +234,7 @@ class Event(Base):
     type: Mapped[str] = mapped_column(String(48))
     data: Mapped[dict[str, Any]]
     created_at: Mapped[datetime] = _ts()
+    __table_args__ = (Index("ix_events_run_id_id", "run_id", "id"),)  # S12: a Run's events after a cursor
 
 
 class ModelCall(Base):
@@ -256,6 +258,7 @@ class ModelCall(Base):
     fell_back: Mapped[bool] = mapped_column(Boolean, default=False)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = _ts()
+    __table_args__ = (Index("ix_model_calls_created_at", "created_at"),)  # S12: today's spend
 
 
 class GatewayScript(Base):

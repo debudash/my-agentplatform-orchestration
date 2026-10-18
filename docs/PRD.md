@@ -84,7 +84,7 @@ Actors: **Operator** (configures and runs agents), **Approver** (risk/ops lead w
 35. As an Operator, I want a Run that hits a limit to end with a status naming that limit, so that I know why it stopped.
 36. As an Operator, I want to list past Runs and filter them by status, Workflow and trigger, so that I can find earlier work.
 37. As an Operator, I want to see which Skill versions and configuration versions a Run used, so that results can be reproduced.
-38. As an Operator, I want an ops panel showing queue depth, active Runs, pending Approvals, today's spend against budget, and the model mode, so that I can see the platform's health at a glance.
+38. As an Operator, I want an ops panel showing queue depth, active Runs, pending Approvals, today's spend against budget, and the model mode, so that I can see the platform's health at a glance. (As built in S12 it also shows pending memories, recent limit and watchdog terminations, the next schedule fires, Telegram status and a link to Jaeger when tracing is exported.)
 39. As an Operator, I want to open a Run's trace across services, so that I can follow one Run through every component.
 40. As an Operator, I want to see whether the platform is in live, replay or scripted model mode, so that I know what I'm looking at.
 

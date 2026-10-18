@@ -88,6 +88,7 @@ services:
       YUNO_TEST_TELEGRAM_STUB: http://telegram-stub:8600
       YUNO_TEST_WEBHOOK_SECRET: test-webhook-secret
       YUNO_TEST_RATE_PER_MINUTE: "5"
+      YUNO_BENCH: ${YUNO_BENCH:-}  # 1 runs the in-suite bench test (S12-AC4)
       YUNO_TEST_ANTHROPIC_STUB: http://anthropic-stub:8700
       YUNO_TEST_GATEWAY_LIVE: http://gateway-live:8200
       YUNO_TEST_GATEWAY_REPLAY: http://gateway-replay:8200

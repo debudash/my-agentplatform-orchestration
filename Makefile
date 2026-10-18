@@ -5,7 +5,7 @@ COMPOSE := docker compose
 # other's images. The tag now defaults to the test project's name, so each project runs the images it built.
 TEST_COMPOSE = YUNO_DB=platform_test GATEWAY_MODE=$${GATEWAY_MODE:-scripted} YUNO_IMAGE_TAG=$${YUNO_IMAGE_TAG:-$${YUNO_TEST_PROJECT:-yuno-test}} docker compose -p $${YUNO_TEST_PROJECT:-yuno-test} -f compose.yaml -f compose.test.yaml
 
-.PHONY: help env run run-detached down reset logs smoke test test-unit test-integration lint eval eval-gate \
+.PHONY: help env run run-obs run-detached down reset logs smoke test test-unit test-integration lint eval eval-gate \
         eval-scripted eval-record eval-report eval-roundtrip bench tunnel clean-clone openapi web-api ps
 
 help: ## list targets
@@ -19,6 +19,11 @@ run: env ## build and start the platform, wait until ready
 	@echo "UI  http://127.0.0.1:$${WEB_PORT:-8780}   API docs http://127.0.0.1:$${API_PORT:-8700}/docs"
 
 run-detached: run
+
+run-obs: env ## run with every service exporting traces to Jaeger (UI on 127.0.0.1:16686)
+	OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318 JAEGER_UI_URL=http://127.0.0.1:$${JAEGER_PORT:-16686} \
+	  $(COMPOSE) --profile obs up -d --build --wait
+	@echo "UI  http://127.0.0.1:$${WEB_PORT:-8780}   Jaeger http://127.0.0.1:$${JAEGER_PORT:-16686}"
 
 down: ## stop everything (data kept)
 	$(COMPOSE) down
@@ -87,8 +92,11 @@ eval-record: env ## record cassettes live as report LABEL (baseline also records
 	$(EVAL) --mode live --label $(LABEL) $(VARIANT) $(if $(filter baseline,$(LABEL)),--demo) $(ARGS); status=$$?; \
 	$(TEST_COMPOSE) down -v >/dev/null 2>&1; exit $$status
 
-bench: ## p50/p95/p99 of status endpoints against the running stack
-	$(COMPOSE) run --rm --no-deps --entrypoint python test -m evals.bench --base http://api:8000
+# ISS-102: no -v on this command line: the Windows shell rewrote a mount's container path; compose.yaml mounts it.
+bench: env ## p50/p95/p99 of status endpoints in the isolated test project; writes evals/reports/bench.md
+	$(TEST_COMPOSE) up -d --build --wait
+	$(TEST_COMPOSE) run --rm --entrypoint python test -m evals.bench \
+	  --base http://api:8000 $(ARGS); status=$$?; $(TEST_COMPOSE) down -v >/dev/null 2>&1; exit $$status
 
 tunnel: ## start cloudflared and register the Telegram webhook (needs TELEGRAM_BOT_TOKEN)
 	bash scripts/tunnel.sh

@@ -8,6 +8,8 @@ import sys
 from datetime import UTC, datetime
 from typing import Any
 
+from opentelemetry import trace
+
 run_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar("run_id", default=None)
 step_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar("step_id", default=None)
 trace_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar("trace_id", default=None)
@@ -17,8 +19,11 @@ _SECRET_PATTERNS = [
     (re.compile(r"sk-ant-[A-Za-z0-9_\-]{8,}"), "sk-ant-***"),
     (re.compile(r"/bot\d{5,}:[A-Za-z0-9_\-]{20,}"), "/bot***"),
     (re.compile(r"\b\d{5,}:[A-Za-z0-9_\-]{30,}\b"), "***telegram-token***"),
-    (re.compile(r"(?i)(x-api-key|authorization|x-telegram-bot-api-secret-token)(\"?\s*[:=]\s*\"?)[^\s\",}]+"),
-     r"\1\2***"),
+    # ISS-100: "Authorization: Bearer <token>" kept the token, because the value stopped at the first space and
+    # only the scheme word was masked. An optional scheme (Bearer, Basic, ...) is now matched before the value,
+    # so the credential after it is the part replaced.
+    (re.compile(r"(?i)(x-api-key|authorization|x-telegram-bot-api-secret-token)(\"?\s*[:=]\s*\"?)"
+                r"(?:(?:bearer|basic|token|bot)\s+)?[^\s\",}]+"), r"\1\2***"),
     (re.compile(r"\b(?:\d[ -]?){13,19}\b"), "***pan***"),
 ]
 _extra_secrets: set[str] = set()
@@ -49,6 +54,12 @@ def redact_obj(obj: Any) -> Any:
     return obj
 
 
+def current_trace_id() -> str | None:
+    """The active span's trace ID (the one source for it; `tracing` re-exports it)."""
+    ctx = trace.get_current_span().get_span_context()
+    return format(ctx.trace_id, "032x") if ctx.is_valid else None
+
+
 class JsonFormatter(logging.Formatter):
     def __init__(self, service: str):
         super().__init__()
@@ -63,7 +74,7 @@ class JsonFormatter(logging.Formatter):
             "msg": record.getMessage(),
             "run_id": run_id_var.get(),
             "step_id": step_id_var.get(),
-            "trace_id": trace_id_var.get(),
+            "trace_id": trace_id_var.get() or current_trace_id(),
         }
         fields = getattr(record, "fields", None)
         if fields:
@@ -82,6 +93,11 @@ def setup_logging(service: str, level: str = "INFO") -> None:
     # httpx logs full request URLs at INFO; Telegram puts the bot token in the URL path.
     for noisy in ("httpx", "httpcore", "uvicorn.access"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
+    # Every logger reaches the one redacting JSON handler: uvicorn's own handlers are dropped, not kept beside it.
+    for name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
+        logger = logging.getLogger(name)
+        logger.handlers[:] = []
+        logger.propagate = True
 
 
 def get_logger(name: str) -> logging.Logger:

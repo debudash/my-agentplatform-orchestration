@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0010_s11_artifacts"
-down_revision: str | None = "0008_s3_runtime_slots"
+down_revision: str | None = "0009_s12_status_indexes"  # re-chained after S12 at merge
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
