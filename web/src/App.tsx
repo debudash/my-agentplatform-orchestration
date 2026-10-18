@@ -5,6 +5,7 @@ import AgentsPage from "./pages/AgentsPage";
 import RunsPage from "./pages/RunsPage";
 import RunPage from "./pages/RunPage";
 import SchedulesPage from "./pages/SchedulesPage";
+import SkillsPage from "./pages/SkillsPage";
 import ChannelsPage from "./pages/ChannelsPage";
 import WorkflowsPage from "./pages/WorkflowsPage";
 import WorkflowEditorPage from "./pages/WorkflowEditorPage";
@@ -29,6 +30,7 @@ export default function App() {
         <nav>
           <NavLink to="/" end>Runs</NavLink>
           <NavLink to="/agents">Agents</NavLink>
+          <NavLink to="/skills">Skills</NavLink>
           <NavLink to="/workflows">Workflows</NavLink>
           <NavLink to="/schedules">Schedules</NavLink>
           <NavLink to="/channels">Channels</NavLink>
@@ -45,6 +47,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<RunsPage />} />
           <Route path="/agents" element={<AgentsPage />} />
+          <Route path="/skills" element={<SkillsPage />} />
           <Route path="/schedules" element={<SchedulesPage />} />
           <Route path="/workflows" element={<WorkflowsPage />} />
           <Route path="/workflows/:id" element={<WorkflowEditorPage />} />
