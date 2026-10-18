@@ -10,7 +10,7 @@ from sqlalchemy import update
 from yuno.db.events import emit
 from yuno.db.models import AgentVersion, Run, Step, ToolCall
 from yuno.db.session import session_scope
-from yuno.domain.models import AgentSpec, Limits, ToolError, ToolErrorCode, ToolResult
+from yuno.domain.models import AgentSpec, Limits, StepStatus, ToolError, ToolErrorCode, ToolResult
 from yuno.observability.logging import redact_obj
 from yuno.settings import get_settings
 
@@ -37,7 +37,7 @@ async def load_step_context(step_header: str | None) -> StepContext:
         step = await s.get(Step, uuid.UUID(step_header))
         if step is None:
             raise ToolDenied(ToolErrorCode.NOT_ALLOWED, "unknown Step")
-        if step.status != "running":
+        if step.status != StepStatus.running:
             raise ToolDenied(ToolErrorCode.NOT_ALLOWED, f"Step is {step.status}, not running")
         version = await s.get(AgentVersion, step.agent_version_id)
         run = await s.get(Run, step.run_id)
