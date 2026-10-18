@@ -440,6 +440,9 @@ class ChannelMessageOut(Strict):
     agent: str | None
     run_id: UUID | None
     created_at: datetime
+    delivered_at: datetime | None = None
+    delivery_attempts: int = 0
+    delivery_error: str | None = None
 
 
 class ConversationOut(Strict):

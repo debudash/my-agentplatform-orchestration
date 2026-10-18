@@ -4,7 +4,8 @@ Two phases, so a tick never waits for a model:
 1. start: claim unprocessed inbox rows with no Run yet, store the inbound ChannelMessage, and either
    handle `/remember` on the spot or start a single-Agent Run whose trigger.ref is the inbox row id.
 2. reply: for rows whose Run has finished, store the outbound ChannelMessage from its ChatReply Handoff,
-   mark the row processed, then send. A restart simply resumes both phases from the database (T5).
+   and mark the row processed. The outbox tick (deliver_replies) sends stored replies and retries failures.
+A restart simply resumes every phase from the database (T5).
 """
 
 import uuid
@@ -35,6 +36,7 @@ from yuno.tools.untrusted import wrap
 
 log = get_logger("yuno.channels.processor")
 BATCH = 10
+MAX_DELIVERY_ATTEMPTS = 5
 TRIAGE_TEMPLATE = "decline-triage"
 _status_emitted = False
 
@@ -136,14 +138,35 @@ async def _reply(session: AsyncSession, row: InboxUpdate, run: Run) -> tuple[str
     return row.chat_key, await _store_out(session, row, reply, agent, run.id)
 
 
-async def _deliver(row_id: uuid.UUID, channel: str, key: str, reply: str) -> None:
-    try:
-        await adapter_for(channel).send(key, reply)
-    except Exception as exc:  # noqa: BLE001 - the reply is stored; the failure is recorded on the row
-        log.warning("reply not delivered", extra=log_fields(chat_key=key, error=str(exc)))
+async def deliver_replies() -> None:
+    """Send stored outbound ChannelMessages that haven't been delivered yet.
+
+    ISS-005: a reply whose send failed (or whose worker died before sending) was stored but never
+    delivered, and nothing noticed. Outbound messages are now an outbox: a message is claimed with SKIP
+    LOCKED and its attempt is recorded and committed before the send, so a crash can't cause a silent loss
+    or a tight resend loop. Failures back off (2 s x attempts) and stop after MAX_DELIVERY_ATTEMPTS.
+    """
+    async with session_scope() as s:
+        due = (await s.execute(
+            select(ChannelMessage).where(
+                ChannelMessage.direction == "out", ChannelMessage.delivered_at.is_(None),
+                ChannelMessage.delivery_attempts < MAX_DELIVERY_ATTEMPTS,
+                text("(last_attempt_at IS NULL OR last_attempt_at < now() - make_interval(secs => 2 * delivery_attempts))"))
+            .order_by(ChannelMessage.created_at).limit(BATCH).with_for_update(skip_locked=True))).scalars().all()
+        for m in due:
+            m.delivery_attempts += 1
+            m.last_attempt_at = engine.now()
+        claimed = [(m.id, m.channel, m.chat_key, m.text) for m in due]
+    for message_id, channel, key, body in claimed:
+        error = None
+        try:
+            await adapter_for(channel).send(key, body)
+        except Exception as exc:  # noqa: BLE001 - recorded on the message and retried by a later tick
+            error = redact(str(exc))[:500]
+            log.warning("reply not delivered", extra=log_fields(chat_key=key, error=error))
         async with session_scope() as s:
-            row = await s.get(InboxUpdate, row_id)
-            row.error = redact(f"delivery failed: {exc}")[:500]
+            values = {"delivery_error": error} if error else {"delivered_at": engine.now(), "delivery_error": None}
+            await s.execute(update(ChannelMessage).where(ChannelMessage.id == message_id).values(**values))
 
 
 async def _emit_status_once() -> None:
@@ -162,8 +185,7 @@ async def prune_rate_counters() -> None:
         await s.execute(text("DELETE FROM rate_counters WHERE window_start < now() - interval '1 day'"))
 
 
-async def start_rows(session: AsyncSession, ids: list[uuid.UUID],
-                     outbox: list[tuple[uuid.UUID, str, str, str]] | None = None) -> list[uuid.UUID]:
+async def start_rows(session: AsyncSession, ids: list[uuid.UUID]) -> list[uuid.UUID]:
     """Phase 1 for candidate rows. Returns the ids this call claimed; the caller commits.
 
     ISS-004: two workers could both start a Run for one update. The claim locked the row but never wrote
@@ -179,30 +201,26 @@ async def start_rows(session: AsyncSession, ids: list[uuid.UUID],
             .with_for_update(skip_locked=True).execution_options(populate_existing=True))).scalar_one_or_none()
         if row is None:
             continue
-        channel = row.channel
         try:
             async with session.begin_nested():
-                ready = await _start(session, row)
+                await _start(session, row)
         except Exception as exc:  # noqa: BLE001 - a bad row is parked with its error, not retried forever
             log.exception("inbox row failed", extra=log_fields(inbox_id=str(row_id)))
             await session.execute(update(InboxUpdate).where(InboxUpdate.id == row_id).values(
                 processed=True, processed_at=engine.now(), error=redact(str(exc))[:500]))
             continue
         claimed.append(row_id)
-        if ready and outbox is not None:
-            outbox.append((row_id, channel, *ready))
     return claimed
 
 
 async def process_inbox() -> None:
     await _emit_status_once()
-    outbox: list[tuple[uuid.UUID, str, str, str]] = []
     terminal = [s.value for s in TERMINAL_RUN_STATUSES]
     async with session_scope() as s:
         ids = (await s.execute(text("""
             SELECT id FROM inbox_updates WHERE NOT processed AND run_id IS NULL
             ORDER BY created_at LIMIT :n"""), {"n": BATCH})).scalars().all()
-        await start_rows(s, list(ids), outbox)
+        await start_rows(s, list(ids))
     async with session_scope() as s:
         pairs = (await s.execute(text("""
             SELECT i.id, r.id FROM inbox_updates i JOIN runs r ON r.id = i.run_id
@@ -211,6 +229,4 @@ async def process_inbox() -> None:
             {"terminal": terminal, "n": BATCH})).all()
         for inbox_id, run_id in pairs:
             row, run = await s.get(InboxUpdate, inbox_id), await s.get(Run, run_id)
-            outbox.append((row.id, row.channel, *await _reply(s, row, run)))
-    for row_id, channel, key, reply in outbox:  # after commit: a crash here loses a send, never a reply record
-        await _deliver(row_id, channel, key, reply)
+            await _reply(s, row, run)

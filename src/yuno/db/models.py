@@ -327,7 +327,13 @@ class ChannelMessage(Base):
     text: Mapped[str] = mapped_column(Text)
     agent: Mapped[str | None] = mapped_column(String(80), nullable=True)
     run_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    delivered_at: Mapped[datetime | None] = _ts(nullable=True)
+    delivery_attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    last_attempt_at: Mapped[datetime | None] = _ts(nullable=True)
+    delivery_error: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = _ts()
+    __table_args__ = (Index("ix_channel_messages_undelivered", "created_at",
+                            postgresql_where=sql_text("direction = 'out' AND delivered_at IS NULL")),)
 
 
 class RateCounter(Base):
