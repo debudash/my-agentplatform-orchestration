@@ -32,8 +32,9 @@ from yuno.settings import get_settings
 
 REPORTS_DIR = Path(__file__).parent / "reports"
 EVAL_USER = "eval"
-# S2's approvals API is not wired in yet: a Run waiting for approval is recorded as it stands, then cancelled.
 STOP_STATUSES = {s.value for s in TERMINAL_RUN_STATUSES} | {"awaiting_approval"}
+# Evals never carry out a side effect: an approver who did not start the Run rejects every Proposed Action.
+EVAL_APPROVER = "ben"
 DEMO_TARGETS = "workflow:Decline triage,agent:Probe"
 
 
@@ -103,6 +104,28 @@ async def _wait(client: httpx.AsyncClient, run_id: str, wait_seconds: float) -> 
         await asyncio.sleep(0.5)
 
 
+async def _reject_pending(client: httpx.AsyncClient, run_id: str) -> None:
+    run = (await client.get(f"/runs/{run_id}")).json()
+    for action in run.get("proposed_actions", []):
+        if action["status"] != "pending":
+            continue
+        current = (await client.get(f"/proposed-actions/{action['id']}")).json()
+        await client.post(f"/proposed-actions/{action['id']}/decision", headers={"X-User": EVAL_APPROVER},
+                          json={"decision": "reject", "reason": "eval", "args_hash": current["args_hash"]})
+
+
+async def _finish(client: httpx.AsyncClient, run_id: str, wait_seconds: float) -> dict[str, Any]:
+    """Wait for a final status, rejecting Proposed Actions (reason "eval") each time the Run waits for approval."""
+    for _ in range(10):
+        run = await _wait(client, run_id, wait_seconds)
+        if run["status"] != "awaiting_approval":
+            return run
+        await _reject_pending(client, run_id)
+        await asyncio.sleep(0.5)
+    await client.post(f"/runs/{run_id}/cancel")
+    return await _wait(client, run_id, wait_seconds)
+
+
 async def _contract_check(agent_versions: dict[str, str], handoff: dict[str, Any]) -> dict[str, Any]:
     async with session_scope() as s:
         version = await s.get(AgentVersion, uuid.UUID(agent_versions[handoff["agent"]]))
@@ -143,9 +166,7 @@ async def run_case(client: httpx.AsyncClient, case: EvalCase, mode: str) -> dict
         if mode == "scripted":
             keys = await _set_scripts(case.script or {})
         run_id = await _start(client, case.target.kind, case.target.name, case.input)
-        run = await _wait(client, run_id, case.limits.max_wall_seconds + 60)
-        if run["status"] == "awaiting_approval":
-            await client.post(f"/runs/{run_id}/cancel")
+        run = await _finish(client, run_id, case.limits.max_wall_seconds + 60)
         observed = await _observe(client, run)
     except RunnerError as exc:
         observed = Observed(run_id=None, status="not_run")
@@ -172,9 +193,7 @@ async def run_demo(client: httpx.AsyncClient, targets: str) -> list[str]:
         except RunnerError as exc:
             lines.append(f"demo {target}: skipped ({exc})")
             continue
-        run = await _wait(client, run_id, 600)
-        if run["status"] == "awaiting_approval":
-            await client.post(f"/runs/{run_id}/cancel")
+        run = await _finish(client, run_id, 600)
         lines.append(f"demo {target}: Run {run_id} {run['status']}")
     return lines
 
