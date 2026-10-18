@@ -26,3 +26,4 @@ web/tsconfig.tsbuildinfo
 
 # scripted eval smoke reports (never model results)
 evals/reports/_smoke/
+evals/reports/replay-*

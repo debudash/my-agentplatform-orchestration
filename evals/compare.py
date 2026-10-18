@@ -17,6 +17,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from evals.judge import agreement, load_labels
+
 REPORTS_DIR = Path(__file__).parent / "reports"
 PENDING = "pending: needs `make eval-record` with ANTHROPIC_API_KEY (docs/RUNBOOK.md, Recording evals)"
 
@@ -115,6 +117,15 @@ def markdown(reports: dict[str, dict[str, Any] | None], baseline: str, final: st
                      f"{s.get('rubric_mean')} |")
     if not rows:
         lines.append(f"| (none) | | | | | | | | | {PENDING} |")
+    labels = load_labels()
+    lines += ["", "## Judge agreement with the current hand labels", "",
+              f"Recomputed from each report's judge scores and `evals/labels/` ({len(labels)} labelled cases), so a "
+              "re-label shows here without re-recording.", "",
+              "| Report | Pairs | Exact | Within one |", "|---|---|---|---|"]
+    for name, r in rows:
+        judged = {c["id"]: (c.get("judge") or {}).get("scores") or {} for c in r["cases"]}
+        a = agreement({k: v for k, v in judged.items() if v}, labels)
+        lines.append(f"| {name} | {a['pairs']} | {_pct(a['exact'])} | {_pct(a['within_one'])} |")
     return "\n".join(lines) + "\n"
 
 
