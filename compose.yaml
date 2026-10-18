@@ -45,6 +45,8 @@ services:
     environment:
       <<: *python-env
       CHANNEL_AGENT: ${CHANNEL_AGENT:-}
+      DAILY_BUDGET_USD: ${DAILY_BUDGET_USD:-10}  # shown on the ops panel; the gateway enforces it
+      JAEGER_UI_URL: ${JAEGER_UI_URL:-}
     ports: ["127.0.0.1:${API_PORT:-8700}:8000"]
     healthcheck: { test: ["CMD", "python", "-c", "import urllib.request,sys; urllib.request.urlopen('http://127.0.0.1:8000/readyz')"], interval: 3s, timeout: 3s, retries: 40 }
     networks: [core, edge]
@@ -117,8 +119,9 @@ services:
   provider-sandbox:   # stands in for an external Provider status API (services/provider_sandbox)
     build: { context: ., dockerfile: Dockerfile }
     image: yuno-platform:${YUNO_IMAGE_TAG:-local}
-    entrypoint: ["uvicorn", "services.provider_sandbox.app:create_app", "--factory", "--host", "0.0.0.0", "--port", "8400"]
-    environment: { PROVIDER_STATUS_FILE: "${PROVIDER_STATUS_FILE:-}" }
+    entrypoint: ["uvicorn", "services.provider_sandbox.app:create_app", "--factory", "--host", "0.0.0.0", "--port", "8400",
+                 "--log-config", "services/log_config.json"]
+    environment: { PROVIDER_STATUS_FILE: "${PROVIDER_STATUS_FILE:-}", SERVICE_NAME: provider-sandbox }
     healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8400/healthz')"], interval: 3s, timeout: 3s, retries: 40 }
     networks: [core]
     restart: unless-stopped
@@ -127,10 +130,12 @@ services:
   # to it; it publishes no port and sits on the internal network only.
   routing:
     <<: *python
-    entrypoint: ["uvicorn", "services.routing.app:app", "--host", "0.0.0.0", "--port", "8300"]
+    entrypoint: ["uvicorn", "services.routing.app:app", "--host", "0.0.0.0", "--port", "8300",
+                 "--log-config", "services/log_config.json"]
     command: []
     environment:  # its own database URL and nothing else (ISS-001)
       ROUTING_DATABASE_URL: postgresql+asyncpg://yuno:yuno@postgres:5432/routing
+      SERVICE_NAME: routing
     depends_on: { postgres: { condition: service_healthy } }
     healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8300/healthz')"], interval: 3s, timeout: 3s, retries: 40 }
     networks: [core]
@@ -151,6 +156,15 @@ services:
     ports: ["127.0.0.1:${WEB_PORT:-8780}:80"]
     depends_on: { api: { condition: service_healthy } }
     networks: [edge]
+    restart: unless-stopped
+
+  # Optional trace viewer (`make run-obs`): every service exports OTLP over HTTP to it; UI on 127.0.0.1:16686.
+  jaeger:
+    image: jaegertracing/all-in-one:1.65.0
+    profiles: [obs]
+    environment: { COLLECTOR_OTLP_ENABLED: "true" }
+    ports: ["127.0.0.1:${JAEGER_PORT:-16686}:16686"]
+    networks: [core, edge]
     restart: unless-stopped
 
   test:
