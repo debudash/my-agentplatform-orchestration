@@ -5900,6 +5900,17 @@
       "type": "object",
       "title": "Skill Versions"
      },
+     "workflow_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Workflow Version"
+     },
      "steps": {
       "items": {
        "$ref": "#/components/schemas/StepOut"
@@ -6501,6 +6512,17 @@
      "agent": {
       "type": "string",
       "title": "Agent"
+     },
+     "agent_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Agent Version"
      },
      "status": {
       "type": "string",

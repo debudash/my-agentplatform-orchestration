@@ -52,6 +52,7 @@ from yuno.observability.logging import (
     setup_logging,
     step_id_var,
 )
+from yuno.runtime import session_id_from
 from yuno.settings import get_settings
 
 log = get_logger("yuno.gateway")
@@ -133,7 +134,7 @@ class Attribution(BaseModel):
 
 
 async def _attribution(request: Request) -> Attribution:
-    """Find the Run and Step a call belongs to: explicit Yuno headers, or OpenCode's session header."""
+    """Find the Run and Step a call belongs to: explicit Yuno headers, or the runtime's session header."""
     purpose = request.headers.get("x-yuno-purpose", "agent")
     # ISS-105: a malformed X-Yuno-Step or X-Yuno-Run raised ValueError from uuid.UUID, so the caller got a 500. The
     # headers are parsed up front and a bad one is refused as the caller's error, a 400 in the Messages API shape.
@@ -143,7 +144,7 @@ async def _attribution(request: Request) -> Attribution:
     except ValueError as exc:
         raise GatewayRefusal(400, "invalid_request_error", "X-Yuno-Run and X-Yuno-Step must be UUIDs",
                              GatewayErrorCode.invalid_attribution) from exc
-    session_id = request.headers.get("x-opencode-session-id")
+    session_id = session_id_from(request.headers)
     async with session_scope() as s:
         step = None
         if step_hdr:
@@ -159,6 +160,10 @@ async def _attribution(request: Request) -> Attribution:
                            agent_limits=agent.limits if agent else None)
 
 
+# ISS-125: this module read the runtime's session header by its literal name, and skills/catalog.py and the
+# orchestrator imported yuno.runtime.opencode, so code outside runtime/ named the adapter (AGENTS.md: only runtime/
+# knows it exists). Root cause: the header name and the types had no neutral home. runtime/ now exports
+# session_id_from() and the types, and callers use those; behaviour is unchanged.
 # ISS-121: model-written bash in opencode-sandbox could call /v1/messages with no Run or Step headers, so no Run's
 # limits metered it. ISS-123: the fix decided "is this the sandbox?" from the caller's IP (failing open when the lookup
 # failed) and still trusted a forged x-yuno-step, so sandboxed code could bill another Run's Step. Root cause: one
@@ -167,7 +172,7 @@ async def _attribution(request: Request) -> Attribution:
 # x-yuno-* header and attributes a call only through OpenCode's session header, to a Step that is running and
 # belongs to a sandboxed Agent. Anything else is refused, so the check fails closed.
 async def _sandbox_attribution(request: Request) -> Attribution | None:
-    session_id = request.headers.get("x-opencode-session-id")
+    session_id = session_id_from(request.headers)
     if not session_id:
         return None
     async with session_scope() as s:

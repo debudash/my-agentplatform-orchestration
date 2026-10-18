@@ -81,6 +81,7 @@ class StepOut(BaseModel):
     seq: int
     node_id: str
     agent: str
+    agent_version: int | None = None  # story 37: the AgentVersion number this Step ran
     status: str
     status_reason: str | None
     tool_calls: int
@@ -160,6 +161,7 @@ class RunDetail(RunSummary):
     spec: WorkflowSpec
     limits: dict[str, Any]
     skill_versions: dict[str, Any]
+    workflow_version: int | None = None  # story 37: the WorkflowVersion number the Run pinned
     steps: list[StepOut]
     handoffs: list[HandoffOut]
     tool_calls: list[ToolCallOut]

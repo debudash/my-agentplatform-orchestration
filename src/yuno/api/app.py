@@ -291,8 +291,9 @@ async def get_run(run_id: uuid.UUID, session: AsyncSession = Depends(db, scope="
     if run is None:
         raise HTTPException(404, "unknown Run")
     steps = (await session.execute(select(Step).where(Step.run_id == run_id).order_by(Step.seq))).scalars().all()
-    versions = {v.id: v.spec.get("name") for v in (await session.execute(
+    agent_rows = {v.id: v for v in (await session.execute(
         select(AgentVersion).where(AgentVersion.id.in_([s.agent_version_id for s in steps])))).scalars()}
+    wf_version = (await session.get(WorkflowVersion, run.workflow_version_id)) if run.workflow_version_id else None
     handoffs = (await session.execute(select(Handoff).where(Handoff.run_id == run_id)
                                       .order_by(Handoff.created_at))).scalars()
     calls = (await session.execute(select(ToolCall).where(ToolCall.run_id == run_id)
@@ -303,7 +304,9 @@ async def get_run(run_id: uuid.UUID, session: AsyncSession = Depends(db, scope="
     return schemas.RunDetail(
         **base, input=run.state.get("input", {}), state=run.state, spec=WorkflowSpec.model_validate(run.spec),
         limits=run.limits, skill_versions=run.skill_versions,
-        steps=[schemas.StepOut(id=s.id, seq=s.seq, node_id=s.node_id, agent=versions.get(s.agent_version_id, "?"),
+        workflow_version=wf_version.version if wf_version else None,
+        steps=[schemas.StepOut(id=s.id, seq=s.seq, node_id=s.node_id, agent=agent_rows[s.agent_version_id].spec.get("name") if s.agent_version_id in agent_rows else "?",
+                               agent_version=agent_rows[s.agent_version_id].version if s.agent_version_id in agent_rows else None,
                                status=s.status, status_reason=s.status_reason, tool_calls=s.tool_calls,
                                handoff_attempts=s.handoff_attempts, tokens_in=s.tokens_in, tokens_out=s.tokens_out,
                                cost_usd=float(s.cost_usd), started_at=s.started_at, ended_at=s.ended_at)

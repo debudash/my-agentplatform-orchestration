@@ -17,7 +17,7 @@ from yuno.db.session import session_scope
 from yuno.domain.models import RunStatus, StepStatus
 from yuno.observability.logging import get_logger, log_fields
 from yuno.orchestrator import engine
-from yuno.runtime.opencode import abort_step, reap_stale_slots
+from yuno.runtime import abort_step, reap_stale_slots
 
 log = get_logger("yuno.watchdog")
 TICK_SECONDS = 2.0

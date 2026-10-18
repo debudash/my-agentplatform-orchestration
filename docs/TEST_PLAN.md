@@ -128,6 +128,9 @@ Slices add rows as they are built.
 | ISS-120 | `tests/unit/test_s11_units.py::test_iss120_disposing_a_slot_removes_its_empty_config_directory` | unit | passing |
 | ISS-121 | `tests/integration/test_iss121_sandbox_gateway_attribution.py` (the sandbox's bash calling `/v1/messages` with no attribution gets 403) | integration | passing |
 | ISS-122 | `tests/integration/test_iss122_one_sandboxed_step_at_a_time.py` (two sandboxed Steps' model calls never interleave) | integration | passing |
+| ISS-125 | `tests/unit/test_iss125_runtime_isolation.py` (no string literal or import outside `src/yuno/runtime/` names OpenCode; `settings.py` hostnames exempt) | unit | passing |
+| Story 36 | `tests/integration/test_story36_37_run_history.py::test_story36_runs_filter_by_status_workflow_and_trigger` (`GET /runs` status, workflow and trigger filters); Runs page filter selects (`web/src/pages/RunsPage.tsx`) checked by `tsc -b` | integration, manual | passing |
+| Story 37 | `tests/integration/test_story36_37_run_history.py::test_story37_run_detail_names_agent_workflow_and_skill_versions` (`steps[].agent_version`, `workflow_version`, `skill_versions` in `GET /runs/{id}`); Run page versions line and Agent column (`web/src/pages/RunPage.tsx`) checked by `tsc -b` | integration, manual | passing |
 | S5-AC1 | `tests/integration/test_s5_telegram.py::test_s5_ac1_bad_secret_rejected_before_storing`; `tests/unit/test_s5_channels.py::test_s5_verify_is_exact_secret_match` | integration, unit | passing |
 | S5-AC2 | `tests/integration/test_s5_telegram.py::test_s5_ac2_unknown_chat_refused_without_model_call` | integration | passing |
 | S5-AC3 | `tests/integration/test_s5_telegram.py::test_s5_ac3_duplicate_update_one_reply_one_run` | integration | passing |
