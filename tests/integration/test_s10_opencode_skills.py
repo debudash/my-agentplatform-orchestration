@@ -1,5 +1,6 @@
 """S10 against the real OpenCode server: project-level Skills load, and only the attached ones."""
 
+import uuid
 from typing import Any
 
 from sqlalchemy import delete
@@ -17,18 +18,18 @@ async def _load_in_opencode(attached: list[str], on_disk: list[str], load: list[
     from yuno.db.session import session_scope
 
     agent = AgentSpec(name=unique("s10-oc"), skills=attached)
-    spec = StepSpec(step_id=unique("s10-oc"), agent=agent, system_prompt="Follow your Skills.", user_message="go",
+    spec = StepSpec(step_id=str(uuid.uuid4()), agent=agent, system_prompt="Follow your Skills.", user_message="go",
                     timeout_seconds=60,
                     skills=[SkillFile(name=n, description=f"Procedure {n}: when to use it", body="1. Look.")
                             for n in on_disk])
     # No Step row exists for this session, so the gateway falls back to the `default` script.
     await set_script("default", [*({"tool": "skill", "input": {"name": n}} for n in load), {"text": "done"}])
     runtime = OpenCodeRuntime(OPENCODE)
-    session_id, directory = await runtime.create_session(spec)
+    session = await runtime.create_session(spec)  # leases a runtime slot for this (row-less) Step id
     try:
-        outcome = await runtime.prompt(session_id, directory, spec, spec.user_message)
+        outcome = await runtime.prompt(session, spec, spec.user_message)
     finally:
-        await runtime.dispose(directory)
+        await runtime.release(session, uuid.UUID(spec.step_id), reusable=False)
         async with session_scope() as s:
             await s.execute(delete(GatewayScript).where(GatewayScript.key == "default"))
     return [c.model_dump() for c in outcome.skills]
