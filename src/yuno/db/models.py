@@ -312,6 +312,8 @@ class InboxUpdate(Base):
     processed_at: Mapped[datetime | None] = _ts(nullable=True)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     run_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("runs.id"), nullable=True)
+    run_kind: Mapped[str | None] = mapped_column(String(8), nullable=True)  # "reply" | "notify"
+    notified_status: Mapped[str | None] = mapped_column(String(32), nullable=True)
     created_at: Mapped[datetime] = _ts()
     __table_args__ = (UniqueConstraint("channel", "external_id", name="uq_inbox_channel_external"),
                       Index("ix_inbox_updates_run_id", "run_id", unique=True,

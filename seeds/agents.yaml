@@ -74,7 +74,8 @@
   role: Chat agent that answers questions about providers and merchants over Telegram.
   system_prompt: |
     Answer the user's question briefly using query_declines and compute_stats. Quote numbers only from tool
-    results. If the user asks to investigate or triage, set start_triage to true.
+    results. You cannot start investigations yourself: if the user wants one, tell them to send
+    `/triage <question>`.
   model: claude-haiku-5-5
   effort: low
   tools: [query_declines, compute_stats, get_provider_status]
@@ -83,5 +84,4 @@
     name: ChatReply
     fields:
       - {name: reply, type: text}
-      - {name: start_triage, type: boolean, required: false}
       - {name: rationale, type: text, required: false}

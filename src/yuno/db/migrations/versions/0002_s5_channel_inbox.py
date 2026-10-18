@@ -1,4 +1,4 @@
-"""S5 channel inbox: run link on inbox rows
+"""S5 channel inbox: run link and notifications on inbox rows, outbound delivery, least-privilege ingress
 
 Revision ID: 0002_s5_channel_inbox
 Revises: 0001
@@ -29,9 +29,29 @@ def upgrade() -> None:
     op.add_column("channel_messages", sa.Column("delivery_error", sa.Text(), nullable=True))
     op.create_index("ix_channel_messages_undelivered", "channel_messages", ["created_at"],
                     postgresql_where=sa.text("direction = 'out' AND delivered_at IS NULL"))
+    # A chat hears about its Run: the ChatReply ("reply") or status notes for a /triage Workflow ("notify").
+    op.add_column("inbox_updates", sa.Column("run_kind", sa.String(length=8), nullable=True))
+    op.add_column("inbox_updates", sa.Column("notified_status", sa.String(length=32), nullable=True))
+
+    # Ingress runs as a role that can only write the inbox and rate counters (ADR 0001, T9), plus the
+    # rate-limit event. RETURNING needs SELECT on the returned columns, so events gets column grants only.
+    op.execute("""
+        DO $$ BEGIN
+          IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'yuno_ingress') THEN
+            CREATE ROLE yuno_ingress LOGIN PASSWORD 'yuno_ingress';
+          END IF;
+        END $$;""")
+    op.execute("GRANT SELECT, INSERT ON inbox_updates TO yuno_ingress")
+    op.execute("GRANT SELECT, INSERT, UPDATE ON rate_counters TO yuno_ingress")
+    op.execute("GRANT INSERT, SELECT (id, created_at) ON events TO yuno_ingress")
+    op.execute("GRANT USAGE ON SEQUENCE events_id_seq TO yuno_ingress")
 
 
 def downgrade() -> None:
+    op.execute("REVOKE ALL ON inbox_updates, rate_counters, events FROM yuno_ingress")
+    op.execute("REVOKE ALL ON SEQUENCE events_id_seq FROM yuno_ingress")
+    op.drop_column("inbox_updates", "notified_status")
+    op.drop_column("inbox_updates", "run_kind")
     op.drop_index("ix_channel_messages_undelivered", table_name="channel_messages")
     for col in ("delivery_error", "last_attempt_at", "delivery_attempts", "delivered_at"):
         op.drop_column("channel_messages", col)
