@@ -11,10 +11,11 @@ import yaml
 from sqlalchemy import select
 
 from yuno import catalog
-from yuno.db.models import Agent, Workflow
+from yuno.db.models import Agent, Skill, Workflow
 from yuno.db.session import session_scope
-from yuno.domain.models import AgentSpec, WorkflowSpec
+from yuno.domain.models import AgentSpec, SkillSpec, WorkflowSpec
 from yuno.settings import get_settings
+from yuno.skills import catalog as skills
 
 PROVIDERS = ["PRV_A", "PRV_B", "PRV_C", "PRV_D"]
 MERCHANTS = [f"M-{i:02d}" for i in range(1, 16)]
@@ -86,6 +87,10 @@ def load_yaml(name: str) -> Any:
 
 async def seed_catalog() -> None:
     async with session_scope() as s:
+        for raw in load_yaml("skills.yaml"):  # S10: before the Agents that attach them
+            skill = SkillSpec.model_validate(raw)
+            if (await s.execute(select(Skill).where(Skill.name == skill.name))).scalar_one_or_none() is None:
+                await skills.save_skill(s, skill)
         for raw in load_yaml("agents.yaml"):
             spec = AgentSpec.model_validate(raw)
             if (await s.execute(select(Agent).where(Agent.name == spec.name))).scalar_one_or_none() is None:

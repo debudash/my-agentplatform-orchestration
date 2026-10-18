@@ -34,7 +34,7 @@
       - {name: baseline_rate, type: number, required: false}
       - {name: confidence, type: number, description: "0-1"}
       - {name: rationale, type: text, description: "Max ~280 chars, cite evidence IDs"}
-  skills: []
+  skills: [decline-triage-procedure]
 
 - name: Reviewer
   role: Senior reviewer who checks findings against the evidence.
