@@ -31,7 +31,7 @@ export default function ApprovalCard({ action, onDecided }: { action: Action; on
   const decide = async (decision: "approve" | "reject") => {
     setError("");
     const { error: err } = await api.POST("/proposed-actions/{action_id}/decision", {
-      params: { path: { action_id: action.id } }, body: { decision, reason } });
+      params: { path: { action_id: action.id } }, body: { decision, reason, args_hash: action.args_hash } });
     if (err) setError(String((err as { detail?: unknown }).detail ?? "decision refused"));
     else onDecided?.();
   };

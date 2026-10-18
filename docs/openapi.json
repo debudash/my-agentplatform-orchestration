@@ -2011,17 +2011,15 @@
       "in": "query",
       "required": false,
       "schema": {
-       "enum": [
-        "pending",
-        "approved",
-        "rejected",
-        "expired",
-        "executing",
-        "executed",
-        "failed",
-        "all"
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/ProposedActionStatus"
+        },
+        {
+         "const": "all",
+         "type": "string"
+        }
        ],
-       "type": "string",
        "default": "pending",
        "title": "Status"
       }
@@ -2355,8 +2353,7 @@
       "title": "Proposed Action Id"
      },
      "decision": {
-      "type": "string",
-      "title": "Decision"
+      "$ref": "#/components/schemas/Decision"
      },
      "decided_by": {
       "type": "string",
@@ -2666,12 +2663,19 @@
       "maxLength": 2000,
       "title": "Reason",
       "default": ""
+     },
+     "args_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Args Hash",
+      "description": "The hash of the arguments the approver was shown"
      }
     },
     "additionalProperties": false,
     "type": "object",
     "required": [
-     "decision"
+     "decision",
+     "args_hash"
     ],
     "title": "DecisionIn"
    },
@@ -3279,8 +3283,7 @@
       "title": "Evidence"
      },
      "status": {
-      "type": "string",
-      "title": "Status"
+      "$ref": "#/components/schemas/ProposedActionStatus"
      },
      "result": {
       "anyOf": [
@@ -3390,6 +3393,76 @@
      "approval"
     ],
     "title": "ProposedActionOut"
+   },
+   "ProposedActionStatus": {
+    "type": "string",
+    "enum": [
+     "pending",
+     "approved",
+     "rejected",
+     "expired",
+     "executing",
+     "executed",
+     "failed",
+     "cancelled"
+    ],
+    "title": "ProposedActionStatus"
+   },
+   "ProposedActionSummary": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "tool": {
+      "type": "string",
+      "title": "Tool"
+     },
+     "args": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Args"
+     },
+     "status": {
+      "$ref": "#/components/schemas/ProposedActionStatus"
+     },
+     "evidence_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Evidence Ids"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At"
+     },
+     "result": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Result"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "tool",
+     "args",
+     "status",
+     "evidence_ids",
+     "expires_at",
+     "result"
+    ],
+    "title": "ProposedActionSummary"
    },
    "Role": {
     "type": "string",
@@ -3547,8 +3620,7 @@
      },
      "proposed_actions": {
       "items": {
-       "additionalProperties": true,
-       "type": "object"
+       "$ref": "#/components/schemas/ProposedActionSummary"
       },
       "type": "array",
       "title": "Proposed Actions"

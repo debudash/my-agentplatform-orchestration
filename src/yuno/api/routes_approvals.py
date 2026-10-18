@@ -72,6 +72,10 @@ async def decide(action_id: uuid.UUID, body: DecisionIn, session: AsyncSession =
                                  "its actions; ask another approver")
     if action.status != ProposedActionStatus.pending:
         raise HTTPException(409, f"this Proposed Action is {action.status}, not pending")
+    # ISS-033: an Approval was not bound to what the approver saw, so a decision made on a stale page applied to
+    # whatever the action held. The client now sends the hash it displayed, and only a match is recorded.
+    if body.args_hash != action.args_hash:
+        raise HTTPException(409, "the action's arguments hash differs from the one you reviewed; reload and decide again")
     if action.expires_at <= engine.now():
         raise HTTPException(409, "this Proposed Action has expired")
     if run.status != RunStatus.awaiting_approval:

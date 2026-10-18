@@ -67,7 +67,9 @@ async def actions(api: httpx.AsyncClient, run_id: str) -> list[dict[str, Any]]:
 
 async def decide(api: httpx.AsyncClient, action_id: str, decision: str, reason: str = "",
                  headers: dict[str, str] | None = None) -> httpx.Response:
-    return await api.post(f"/proposed-actions/{action_id}/decision", json={"decision": decision, "reason": reason},
+    shown = (await api.get(f"/proposed-actions/{action_id}")).json()["args_hash"]
+    return await api.post(f"/proposed-actions/{action_id}/decision",
+                          json={"decision": decision, "reason": reason, "args_hash": shown},
                           headers=headers if headers is not None else BEN)
 
 

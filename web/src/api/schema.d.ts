@@ -600,8 +600,7 @@ export interface components {
              * Format: uuid
              */
             proposed_action_id: string;
-            /** Decision */
-            decision: string;
+            decision: components["schemas"]["Decision"];
             /** Decided By */
             decided_by: string;
             /** Reason */
@@ -730,6 +729,11 @@ export interface components {
              * @default
              */
             reason: string;
+            /**
+             * Args Hash
+             * @description The hash of the arguments the approver was shown
+             */
+            args_hash: string;
         };
         /** Edge */
         Edge: {
@@ -971,8 +975,7 @@ export interface components {
             evidence_ids: string[];
             /** Evidence */
             evidence: components["schemas"]["EvidenceLink"][];
-            /** Status */
-            status: string;
+            status: components["schemas"]["ProposedActionStatus"];
             /** Result */
             result: {
                 [key: string]: unknown;
@@ -1002,6 +1005,37 @@ export interface components {
             /** Run Triggered By */
             run_triggered_by: string;
             approval: components["schemas"]["ApprovalOut"] | null;
+        };
+        /**
+         * ProposedActionStatus
+         * @enum {string}
+         */
+        ProposedActionStatus: "pending" | "approved" | "rejected" | "expired" | "executing" | "executed" | "failed" | "cancelled";
+        /** ProposedActionSummary */
+        ProposedActionSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Tool */
+            tool: string;
+            /** Args */
+            args: {
+                [key: string]: unknown;
+            };
+            status: components["schemas"]["ProposedActionStatus"];
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            } | null;
         };
         /**
          * Role
@@ -1080,9 +1114,7 @@ export interface components {
             /** Tool Calls */
             tool_calls: components["schemas"]["ToolCallOut"][];
             /** Proposed Actions */
-            proposed_actions: {
-                [key: string]: unknown;
-            }[];
+            proposed_actions: components["schemas"]["ProposedActionSummary"][];
         };
         /** RunSummary */
         RunSummary: {
@@ -2523,7 +2555,7 @@ export interface operations {
     list_proposed_actions_proposed_actions_get: {
         parameters: {
             query?: {
-                status?: "pending" | "approved" | "rejected" | "expired" | "executing" | "executed" | "failed" | "all";
+                status?: components["schemas"]["ProposedActionStatus"] | "all";
                 run_id?: string | null;
                 limit?: number;
             };

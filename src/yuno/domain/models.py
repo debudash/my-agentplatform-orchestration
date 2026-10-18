@@ -378,6 +378,7 @@ class Decision(StrEnum):
 class DecisionIn(Strict):
     decision: Decision
     reason: str = Field(default="", max_length=2000)
+    args_hash: str = Field(pattern=r"^[0-9a-f]{64}$", description="The hash of the arguments the approver was shown")
 
 
 # Tools that only ever create a Proposed Action. They always need an Approval, whatever the Interaction Rules say.
