@@ -60,3 +60,6 @@ script:
       payload: {proposed: true, summary: Proposed moving 20% of M-15's traffic from PRV_C to PRV_A., evidence_ids: $evidence_all,
         rationale: 'PRV_C is degraded ($evidence[0]).'}
   - {text: done}
+  _judge:
+  - {text: '{"scores": [{"item": "final_summary", "score": 4, "reason": "Correct and specific, one detail missing."},
+      {"item": "reviewer_feedback", "score": 4, "reason": "Correct and specific, one detail missing."}]}'}

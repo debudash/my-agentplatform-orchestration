@@ -5,7 +5,7 @@ import statistics
 from pathlib import Path
 from typing import Any
 
-from evals.judge import agreement
+from evals.judge import Label, agreement
 
 # PRD targets, measured on the test split (TEST_PLAN "Evaluation design").
 TARGET_DETERMINISTIC = 0.90
@@ -29,7 +29,7 @@ def _percentile(values: list[float], q: float) -> float | None:
     return round(ordered[min(len(ordered) - 1, int(q * len(ordered)))], 2)
 
 
-def _rubric(cases: list[dict[str, Any]], labels: dict[str, dict[str, int]] | None) -> dict[str, Any]:
+def _rubric(cases: list[dict[str, Any]], labels: dict[str, Label] | None, mode: str) -> dict[str, Any]:
     judged = {c["id"]: c["judge"]["scores"] for c in cases if c.get("judge") and c["judge"].get("scores")}
     scores = [s for by_item in judged.values() for s in by_item.values()]
     items = sorted({i for by_item in judged.values() for i in by_item})
@@ -38,11 +38,11 @@ def _rubric(cases: list[dict[str, Any]], labels: dict[str, dict[str, int]] | Non
             "judge_errors": sum(1 for c in cases if c.get("judge") and c["judge"].get("error")),
             "judge_cost_usd": round(sum((c.get("judge") or {}).get("cost_usd", 0.0) for c in cases), 6),
             "judge_models": sorted({m for c in cases for m in (c.get("judge") or {}).get("models", [])}),
-            "judge_agreement": agreement(judged, labels or {})}
+            "judge_agreement": agreement(judged, labels or {}, mode)}
 
 
 def summarise(cases: list[dict[str, Any]], *, mode: str, split: str, dataset_version: str, prompts: str = "v1",
-              model_override: str | None = None, labels: dict[str, dict[str, int]] | None = None) -> dict[str, Any]:
+              model_override: str | None = None, labels: dict[str, Label] | None = None) -> dict[str, Any]:
     overall = _rates(cases)
     cost = sum(c.get("cost_usd", 0.0) for c in cases)
     names = list(dict.fromkeys(e["name"] for c in cases for e in c["evaluators"]))
@@ -64,7 +64,7 @@ def summarise(cases: list[dict[str, Any]], *, mode: str, split: str, dataset_ver
                                 "p50": _percentile(walls, 0.5), "p95": _percentile(walls, 0.95)},
             "cassette_misses": misses,
             "models": sorted({m for c in cases for m in c.get("models", [])}),
-            **_rubric(cases, labels),
+            **_rubric(cases, labels, mode),
             "test_split": _rates([c for c in cases if c.get("split") == "test"])}
 
 
@@ -121,7 +121,8 @@ def markdown(label: str, summary: dict[str, Any], cases: list[dict[str, Any]]) -
         f"| Test split: deterministic / end-to-end | {summary['test_split']['deterministic_pass_rate']:.0%} / "
         f"{summary['test_split']['e2e_success']:.0%} (targets {TARGET_DETERMINISTIC:.0%} / {TARGET_E2E:.0%}) |",
         f"| Rubric mean (1-5, {summary.get('rubric_scored', 0)} scores) | {summary.get('rubric_mean') or 'n/a'} |",
-        f"| Judge agreement with hand labels: exact / within one ({agree.get('pairs', 0)} pairs) | "
+        f"| Judge agreement with hand labels made against {agree.get('labelled_against', '?')} outputs by "
+        f"{', '.join(agree.get('labellers') or []) or 'nobody'}: exact / within one ({agree.get('pairs', 0)} pairs) | "
         f"{_share(agree.get('exact'))} / {_share(agree.get('within_one'))} |",
         f"| Total Agent cost | ${summary['total_cost_usd']:.4f} |",
         f"| Cost per completed task | {_money(summary['cost_per_completed_task_usd'])} |",

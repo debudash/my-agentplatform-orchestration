@@ -22,3 +22,5 @@ script:
       payload: {reply: 'PRV_C looks healthy: 3.6% declined in the last hour against a 5.9% baseline ($evidence[0]).',
         rationale: 'Numbers from $evidence[0].'}
   - {text: done}
+  _judge:
+  - {text: '{"scores": [{"item": "final_summary", "score": 5, "reason": "Correct, exact numbers with baseline and evidence."}]}'}

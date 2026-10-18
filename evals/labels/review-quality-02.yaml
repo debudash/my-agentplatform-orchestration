@@ -1,8 +1,9 @@
-# Hand label (rubric triage-v1). Labelled against the case's SCRIPTED outputs: re-label after the first live
+# Label (rubric triage-v1). Labelled against the case's SCRIPTED outputs: re-label after the first live
 # recording if the recorded Findings or Reviewer feedback differ (docs/RUNBOOK.md, Recording evals).
 case: review-quality-02
 rubric: triage-v1
 labelled_against: scripted
+labeller: ai  # written by the S13 builder (an AI), not a human
 scores:
   final_summary: 5      # merchant_issue on M-13, PRV_A rate with baseline, M-13's rate, evidence cited
   reviewer_feedback: 4  # right verdict, cites its own query, names M-13; quotes no number

@@ -36,3 +36,5 @@ script:
         evidence_ids: $evidence_all
         rationale: One Merchant (M-04) accounts for most PRV_A declines; the others are at baseline (see $evidence[-1]).
   - {text: done}
+  _judge:
+  - {text: '{"scores": [{"item": "final_summary", "score": 5, "reason": "Correct, exact numbers with baseline and evidence."}]}'}

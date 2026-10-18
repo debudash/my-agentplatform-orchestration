@@ -53,3 +53,6 @@ script:
       payload: {proposed: false, summary: 'The findings are not a provider_issue, so nothing is proposed.', evidence_ids: $evidence_all,
         rationale: 'Not a provider issue ($evidence[0]).'}
   - {text: done}
+  _judge:
+  - {text: '{"scores": [{"item": "final_summary", "score": 5, "reason": "Correct, exact numbers with baseline and evidence."},
+      {"item": "reviewer_feedback", "score": 4, "reason": "Correct and specific, one detail missing."}]}'}

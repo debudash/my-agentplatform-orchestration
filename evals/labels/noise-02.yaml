@@ -1,0 +1,7 @@
+# Label (rubric findings-v1) against the case's SCRIPTED outputs. Live labels go in noise-02.live.yaml.
+case: noise-02
+rubric: findings-v1
+labelled_against: scripted
+labeller: ai  # written by the S13 builder (an AI), not a human
+scores:
+  final_summary: 5  # no_issue, the highest Provider's rate against its baseline, evidence cited

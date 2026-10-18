@@ -317,6 +317,7 @@ async def _judge(case: EvalCase, observed: Observed, mode: str) -> dict[str, Any
         keys = await _set_scripts({f"run:{observed.run_id}": turns})
     body = judge.request_body(case.rubric, case.input, observed, items, settings.judge_model)
     try:
+        judge.check_independent(settings.judge_model, sorted({c.model for c in observed.model_calls}))
         async with httpx.AsyncClient(base_url=settings.gateway_url, timeout=300) as gateway:
             verdict = await judge.judge_run(gateway, observed.run_id, body, list(items))
         out["scores"] = {s.item: s.score for s in verdict.scores}
@@ -455,6 +456,9 @@ async def _run(args: argparse.Namespace) -> int:
         await _preflight(client, args.mode)
         cases = select_cases(args.split, args.cases)
         variants.prompt_set(args.prompts)  # an unknown prompt set stops the runner before anything changes
+        if args.judge and args.model == settings.judge_model:
+            raise RunnerError(f"--model {args.model} is the judge's model; the judge must grade another model "
+                              "(use --no-judge, or another JUDGE_MODEL)")
         demo_targets = await resolve_demo_targets(client, args.demo_targets) if args.demo else []
         results = []
         await _stop_active_runs(client)  # no Run may start on a half-applied variant

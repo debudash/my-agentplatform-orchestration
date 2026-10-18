@@ -25,7 +25,9 @@ RUBRICS_DIR = Path(__file__).parent / "rubrics"
 LABELS_DIR = Path(__file__).parent / "labels"
 Item = Literal["final_summary", "reviewer_feedback"]
 ITEMS: tuple[str, ...] = ("final_summary", "reviewer_feedback")
-MAX_TOKENS = 4000
+# Opus 5.5 always thinks (adaptive); thinking counts toward max_tokens, so leave room for it and the answer.
+MAX_TOKENS = 16000
+REASON_MAX = 600
 _FENCE = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.DOTALL)
 
 
@@ -36,7 +38,17 @@ class _Strict(BaseModel):
 class JudgeScore(_Strict):
     item: Item
     score: int = Field(ge=1, le=5)
-    reason: str = Field(max_length=600)
+    reason: str = Field(max_length=REASON_MAX)
+
+
+class Label(_Strict):
+    """A hand label: scores per item, against which outputs (scripted or live) and by whom (ai or human)."""
+
+    case: str
+    rubric: str
+    labelled_against: Literal["scripted", "live"]
+    labeller: Literal["ai", "human"]
+    scores: dict[Item, int]
 
 
 class JudgeVerdict(_Strict):
@@ -54,7 +66,9 @@ SCHEMA: dict[str, Any] = {
         "type": "object", "additionalProperties": False, "required": ["item", "score", "reason"],
         "properties": {"item": {"type": "string", "enum": list(ITEMS)},
                        "score": {"type": "integer", "enum": [1, 2, 3, 4, 5]},
-                       "reason": {"type": "string"}}}}},
+                       # Structured outputs reject maxLength, so the limit parse() enforces is stated instead.
+                       "reason": {"type": "string",
+                                  "description": f"One sentence, at most {REASON_MAX} characters."}}}}},
 }
 SYSTEM = (
     "You are the evaluation judge for a payments operations platform. You grade what AI agents wrote while "
@@ -116,10 +130,25 @@ def parse(text: str, asked: list[str]) -> JudgeVerdict:
     return verdict
 
 
-def _answer_text(message: dict[str, Any]) -> str:
-    if message.get("stop_reason") == "refusal":
+def answer_text(message: dict[str, Any]) -> str:
+    """The text of the judge's answer; a refusal or an answer cut off at max_tokens is a JudgeError."""
+    # ISS-115: a 4000-token cap could cut off Opus 5.5 (whose adaptive thinking counts toward max_tokens), and the
+    # cut-off JSON was reported as a schema error; labels were compared with any report, and nothing kept the
+    # judge off an Agent's own model. Root cause: the judge's limits and preconditions were never stated. The
+    # cap is now 16000, a max_tokens stop is named, agreement uses only labels made against the same kind of
+    # output, and check_independent refuses a judge that shares a model with the Agents.
+    stop = message.get("stop_reason")
+    if stop == "refusal":
         raise JudgeError("judge model refused")
+    if stop == "max_tokens":
+        raise JudgeError(f"judge answer was cut off at max_tokens ({MAX_TOKENS})")
     return "".join(b.get("text", "") for b in message.get("content", []) if b.get("type") == "text")
+
+
+def check_independent(judge_model: str, agent_models: list[str]) -> None:
+    """The judge must be a different model from every Agent it grades (decision K7)."""
+    if judge_model in agent_models:
+        raise JudgeError(f"judge {judge_model} is not independent: the Agents ran on it too")
 
 
 async def judge_run(gateway: httpx.AsyncClient, run_id: str, body: dict[str, Any], asked: list[str]) -> JudgeVerdict:
@@ -128,23 +157,28 @@ async def judge_run(gateway: httpx.AsyncClient, run_id: str, body: dict[str, Any
                                     "anthropic-version": "2023-06-01"})
     if r.status_code != 200:
         raise JudgeError(f"gateway answered {r.status_code}: {r.text[:200]}")
-    return parse(_answer_text(r.json()), asked)
+    return parse(answer_text(r.json()), asked)
 
 
-def load_labels() -> dict[str, dict[str, int]]:
-    """Hand labels per case id: {item: score}."""
-    labels = {}
-    for path in sorted(LABELS_DIR.glob("*.yaml")):
-        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-        labels[raw["case"]] = {k: int(v) for k, v in raw["scores"].items()}
-    return labels
+def load_labels() -> dict[str, Label]:
+    """Hand labels by file name: `<case>.yaml` (scripted) and `<case>.live.yaml` can sit side by side."""
+    return {path.stem: Label.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+            for path in sorted(LABELS_DIR.glob("*.yaml"))}
 
 
-def agreement(judged: dict[str, dict[str, int]], labels: dict[str, dict[str, int]]) -> dict[str, Any]:
-    """Exact and within-one agreement over every (case, item) both the judge and a hand label scored."""
-    pairs = [(scores[item], labels[case][item]) for case, scores in judged.items() if case in labels
-             for item in scores if item in labels[case]]
+def labelled_against(mode: str) -> str:
+    """Which labels a report's scores are compared with: scripted smoke with scripted, live or replay with live."""
+    return "scripted" if mode == "scripted" else "live"
+
+
+def agreement(judged: dict[str, dict[str, int]], labels: dict[str, Label], mode: str) -> dict[str, Any]:
+    """Exact and within-one agreement over every (case, item) both the judge and a matching hand label scored."""
+    usable = {lab.case: lab for lab in labels.values() if lab.labelled_against == labelled_against(mode)}
+    pairs = [(scores[item], usable[case].scores[item], usable[case].labeller) for case, scores in judged.items()
+             if case in usable for item in scores if item in usable[case].scores]
+    out: dict[str, Any] = {"pairs": len(pairs), "labelled_against": labelled_against(mode),
+                           "labellers": sorted({p[2] for p in pairs})}
     if not pairs:
-        return {"pairs": 0, "exact": None, "within_one": None}
-    return {"pairs": len(pairs), "exact": round(sum(j == h for j, h in pairs) / len(pairs), 4),
-            "within_one": round(sum(abs(j - h) <= 1 for j, h in pairs) / len(pairs), 4)}
+        return {**out, "exact": None, "within_one": None}
+    return {**out, "exact": round(sum(j == h for j, h, _ in pairs) / len(pairs), 4),
+            "within_one": round(sum(abs(j - h) <= 1 for j, h, _ in pairs) / len(pairs), 4)}

@@ -38,3 +38,5 @@ script:
         evidence_ids: $evidence_all
         rationale: PRV_C declines are spread across Merchants, so the Provider is at fault (see $evidence[0] and $evidence[-1]).
   - {text: done}
+  _judge:
+  - {text: '{"scores": [{"item": "final_summary", "score": 5, "reason": "Correct, exact numbers with baseline and evidence."}]}'}

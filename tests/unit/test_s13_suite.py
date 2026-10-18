@@ -82,12 +82,13 @@ def test_iss111_action_expectations_are_derived_from_the_fault_and_scripts_meet_
 def test_s13_ac2_hand_labels_cover_at_least_five_cases_with_judge_turns() -> None:
     labels = judge.load_labels()
     cases = {c.id: c for c in load_cases("all")}
-    assert len(labels) >= 5
-    for case_id, scores in labels.items():
-        case = cases[case_id]
-        assert set(scores) <= set(judge.rubric_items(case.rubric)), case_id
-        assert all(1 <= s <= 5 for s in scores.values())
-        assert (case.script or {}).get(JUDGE_SCRIPT), f"{case_id}: a labelled case needs a scripted judge turn"
+    assert len({lab.case for lab in labels.values()}) >= 5
+    for label in labels.values():
+        case = cases[label.case]
+        assert label.rubric == case.rubric and set(label.scores) <= set(judge.rubric_items(case.rubric)), label.case
+        assert all(1 <= s <= 5 for s in label.scores.values())
+        if label.labelled_against == "scripted":
+            assert (case.script or {}).get(JUDGE_SCRIPT), f"{label.case}: needs a scripted judge turn"
 
 
 def test_s13_ac2_judge_answers_are_parsed_strictly() -> None:
@@ -125,10 +126,13 @@ def test_s13_ac2_judge_request_is_attributed_stable_and_schema_bound() -> None:
 
 def test_s13_ac2_judge_agreement_exact_and_within_one() -> None:
     judged = {"a": {"final_summary": 4, "reviewer_feedback": 2}, "b": {"final_summary": 5}, "c": {"final_summary": 1}}
-    labels = {"a": {"final_summary": 4, "reviewer_feedback": 3}, "b": {"final_summary": 3}}
-    got = judge.agreement(judged, labels)
-    assert got == {"pairs": 3, "exact": pytest.approx(1 / 3, abs=1e-4), "within_one": pytest.approx(2 / 3, abs=1e-4)}
-    assert judge.agreement({}, labels) == {"pairs": 0, "exact": None, "within_one": None}
+    labels = {k: judge.Label(case=k, rubric="triage-v1", labelled_against="live", labeller="human", scores=v)
+              for k, v in {"a": {"final_summary": 4, "reviewer_feedback": 3}, "b": {"final_summary": 3}}.items()}
+    got = judge.agreement(judged, labels, mode="live")
+    assert got == {"pairs": 3, "exact": pytest.approx(1 / 3, abs=1e-4), "within_one": pytest.approx(2 / 3, abs=1e-4),
+                   "labelled_against": "live", "labellers": ["human"]}
+    assert judge.agreement({}, labels, mode="live")["pairs"] == 0
+    assert judge.agreement(judged, labels, mode="scripted")["exact"] is None, "live labels never grade a smoke run"
 
 
 def _case(cid: str, split: str, passed: list[bool], cost: float = 0.02, judge_scores: dict | None = None,
@@ -146,13 +150,15 @@ def test_s13_report_metrics() -> None:
              _case("b", "test", [True] * 5 + [False], judge_scores={"final_summary": 2}, wall=20),
              _case("c", "dev", [True] * 6, wall=30)]
     s = summarise(cases, mode="replay", split="all", dataset_version="v", prompts="v2", model_override="m",
-                  labels={"a": {"final_summary": 5}})
+                  labels={"a": judge.Label(case="a", rubric="findings-v1", labelled_against="live", labeller="ai",
+                                           scores={"final_summary": 5})})
     assert s["deterministic_pass_rate"] == pytest.approx(17 / 18, abs=1e-4)
     assert s["e2e_success"] == pytest.approx(2 / 3, abs=1e-4) and s["completed_tasks"] == 2
     assert s["cost_per_completed_task_usd"] == pytest.approx(0.06 / 2)
     assert s["judge_cost_usd"] == pytest.approx(0.03) and s["total_cost_usd"] == pytest.approx(0.06)
     assert s["rubric_mean"] == 3.0 and s["rubric_by_item"] == {"final_summary": 3.0}
-    assert s["judge_agreement"] == {"pairs": 1, "exact": 0.0, "within_one": 1.0}
+    assert s["judge_agreement"] == {"pairs": 1, "exact": 0.0, "within_one": 1.0, "labelled_against": "live",
+                                    "labellers": ["ai"]}
     assert s["latency_seconds"] == {"mean": 20.0, "p50": 20.0, "p95": 30.0} and s["total_tokens"] == 3000
     assert s["prompts"] == "v2" and s["model_override"] == "m"
     text = markdown("final", s, cases)
