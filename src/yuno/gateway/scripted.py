@@ -45,6 +45,21 @@ def pick_turn(turns: list[dict[str, Any]], index: int) -> dict[str, Any]:
     return {"text": "Done."}
 
 
+def _text_of(content: Any) -> str:
+    if isinstance(content, str):
+        return content
+    return "\n".join(b.get("text", "") for b in content or [] if isinstance(b, dict) and b.get("type") == "text")
+
+
+def prompt_capture(body: dict[str, Any]) -> dict[str, str]:
+    """What the platform sent at the start of a Step (system prompt + first user message), for tests only.
+
+    Scripted mode exists only in tests, so recording it never stores live model traffic. emit() redacts it.
+    """
+    first_user = next((m for m in body.get("messages", []) if m.get("role") == "user"), {})
+    return {"system": _text_of(body.get("system")), "user": _text_of(first_user.get("content"))}
+
+
 def render_turn(turn: dict[str, Any], body: dict[str, Any], model: str) -> dict[str, Any]:
     tools = body.get("tools", [])
     calls = turn.get("tools") or ([turn] if "tool" in turn else [])
