@@ -81,8 +81,14 @@ Slices add rows as they are built.
 | S2-AC5 | `tests/integration/test_s2_approvals.py::test_s2_ac5_rejection_records_reason_and_follows_rejection_edge` | integration | passing |
 | S2-AC6 | `tests/integration/test_s2_approvals.py::test_s2_ac6_expired_action_ends_run_and_never_executes` | integration | passing |
 | S2-AC7 | `tests/integration/test_s2_approvals.py::test_s2_ac7_out_of_policy_proposals_are_refused`, `::test_s2_ac7_sixth_merchant_in_a_run_is_refused`; `tests/unit/test_s2_s7_units.py::test_s2_ac7_guardrail_refusals`, `::test_s2_ac7_guardrail_allows_a_merchant_already_in_the_run` | integration, unit | passing |
-| S2 (hashing, `approval` edges, routing DB isolation) | `tests/unit/test_s2_s7_units.py::test_s2_canonical_args_ignore_key_order_and_number_form`, `::test_s2_hash_changes_with_any_argument`, `::test_s2_idempotency_key_derives_from_run_and_hash`, `::test_s2_approval_field_is_allowed_only_after_a_proposing_agent`, `::test_s2_only_the_routing_service_holds_its_database_url` | unit | passing |
+| S2 (hashing, `approval` edges, routing DB isolation) | `tests/unit/test_s2_s7_units.py::test_s2_canonical_args_ignore_key_order_and_number_form`, `::test_s2_hash_changes_with_any_argument`, `::test_s2_approval_field_is_allowed_only_after_a_proposing_agent`, `::test_s2_only_the_routing_service_holds_its_database_url` | unit | passing |
+| ISS-030 | `tests/integration/test_s2_issues.py::test_iss030_approved_then_cancelled_never_executes`, `::test_iss030_sibling_expiry_stops_an_approved_action` | integration | passing |
+| ISS-031 (S2-AC4 race) | `tests/integration/test_s2_issues.py::test_s2_ac4_iss031_concurrent_duplicate_key_returns_the_original` | integration | passing |
+| ISS-032 (S2-AC4 race) | `tests/integration/test_s2_issues.py::test_s2_ac4_iss032_stale_executor_cannot_overwrite_the_claim_holder` | integration | passing |
+| ISS-033 | `tests/integration/test_s2_issues.py::test_iss033_decision_must_name_the_hash_the_approver_saw` | integration | passing |
+| ISS-034 | `tests/integration/test_s2_issues.py::test_iss034_a_rejected_proposal_repeated_in_a_later_step_is_refused`; `tests/unit/test_s2_s7_units.py::test_s2_idempotency_key_derives_from_run_step_and_hash` | integration, unit | passing |
+| S2 (rejection edge required, seeds valid) | `tests/unit/test_s2_s7_units.py::test_s2_a_proposing_node_needs_a_rejection_edge`, `::test_s2_seeded_decline_triage_is_valid` | unit | passing |
 | S7-AC1 | `tests/integration/test_s7_roles.py::test_s7_ac1_only_approvers_can_decide` | integration | passing |
-| S7-AC2 | `tests/integration/test_s7_roles.py::test_s7_ac2_cannot_approve_own_run` | integration | passing |
+| S7-AC2 | `tests/integration/test_s7_roles.py::test_s7_ac2_cannot_approve_own_run` (X-Roles), `::test_s7_ac2_cannot_approve_own_run_with_seeded_roles` (LOCAL_USERS), `::test_s7_ac2_schedule_creator_cannot_approve_its_runs` | integration | passing |
 | S7-AC3 | `tests/integration/test_s7_roles.py::test_s7_ac3_approval_records_who_when_and_hash` | integration | passing |
 | S7-AC4 | `tests/unit/test_s2_s7_units.py::test_s7_ac4_api_and_web_publish_only_on_localhost`, `::test_s7_ac4_tunnel_targets_only_the_ingress_port` | unit | passing |
