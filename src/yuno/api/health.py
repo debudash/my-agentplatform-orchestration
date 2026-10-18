@@ -13,7 +13,7 @@ import httpx
 from yuno.settings import get_settings
 
 CACHE_SECONDS = 2.0
-_cached: tuple[float, str] | None = None
+_cached: tuple[float, str, float | None] | None = None
 _refreshing: asyncio.Task | None = None
 _client: httpx.AsyncClient | None = None
 
@@ -24,10 +24,11 @@ async def _refresh() -> None:
     _client = _client or httpx.AsyncClient(base_url=get_settings().gateway_url, timeout=3.0)
     try:
         r = await _client.get("/healthz")
-        mode = r.json().get("mode", "unknown") if r.status_code == 200 else "unreachable"
+        body = r.json() if r.status_code == 200 else {}
+        mode, ledger = (body.get("mode", "unknown"), body.get("spend_today_usd")) if body else ("unreachable", None)
     except httpx.HTTPError:
-        mode = "unreachable"
-    _cached = (time.monotonic(), mode)
+        mode, ledger = "unreachable", None
+    _cached = (time.monotonic(), mode, ledger)
 
 
 async def gateway_mode() -> str:
@@ -39,3 +40,17 @@ async def gateway_mode() -> str:
     if _cached is None and _refreshing is not None:  # only the first call after start waits for an answer
         await asyncio.shield(_refreshing)
     return _cached[1] if _cached else "unknown"
+
+
+def gateway_ledger_spend() -> float | None:
+    """Today's live spend in the gateway's ledger at its last health check, or None if it hasn't answered."""
+    return _cached[2] if _cached else None
+
+
+def budget_spend(database_usd: float, ledger_usd: float | None) -> float:
+    """Today's live spend as the daily budget counts it: the larger of the database and the gateway's ledger."""
+    # ISS-126: Ops showed only this database's live calls, while the gateway checks the budget against the larger
+    # of that and its spend ledger, which also holds live calls made by the test project (eval recordings) whose
+    # database is dropped afterwards. Root cause: the panel had no view of the ledger. The gateway's /healthz now
+    # reports the ledger total, and the panel shows the same maximum the budget check uses.
+    return max(database_usd, ledger_usd or 0.0)

@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from yuno.api import schemas
 from yuno.api.app import db
-from yuno.api.health import gateway_mode
+from yuno.api.health import budget_spend, gateway_ledger_spend, gateway_mode
 from yuno.domain.models import RunStatus, TelegramStatus
 from yuno.gateway.pricing import PRICES
 from yuno.settings import get_settings
@@ -171,8 +171,9 @@ async def ops_summary(session: AsyncSession = Depends(db, scope="function")) -> 
     return schemas.OpsSummary(
         queue_depth=r["queue_depth"], runs_queued=r["runs_queued"], runs_running=r["runs_running"],
         runs_awaiting_approval=r["runs_awaiting_approval"], pending_approvals=r["pending_approvals"],
-        pending_memories=r["pending_memories"], spend_today_usd=float(r["spend"]), metered_today_usd=float(r["metered"]),
+        pending_memories=r["pending_memories"], metered_today_usd=float(r["metered"]),
         daily_budget_usd=settings.daily_budget_usd, model_mode=await gateway_mode(),
+        spend_today_usd=budget_spend(float(r["spend"]), gateway_ledger_spend()),
         recent_terminations=[schemas.Termination.model_validate(t) for t in _json(r["terminations"])],
         next_schedules=[schemas.NextFire.model_validate(f) for f in _json(r["next_fires"])],
         telegram=TelegramStatus(configured=bool(reported.get("telegram_configured")),

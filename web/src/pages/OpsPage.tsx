@@ -23,7 +23,7 @@ export default function OpsPage() {
     ["Awaiting approval", ops.runs_awaiting_approval, "Runs"],
     ["Pending approvals", ops.pending_approvals, "Proposed Actions"],
     ["Pending memories", ops.pending_memories, "to review"],
-    ["Spend today", `$${ops.spend_today_usd.toFixed(2)}`, `of $${ops.daily_budget_usd.toFixed(2)} (${budgetPct.toFixed(0)}%)`],
+    ["Spend today", `$${ops.spend_today_usd.toFixed(ops.spend_today_usd < 1 ? 4 : 2)}`, `of $${ops.daily_budget_usd.toFixed(2)} (${budgetPct.toFixed(0)}%)`],
     ["Model mode", ops.model_mode, `metered today $${ops.metered_today_usd.toFixed(4)}`],
   ];
   return (

@@ -88,8 +88,10 @@ class GatewayRefusal(Exception):
 
 
 @app.get("/healthz")
-async def healthz() -> dict[str, str]:
-    return {"status": "ok", "mode": settings.effective_gateway_mode}
+async def healthz() -> dict[str, Any]:
+    # ISS-126: the ledger's total is reported so the ops panel shows what the daily budget counts.
+    return {"status": "ok", "mode": settings.effective_gateway_mode,
+            "spend_today_usd": SpendLedger(settings.spend_ledger_dir).spent()}
 
 
 @app.get("/readyz")

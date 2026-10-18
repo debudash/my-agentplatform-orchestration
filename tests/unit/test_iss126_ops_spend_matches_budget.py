@@ -8,7 +8,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from yuno.api.routes_ops import budget_spend
+from yuno.api.health import budget_spend
 from yuno.gateway.spend import SpendLedger
 
 
