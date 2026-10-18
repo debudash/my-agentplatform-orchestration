@@ -464,6 +464,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/memories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Memories */
+        get: operations["list_memories_memories_get"];
+        put?: never;
+        /**
+         * Add Memory
+         * @description A human's fact is active at once (decision A8).
+         */
+        post: operations["add_memory_memories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/memories/{memory_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit Memory */
+        put: operations["edit_memory_memories__memory_id__put"];
+        post?: never;
+        /** Delete Memory */
+        delete: operations["delete_memory_memories__memory_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/memories/{memory_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide Memory
+         * @description Operators approve or reject a Pending Memory (D7). Only an approved fact ever reaches a prompt.
+         */
+        post: operations["decide_memory_memories__memory_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -640,6 +699,20 @@ export interface components {
              */
             last_at: string;
         };
+        /**
+         * Decision
+         * @enum {string}
+         */
+        Decision: "approve" | "reject";
+        /** DecisionIn */
+        DecisionIn: {
+            decision: components["schemas"]["Decision"];
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
         /** Edge */
         Edge: {
             /** Id */
@@ -783,6 +856,77 @@ export interface components {
             model_calls_per_minute?: number | null;
             /** Daily Cost Usd */
             daily_cost_usd?: number | null;
+        };
+        /**
+         * MemoryIn
+         * @description A fact a human adds in the memory editor. Active immediately (decision A8).
+         */
+        MemoryIn: {
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** Fact */
+            fact: string;
+            /** Expires At */
+            expires_at?: string | null;
+        };
+        /** MemoryOut */
+        MemoryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            scope: components["schemas"]["MemoryScope"];
+            /** Agent Id */
+            agent_id: string | null;
+            /** Agent */
+            agent?: string | null;
+            /** Run Id */
+            run_id?: string | null;
+            /** Chat Key */
+            chat_key?: string | null;
+            /** Fact */
+            fact: string;
+            /** Source */
+            source: string;
+            /** Evidence */
+            evidence?: string | null;
+            status: components["schemas"]["MemoryStatus"];
+            /** Decided By */
+            decided_by?: string | null;
+            /** Expires At */
+            expires_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Injection Suspected
+             * @description The fact or evidence looks like an injection
+             * @default false
+             */
+            injection_suspected: boolean;
+        };
+        /**
+         * MemoryScope
+         * @enum {string}
+         */
+        MemoryScope: "run" | "conversation" | "agent";
+        /**
+         * MemoryStatus
+         * @enum {string}
+         */
+        MemoryStatus: "active" | "pending" | "rejected";
+        /** MemoryUpdate */
+        MemoryUpdate: {
+            /** Fact */
+            fact: string;
+            /** Expires At */
+            expires_at?: string | null;
         };
         /** Node */
         Node: {
@@ -2353,6 +2497,183 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChannelStatus"];
+                };
+            };
+        };
+    };
+    list_memories_memories_get: {
+        parameters: {
+            query?: {
+                agent_id?: string | null;
+                status?: components["schemas"]["MemoryStatus"] | null;
+                scope?: components["schemas"]["MemoryScope"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_memory_memories_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user"?: string | null;
+                "x-roles"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemoryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_memory_memories__memory_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user"?: string | null;
+                "x-roles"?: string | null;
+            };
+            path: {
+                memory_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemoryUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_memory_memories__memory_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user"?: string | null;
+                "x-roles"?: string | null;
+            };
+            path: {
+                memory_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_memory_memories__memory_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user"?: string | null;
+                "x-roles"?: string | null;
+            };
+            path: {
+                memory_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
