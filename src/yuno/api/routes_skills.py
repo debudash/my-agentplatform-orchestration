@@ -37,6 +37,13 @@ async def list_skills(session: AsyncSession = Depends(db, scope="function")) -> 
     return [await _out(session, s) for s in rows]
 
 
+@router.post("/validate", summary="The Tools a Skill mentions and the problems that would block saving it")
+async def validate_skill(spec: SkillSpec, session: AsyncSession = Depends(db, scope="function")) -> schemas.SkillCheck:
+    tools, problems = await catalog.check_skill(session, spec)
+    found = [schemas.ValidationProblem(element=p.element, message=p.message) for p in problems]
+    return schemas.SkillCheck(tools_mentioned=tools, problems=found)
+
+
 @router.post("", status_code=201)
 async def create_skill(spec: SkillSpec, session: AsyncSession = Depends(db, scope="function"),
                        principal: Principal = Depends(current_principal)) -> schemas.SkillOut:

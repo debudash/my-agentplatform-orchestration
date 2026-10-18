@@ -26,11 +26,17 @@ async def attached_to(session: AsyncSession, name: str) -> list[AgentSpec]:
     return [a for a in (await agent_specs(session)).values() if name in a.skills]
 
 
-async def save_skill(session: AsyncSession, spec: SkillSpec, skill_id: uuid.UUID | None = None) -> Skill:
+async def check_skill(session: AsyncSession, spec: SkillSpec) -> tuple[list[str], list[Problem]]:
+    """The Tools a Skill mentions, and why it can't be saved: script content, or a Tool an attached Agent lacks."""
     problems = text_problems(spec.body)
     tools = mentioned_tools(spec.body)
     for agent in await attached_to(session, spec.name):  # an edit must stay possible for every Agent using it
         problems += attachment_problems(agent, {spec.name: tools})
+    return tools, problems
+
+
+async def save_skill(session: AsyncSession, spec: SkillSpec, skill_id: uuid.UUID | None = None) -> Skill:
+    tools, problems = await check_skill(session, spec)
     if problems:
         raise CatalogError("skill is invalid", problems, status=422)
     if skill_id is None:

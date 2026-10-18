@@ -218,3 +218,8 @@ class SkillOut(BaseModel):
     tools_mentioned: list[str]
     attached_to: list[str]
     updated_at: datetime
+
+
+class SkillCheck(BaseModel):
+    tools_mentioned: list[str]
+    problems: list[ValidationProblem]
