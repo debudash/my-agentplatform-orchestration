@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { api, Schemas, streamUrl, TERMINAL } from "../api/client";
+import { useJaegerUrl } from "../components/jaeger";
 import ApprovalsPanel from "../components/ApprovalsPanel";
 import HandoffTrail from "../components/HandoffTrail";
 import RoutingDecisions, { describeRoute } from "../components/RoutingDecisions";
@@ -22,6 +23,7 @@ export default function RunPage() {
   const [events, setEvents] = useState<Ev[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const last = useRef(0);
+  const jaeger = useJaegerUrl();
   const load = () => api.GET("/runs/{run_id}", { params: { path: { run_id: id! } } }).then(({ data }) => setRun(data ?? null));
   useEffect(() => {
     load();
@@ -45,7 +47,9 @@ export default function RunPage() {
   return (
     <section>
       <h2>{run.workflow} <span className={`badge s-${run.status}`}>{run.status}</span> <small>{run.status_reason}</small></h2>
-      <p className="meta">trace {run.trace_id} · {run.tokens_in + run.tokens_out} tokens · ${run.cost_usd.toFixed(4)} · by {run.triggered_by}{" "}
+      <p className="meta">trace {run.trace_id}
+        {jaeger && run.trace_id && <> (<a href={`${jaeger}/trace/${run.trace_id}`} target="_blank" rel="noreferrer">view trace</a>)</>}
+        {" "}· {run.tokens_in + run.tokens_out} tokens · ${run.cost_usd.toFixed(4)} · by {run.triggered_by}{" "}
         {!TERMINAL.includes(run.status) && <button onClick={cancel}>Cancel</button>}
       </p>
       <h3>Steps</h3>
