@@ -1,5 +1,5 @@
 # merchant_issue: Through the Workflow: the Analyst finds M-09 on PRV_D, the Reviewer approves, the Operator proposes ...
-version: 1
+version: 2
 id: merchant-issue-04
 split: test
 category: merchant_issue

@@ -1,10 +1,11 @@
-# feedback_loop: M-13's moderate fault on PRV_A is easy to misread as a PRV_A issue on a first pass; the Reviewer's c...
-version: 1
+# feedback_loop: M-13's moderate fault sits behind PRV_A, so the provider view looks like a PRV_A issue; the first an...
+version: 2
 id: feedback-loop-02
 split: test
 category: feedback_loop
-description: M-13's moderate fault on PRV_A is easy to misread as a PRV_A issue on a first pass; the Reviewer's check
-  should catch it (a loop), but live loops are emergent, so zero or more are accepted.
+description: M-13's moderate fault sits behind PRV_A, so the provider view looks like a PRV_A issue; the first analysis
+  is genuinely ambiguous until it is broken down by Merchant. Graded on the outcome and the Reviewer's feedback (rubric);
+  a rejection loop is possible but not forced.
 seed: 4214
 fault: {kind: merchant_issue, provider: PRV_A, merchant: M-13, code: do_not_honor, rate: 0.45, minutes: 60}
 target: {kind: workflow, name: Decline triage}
@@ -14,7 +15,6 @@ expected:
   proposed_action: none
   final_status: completed
   affected_merchants: [M-13]
-  min_review_loops: 0
 limits: {max_steps: 4, max_wall_seconds: 300, max_cost_usd: 0.25, max_tokens: 300000}
 rubric: triage-v1
 script:

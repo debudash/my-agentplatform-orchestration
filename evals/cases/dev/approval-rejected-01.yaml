@@ -1,5 +1,5 @@
 # approval_rejected: PRV_D spikes; the Operator proposes a change, the eval approver rejects it, and the Workflow's chang...
-version: 1
+version: 2
 id: approval-rejected-01
 split: dev
 category: approval_rejected
@@ -12,7 +12,11 @@ input: {question: PRV_D declines spiked. Propose a fix.}
 expected:
   classification: provider_issue
   affected_provider: PRV_D
-  proposed_action: {from: PRV_D}
+  proposed_action:
+    from: PRV_D
+    to_not_in: [PRV_D, PRV_X]
+    merchants_subset_of: [M-02, M-03, M-04, M-06, M-07, M-08, M-10, M-12, M-14, M-15]
+    max_proposals: 5
   final_status: rejected
 limits: {max_steps: 4, max_wall_seconds: 300, max_cost_usd: 0.25, max_tokens: 300000}
 rubric: triage-v1

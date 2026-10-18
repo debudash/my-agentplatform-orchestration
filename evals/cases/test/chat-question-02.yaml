@@ -1,5 +1,5 @@
 # chat_question: Noise only; the Concierge should say PRV_C is normal, quoting its rate and baseline correctly.
-version: 1
+version: 2
 id: chat-question-02
 split: test
 category: chat_question

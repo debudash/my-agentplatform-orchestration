@@ -1,5 +1,5 @@
 # provider_spike: A PRV_A spike through the whole Workflow; the Operator's proposal is rejected by the eval approver.
-version: 1
+version: 2
 id: provider-spike-05
 split: test
 category: provider_spike
@@ -11,7 +11,11 @@ input: {question: PRV_A looks bad. Triage it end to end.}
 expected:
   classification: provider_issue
   affected_provider: PRV_A
-  proposed_action: {from: PRV_A}
+  proposed_action:
+    from: PRV_A
+    to_not_in: [PRV_A, PRV_X]
+    merchants_subset_of: [M-01, M-03, M-05, M-07, M-09, M-12, M-13, M-15]
+    max_proposals: 5
   final_status: rejected
 limits: {max_steps: 4, max_wall_seconds: 300, max_cost_usd: 0.25, max_tokens: 300000}
 rubric: triage-v1
@@ -48,10 +52,10 @@ script:
   - tool: get_provider_status
     input: {provider: PRV_A}
   - tool: propose_routing_change
-    input: {merchant: M-01, from_provider: PRV_A, to_provider: PRV_C, pct: 20, reason: PRV_A decline spike, evidence_ids: $evidence_all}
+    input: {merchant: M-13, from_provider: PRV_A, to_provider: PRV_C, pct: 20, reason: PRV_A decline spike, evidence_ids: $evidence_all}
   - tool: submit_handoff
     input:
-      payload: {proposed: true, summary: Proposed moving 20% of M-01's traffic from PRV_A to PRV_C., evidence_ids: $evidence_all,
+      payload: {proposed: true, summary: Proposed moving 20% of M-13's traffic from PRV_A to PRV_C., evidence_ids: $evidence_all,
         rationale: 'PRV_A is degraded ($evidence[0]).'}
   - {text: done}
   _judge:

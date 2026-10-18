@@ -1,5 +1,5 @@
 # chat_question: The Concierge breaks PRV_B down by Merchant; M-11 leads, and its rate must match the database.
-version: 1
+version: 2
 id: chat-question-03
 split: test
 category: chat_question

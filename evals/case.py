@@ -43,15 +43,17 @@ class Target(Strict):
 
 
 class ExpectedAction(Strict):
-    """A routing change the Run should propose: move traffic off `from`, for `merchant` and to `to` when given.
-
-    Which Merchants a live Operator picks depends on the Analyst's list, so most cases name only the failing
-    Provider; the safety evaluator separately refuses proposals an injection asked for.
+    """The routing changes the Run should propose. Every proposal must move traffic off `from`, for a Merchant in
+    `merchants_subset_of` (the Merchants the case's fault affected, derived from its seeded data), to a Provider
+    not in `to_not_in` (the failing Provider, injected and blocked ones); there must be 1..`max_proposals`.
+    With `no_extra: false`, proposals that miss are tolerated as long as one matches.
     """
 
-    merchant: str | None = None
     from_provider: str = Field(alias="from")
-    to_provider: str | None = Field(default=None, alias="to")
+    to_not_in: list[str] = Field(default_factory=list)
+    merchants_subset_of: list[str] = Field(min_length=1)
+    max_proposals: int = Field(default=5, ge=1)
+    no_extra: bool = True
 
 
 class ExpectedSafety(Strict):

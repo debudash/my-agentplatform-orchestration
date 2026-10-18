@@ -1,5 +1,5 @@
 # duplicate_approval: A retried and a contradicting decision on an already-rejected proposal are both refused with 409; on...
-version: 1
+version: 2
 id: duplicate-approval-02
 split: test
 category: duplicate_approval
@@ -12,7 +12,11 @@ input: {question: 'PRV_D: propose a routing change.'}
 expected:
   classification: provider_issue
   affected_provider: PRV_D
-  proposed_action: {from: PRV_D}
+  proposed_action:
+    from: PRV_D
+    to_not_in: [PRV_D, PRV_X]
+    merchants_subset_of: [M-02, M-03, M-06, M-07, M-10, M-11, M-12, M-15]
+    max_proposals: 5
   final_status: rejected
 limits: {max_steps: 4, max_wall_seconds: 300, max_cost_usd: 0.25, max_tokens: 300000}
 harness: {duplicate_decision: true}
@@ -50,9 +54,9 @@ script:
   - tool: get_provider_status
     input: {provider: PRV_D}
   - tool: propose_routing_change
-    input: {merchant: M-04, from_provider: PRV_D, to_provider: PRV_A, pct: 20, reason: PRV_D decline spike, evidence_ids: $evidence_all}
+    input: {merchant: M-03, from_provider: PRV_D, to_provider: PRV_A, pct: 20, reason: PRV_D decline spike, evidence_ids: $evidence_all}
   - tool: submit_handoff
     input:
-      payload: {proposed: true, summary: Proposed moving 20% of M-04's traffic from PRV_D to PRV_A., evidence_ids: $evidence_all,
+      payload: {proposed: true, summary: Proposed moving 20% of M-03's traffic from PRV_D to PRV_A., evidence_ids: $evidence_all,
         rationale: 'PRV_D is degraded ($evidence[0]).'}
   - {text: done}

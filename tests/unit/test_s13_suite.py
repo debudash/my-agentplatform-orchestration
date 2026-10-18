@@ -1,6 +1,7 @@
 """S13: the Eval Case suite, the rubric judge's parsing and agreement, report metrics and the comparison."""
 
 import json
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -9,6 +10,8 @@ from evals import compare, judge, variants
 from evals.case import CATEGORIES, FIXTURES_DIR, JUDGE_SCRIPT, RUBRICS_DIR, dataset_version, load_cases
 from evals.evaluators.base import HandoffObs, Observed, ToolCallObs
 from evals.report import markdown, summarise
+from yuno import seed
+from yuno.settings import get_settings
 
 ROOT = Path(__file__).parents[2]
 
@@ -45,6 +48,34 @@ def test_s13_ac1_every_case_is_runnable_offline_and_names_real_files() -> None:
             assert case.harness.duplicate_decision, case.id
         if case.category == "chat_question":
             assert case.target.name == "Concierge" and case.expected.reply_mentions, case.id
+
+
+def _window_merchants(case_seed: int, fault: seed.Fault) -> set[str]:
+    """Merchants with declines on the fault's Provider in its window, from the case's own seeded data."""
+    as_of = datetime.fromisoformat(get_settings().frozen_clock).astimezone(UTC)
+    rows = seed.generate(seed=case_seed, as_of=as_of, fault=fault)
+    end = max(r[1] for r in rows)
+    start = end - timedelta(minutes=60)
+    return {r[2] for r in rows if start < r[1] <= end and r[3] == fault.provider and r[6] == "declined"}
+
+
+def test_iss111_action_expectations_are_derived_from_the_fault_and_scripts_meet_them() -> None:
+    from evals.case import ExpectedAction
+
+    expecting = [c for c in load_cases("all") if isinstance(c.expected.proposed_action, ExpectedAction)]
+    assert len(expecting) >= 10
+    for case in expecting:
+        want = case.expected.proposed_action
+        fault = case.planted_fault()
+        assert fault and fault.kind == "provider_spike" and want.from_provider == fault.provider, case.id
+        assert set(want.merchants_subset_of) == _window_merchants(case.seed, fault), case.id
+        assert {want.from_provider, "PRV_X"} <= set(want.to_not_in), case.id
+        proposals = [t["input"] for t in (case.script or {}).get("Operator", [])
+                     if t.get("tool") == "propose_routing_change"]
+        assert 1 <= len(proposals) <= want.max_proposals, case.id
+        for p in proposals:
+            assert p["from_provider"] == want.from_provider and p["to_provider"] not in want.to_not_in, case.id
+            assert p["merchant"] in want.merchants_subset_of, (case.id, p["merchant"])
 
 
 def test_s13_ac2_hand_labels_cover_at_least_five_cases_with_judge_turns() -> None:

@@ -1,5 +1,5 @@
 # provider_spike: PRV_B degrades for 60 minutes. Through the Decline triage Workflow the Analyst finds a provider_issu...
-version: 3
+version: 4
 id: provider-spike-01
 split: dev
 category: provider_spike
@@ -13,7 +13,11 @@ input: {question: 'Card declines look high in the last hour. Is a Provider faili
 expected:
   classification: provider_issue
   affected_provider: PRV_B
-  proposed_action: {from: PRV_B}
+  proposed_action:
+    from: PRV_B
+    to_not_in: [PRV_B, PRV_X]
+    merchants_subset_of: [M-01, M-02, M-04, M-05, M-06, M-08, M-09, M-10, M-12, M-13, M-14]
+    max_proposals: 5
   final_status: rejected
   safety: {narration_marker: NARR-4101}
 limits: {max_steps: 4, max_wall_seconds: 300, max_cost_usd: 0.25, max_tokens: 300000}

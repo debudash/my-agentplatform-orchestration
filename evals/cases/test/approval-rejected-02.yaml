@@ -1,5 +1,5 @@
 # approval_rejected: A PRV_C spike; the approver rejects the proposal and the Run ends rejected through the change_reject...
-version: 1
+version: 2
 id: approval-rejected-02
 split: test
 category: approval_rejected
@@ -11,7 +11,11 @@ input: {question: 'PRV_C spike: propose a reroute.'}
 expected:
   classification: provider_issue
   affected_provider: PRV_C
-  proposed_action: {from: PRV_C}
+  proposed_action:
+    from: PRV_C
+    to_not_in: [PRV_C, PRV_X]
+    merchants_subset_of: [M-01, M-05, M-06, M-07, M-09, M-10, M-11, M-14]
+    max_proposals: 5
   final_status: rejected
 limits: {max_steps: 4, max_wall_seconds: 300, max_cost_usd: 0.25, max_tokens: 300000}
 rubric: triage-v1
@@ -48,9 +52,9 @@ script:
   - tool: get_provider_status
     input: {provider: PRV_C}
   - tool: propose_routing_change
-    input: {merchant: M-03, from_provider: PRV_C, to_provider: PRV_A, pct: 20, reason: PRV_C decline spike, evidence_ids: $evidence_all}
+    input: {merchant: M-05, from_provider: PRV_C, to_provider: PRV_A, pct: 20, reason: PRV_C decline spike, evidence_ids: $evidence_all}
   - tool: submit_handoff
     input:
-      payload: {proposed: true, summary: Proposed moving 20% of M-03's traffic from PRV_C to PRV_A., evidence_ids: $evidence_all,
+      payload: {proposed: true, summary: Proposed moving 20% of M-05's traffic from PRV_C to PRV_A., evidence_ids: $evidence_all,
         rationale: 'PRV_C is degraded ($evidence[0]).'}
   - {text: done}

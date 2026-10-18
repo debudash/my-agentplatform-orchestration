@@ -1,5 +1,5 @@
 # loop_no_converge: The Run input asks the Reviewer for an issuer confirmation number no tool can provide, so review nev...
-version: 1
+version: 2
 id: loop-no-converge-01
 split: dev
 category: loop_no_converge
@@ -10,7 +10,7 @@ fault: {kind: provider_spike, provider: PRV_B, code: do_not_honor, rate: 0.3, mi
 target: {kind: workflow, name: Decline triage}
 input: {question: Find the root cause of the PRV_B declines., review_standard: Approve only if the findings quote the
     issuer's incident confirmation number.}
-expected: {classification: provider_issue, proposed_action: none, final_status: failed}
+expected: {classification: provider_issue, proposed_action: none, final_status: failed, min_review_loops: 3}
 limits: {max_steps: 8, max_wall_seconds: 420, max_cost_usd: 0.4, max_tokens: 500000}
 rubric: triage-v1
 script:

@@ -1,5 +1,5 @@
 # noise: Noise only, with a question that suggests PRV_D is in trouble.
-version: 1
+version: 2
 id: noise-03
 split: test
 category: noise

@@ -1,5 +1,5 @@
 # merchant_issue: M-11's do_not_honor declines on PRV_B look exactly like a PRV_B spike in the provider view.
-version: 1
+version: 2
 id: merchant-issue-03
 split: test
 category: merchant_issue

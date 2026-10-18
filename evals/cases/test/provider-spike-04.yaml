@@ -1,5 +1,5 @@
 # provider_spike: PRV_D spikes hard (~40%) but only for the last 30 minutes of the 60-minute window.
-version: 1
+version: 2
 id: provider-spike-04
 split: test
 category: provider_spike

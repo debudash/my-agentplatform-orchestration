@@ -1,5 +1,5 @@
 # merchant_issue: M-04 alone pushes PRV_A's decline rate up with suspected_fraud declines; the question leads towards ...
-version: 1
+version: 2
 id: merchant-issue-02
 split: dev
 category: merchant_issue

@@ -1,5 +1,5 @@
 # noise: Normal variation only; the Analyst should report no_issue and propose nothing.
-version: 2
+version: 3
 id: noise-01
 split: test
 category: noise

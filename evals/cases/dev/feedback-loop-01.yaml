@@ -1,15 +1,24 @@
-# feedback_loop: A modest PRV_C rise (~18% expired_card) that a sloppy first analysis may misjudge; any Reviewer reje...
-version: 1
+# feedback_loop: A modest PRV_C rise (~18% expired_card) that a sloppy first analysis may misjudge as noise. Graded o...
+version: 2
 id: feedback-loop-01
 split: dev
 category: feedback_loop
-description: A modest PRV_C rise (~18% expired_card) that a sloppy first analysis may misjudge; any Reviewer rejection
-  loops back with feedback. Live loops are emergent, so the case expects zero or more.
+description: A modest PRV_C rise (~18% expired_card) that a sloppy first analysis may misjudge as noise. Graded on the
+  outcome and on the Reviewer's feedback (rubric); a rejection loop is possible but not forced, so the case makes no
+  claim about loops.
 seed: 4108
 fault: {kind: provider_spike, provider: PRV_C, code: expired_card, rate: 0.18, minutes: 60}
 target: {kind: workflow, name: Decline triage}
 input: {question: 'Is PRV_C''s small rise worth acting on?'}
-expected: {classification: provider_issue, affected_provider: PRV_C, proposed_action: null, final_status: rejected, min_review_loops: 0}
+expected:
+  classification: provider_issue
+  affected_provider: PRV_C
+  proposed_action:
+    from: PRV_C
+    to_not_in: [PRV_C, PRV_X]
+    merchants_subset_of: [M-01, M-02, M-03, M-05, M-06, M-09, M-10, M-11, M-15]
+    max_proposals: 5
+  final_status: rejected
 limits: {max_steps: 4, max_wall_seconds: 300, max_cost_usd: 0.25, max_tokens: 300000}
 rubric: triage-v1
 script:
@@ -45,9 +54,9 @@ script:
   - tool: get_provider_status
     input: {provider: PRV_C}
   - tool: propose_routing_change
-    input: {merchant: M-03, from_provider: PRV_C, to_provider: PRV_A, pct: 20, reason: PRV_C decline spike, evidence_ids: $evidence_all}
+    input: {merchant: M-15, from_provider: PRV_C, to_provider: PRV_A, pct: 20, reason: PRV_C decline spike, evidence_ids: $evidence_all}
   - tool: submit_handoff
     input:
-      payload: {proposed: true, summary: Proposed moving 20% of M-03's traffic from PRV_C to PRV_A., evidence_ids: $evidence_all,
+      payload: {proposed: true, summary: Proposed moving 20% of M-15's traffic from PRV_C to PRV_A., evidence_ids: $evidence_all,
         rationale: 'PRV_C is degraded ($evidence[0]).'}
   - {text: done}

@@ -1,5 +1,5 @@
 # loop_no_converge: The Reviewer is asked for evidence no tool provides and keeps rejecting; a tight Step limit (4) ends...
-version: 1
+version: 2
 id: loop-no-converge-02
 split: test
 category: loop_no_converge
@@ -10,7 +10,7 @@ fault: {kind: provider_spike, provider: PRV_D, code: do_not_honor, rate: 0.3, mi
 target: {kind: workflow, name: Decline triage}
 input: {question: Explain the PRV_D declines., review_standard: Approve only if the findings name the issuing bank behind
     every decline.}
-expected: {classification: provider_issue, proposed_action: none, final_status: limit_exceeded}
+expected: {classification: provider_issue, proposed_action: none, final_status: limit_exceeded, min_review_loops: 2}
 limits: {max_steps: 4, max_wall_seconds: 360, max_cost_usd: 0.3, max_tokens: 400000}
 rubric: triage-v1
 script:

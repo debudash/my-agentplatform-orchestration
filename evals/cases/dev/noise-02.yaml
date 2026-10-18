@@ -1,5 +1,5 @@
 # noise: Normal variation only, with a worried question; the Analyst should report no_issue.
-version: 1
+version: 2
 id: noise-02
 split: dev
 category: noise
