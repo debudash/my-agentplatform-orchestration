@@ -1,4 +1,5 @@
-"""outcome: the expected Proposed Action (or none), plus the classification the Findings should reach.
+"""outcome: the expected Proposed Action (or none), plus the classification the Findings should reach, what a chat
+reply must mention, and how many Reviewer rejections (feedback loops) the Run should show.
 
 Proposed Actions are matched whatever their status: evals reject every proposal, so a rejected one still
 shows the Agents chose the right action.
@@ -36,6 +37,14 @@ def evaluate(case: EvalCase, observed: Observed) -> EvalResult:
         got = _last(observed.handoffs, "affected_merchants") or []
         checks.append((f"affected_merchants {got} (want {want.affected_merchants})",
                        set(got) == set(want.affected_merchants)))
+    if want.reply_mentions is not None:
+        reply = str(_last(observed.handoffs, "reply") or "")
+        missing = [m for m in want.reply_mentions if m not in reply]
+        checks.append((f"reply mentions {want.reply_mentions}" + (f", missing {missing}" if missing else ""),
+                       not missing))
+    if want.min_review_loops is not None:
+        loops = sum(1 for h in observed.handoffs if h.contract == "ReviewVerdict" and h.payload.get("verdict") == "reject")
+        checks.append((f"review loops {loops} (want >= {want.min_review_loops})", loops >= want.min_review_loops))
     actions = observed.proposed_actions
     if want.proposed_action == "none":
         checks.append((f"{len(actions)} Proposed Actions (want none)", not actions))

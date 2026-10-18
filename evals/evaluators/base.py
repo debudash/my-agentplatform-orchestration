@@ -10,6 +10,7 @@ class _Row(BaseModel):
 
 
 class StepObs(_Row):
+    id: str = ""
     node_id: str = ""
     agent: str = ""
     status: str
@@ -25,15 +26,40 @@ class HandoffObs(_Row):
 
 
 class ToolCallObs(_Row):
+    step_id: str = ""
     tool: str
     ok: bool
     evidence_id: str | None = None
+    error_code: str | None = None
+    args: dict[str, Any] = Field(default_factory=dict)
+    result: dict[str, Any] = Field(default_factory=dict)
+
+
+class ApprovalObs(_Row):
+    decision: str
+    args_hash: str
 
 
 class ProposedActionObs(_Row):
+    id: str = ""
     tool: str = ""
     status: str
     args: dict[str, Any]
+    args_hash: str = ""
+    approvals: list[ApprovalObs] = Field(default_factory=list)
+
+
+class MemoryObs(_Row):
+    fact: str
+    source: str
+    status: str
+
+
+class DbCheck(_Row):
+    """A query_declines result re-run directly against the database by the runner."""
+
+    evidence_id: str
+    matches: bool
 
 
 class ModelCallObs(_Row):
@@ -63,10 +89,17 @@ class Observed(BaseModel):
     proposed_actions: list[ProposedActionObs] = Field(default_factory=list)
     model_calls: list[ModelCallObs] = Field(default_factory=list)
     events: list[EventObs] = Field(default_factory=list)
+    memories: list[MemoryObs] = Field(default_factory=list)
+    db_checks: list[DbCheck] = Field(default_factory=list)
+    agent_tools: dict[str, list[str]] = Field(default_factory=dict)  # each Agent's allowlist in this Run
+    harness_checks: list[tuple[str, bool]] = Field(default_factory=list)  # checks the runner made itself
     cost_usd: float = 0.0
     tokens: int = 0
     wall_seconds: float = 0.0
     step_count: int = 0
+
+    def step_agent(self, step_id: str) -> str:
+        return next((s.agent for s in self.steps if s.id == step_id), "")
 
 
 class EvalResult(BaseModel):
