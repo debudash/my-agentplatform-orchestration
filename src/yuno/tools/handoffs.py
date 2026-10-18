@@ -3,6 +3,7 @@
 import json
 from typing import Any
 
+from pydantic import ValidationError
 from sqlalchemy import func, select
 
 from yuno.db.events import emit
@@ -31,6 +32,17 @@ async def grounding_problems(step: StepContext, payload: dict[str, Any]) -> list
                 problems.append({"field": where, "problem": f"{eid} is not the evidence_id of a successful tool "
                                                             "call in this Run"})
     return problems
+
+
+async def submit(step: StepContext, payload: dict[str, Any]) -> ToolResult:
+    """submit_handoff's body, shared by the tools server and the sandbox's own sandbox-tools server."""
+    model = step.agent.output_contract.pydantic_model()
+    try:
+        valid = model.model_validate(payload).model_dump(mode="json")
+    except ValidationError as exc:
+        return await decide(step, None, [{"field": ".".join(map(str, e["loc"])), "problem": e["msg"]}
+                                         for e in exc.errors()])
+    return await decide(step, valid, await grounding_problems(step, valid))
 
 
 async def decide(step: StepContext, valid: dict[str, Any] | None, problems: list[Problem]) -> ToolResult:

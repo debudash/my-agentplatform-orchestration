@@ -9,9 +9,10 @@ from sqlalchemy import select
 
 from yuno.db.models import Approval, ProposedAction, ToolCall
 from yuno.db.session import session_scope
-from yuno.domain.models import ProposedActionStatus, RoutingChange
+from yuno.domain.models import ArtifactRelease, ProposedActionStatus, RoutingChange
 from yuno.executor.proposals import args_hash, canonical_args
 from yuno.settings import get_settings
+from yuno.tools import artifacts
 
 
 def routing_guardrail(change: RoutingChange, run_merchants: set[str], *, max_pct: float, blocked: set[str],
@@ -71,3 +72,16 @@ async def check_routing_change(run_id: uuid.UUID, change: RoutingChange, evidenc
                                 blocked=s.blocked_provider_set, max_merchants=s.max_merchants_per_run)
     return (refusal or await evidence_problem(run_id, evidence_ids)
             or await previously_rejected(run_id, args_hash(canonical_args(change))))
+
+
+async def check_artifact_release(run_id: uuid.UUID, artifact_id: uuid.UUID, reason: str,
+                                 evidence_ids: list[str]) -> tuple[ArtifactRelease | None, str | None]:
+    """Every guardrail on releasing a sandboxed artifact (S11-AC3): staged in this Run, not released yet, approved by
+    a review of exactly this content, cited evidence, not already rejected. The release pins the artifact's hash."""
+    artifact, refusal = await artifacts.release_problem(run_id, artifact_id)
+    if artifact is None or refusal is not None:
+        return None, refusal
+    release = ArtifactRelease(artifact_id=artifact.id, name=artifact.name, sha256=artifact.sha256, reason=reason)
+    refusal = (await evidence_problem(run_id, evidence_ids)
+               or await previously_rejected(run_id, args_hash(canonical_args(release))))
+    return (None, refusal) if refusal else (release, None)
