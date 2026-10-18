@@ -59,4 +59,9 @@ async def test_s0_ac4_openapi_contract_is_exported(api: httpx.AsyncClient) -> No
     live = (await api.get("/openapi.json")).json()
     exported = json.loads(Path("docs/openapi.json").read_text(encoding="utf-8")) if Path("docs/openapi.json").exists() \
         else json.loads((Path(__file__).parents[2] / "docs" / "openapi.json").read_text(encoding="utf-8"))
-    assert set(exported["paths"]) == set(live["paths"]), "run `make openapi` and commit docs/openapi.json"
+    # S0 review (fixed in S12): comparing paths alone let a changed schema or parameter go unexported.
+    assert _normalised(exported) == _normalised(live), "run `make openapi` and commit docs/openapi.json"
+
+
+def _normalised(doc: dict) -> str:
+    return json.dumps(doc, sort_keys=True, separators=(",", ":"))
