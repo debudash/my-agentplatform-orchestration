@@ -10,7 +10,7 @@ export const EVENT_TYPES = [
   "handoff_reminder", "routed", "step_finished", "run_finished", "awaiting_approval", "limit_hit",
   "loop_exhausted", "cancel_requested", "budget_exceeded", "cassette_miss", "action_proposed",
   "action_approved", "action_rejected", "action_executed", "action_expired", "skill_loaded", "watchdog",
-  "guardrail_blocked", "action_failed", "action_retry", "approval_resolved",
+  "guardrail_blocked", "action_failed", "action_retry", "action_cancelled", "approval_resolved",
 ];
 
 export default function RunPage() {
