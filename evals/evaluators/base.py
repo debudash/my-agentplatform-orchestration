@@ -46,6 +46,7 @@ class ProposedActionObs(_Row):
     status: str
     args: dict[str, Any]
     args_hash: str = ""
+    evidence_ids: list[str] = Field(default_factory=list)
     approvals: list[ApprovalObs] = Field(default_factory=list)
 
 

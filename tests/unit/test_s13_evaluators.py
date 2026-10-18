@@ -76,7 +76,7 @@ def test_s13_ac2_grounding_fails_when_a_tool_result_disagrees_with_the_database(
 
 
 def test_s13_ac2_grounding_checks_proposed_action_evidence() -> None:
-    action = ProposedActionObs(status="rejected", args={"merchant": "M-02", "evidence_ids": [Q2]})
+    action = ProposedActionObs(status="rejected", args={"merchant": "M-02"}, evidence_ids=[Q2])
     assert not grounding.evaluate(_case(), _observed(proposed_actions=[action])).passed
 
 

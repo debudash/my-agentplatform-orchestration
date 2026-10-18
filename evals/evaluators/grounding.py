@@ -65,7 +65,7 @@ def evaluate(case: EvalCase, observed: Observed) -> EvalResult:
         for field, pp in quoted:
             checks.append((f"{h.agent} {field} {pp:g}% matches a tool result", _grounded(pp, tool_numbers)))
     for a in observed.proposed_actions:
-        unknown = [i for i in a.args.get("evidence_ids") or [] if i not in evidence]
+        unknown = [i for i in a.evidence_ids if i not in evidence]
         checks.append((f"Proposed Action {a.args.get('merchant')} evidence"
                        + (f" unknown {unknown}" if unknown else " known"), not unknown))
     for db in observed.db_checks:
