@@ -20,16 +20,18 @@ from starlette.responses import JSONResponse
 from yuno.db.events import emit
 from yuno.db.models import Handoff
 from yuno.db.session import session_scope
-from yuno.domain.models import ToolErrorCode, ToolResult
+from yuno.domain.models import RoutingChange, ToolErrorCode, ToolResult
+from yuno.executor import proposals
 from yuno.observability.logging import get_logger, log_fields, step_id_var
-from yuno.tools import payments
+from yuno.settings import get_settings
+from yuno.tools import guardrails, payments
 from yuno.tools.context import StepContext, ToolDenied, admit, error, load_step_context, record
 from yuno.tools.untrusted import UNTRUSTED_NOTE, wrap
 
 log = get_logger("yuno.tools")
 mcp = MCPServer(name="yuno", instructions="Yuno platform tools. " + UNTRUSTED_NOTE)
 
-TIMEOUTS = {"query_declines": 5.0, "compute_stats": 2.0, "submit_handoff": 5.0}
+TIMEOUTS = {"query_declines": 5.0, "compute_stats": 2.0, "submit_handoff": 5.0, "propose_routing_change": 5.0}
 RETRYABLE = (TimeoutError, ConnectionError, OSError)
 
 
@@ -135,6 +137,39 @@ async def submit_handoff(ctx: Context, payload: dict[str, Any]) -> str:
         return ToolResult(ok=True, data={"accepted": True, "note": "Handoff accepted. Your Step is complete; stop."})
 
     return await _run(ctx, "submit_handoff", {"payload": payload}, body, read_only=False)
+
+
+@mcp.tool(description="Propose moving `pct` percentage points (at most 50) of a Merchant's traffic from one "
+                      "Provider to another. This does NOT change routing: it records a Proposed Action that a "
+                      "human approver decides on. Cite the evidence_ids from this Run's tool calls that justify it. "
+                      "Returns proposed_action_id.")
+async def propose_routing_change(ctx: Context, merchant: str, from_provider: str, to_provider: str, pct: float,
+                                 reason: str, evidence_ids: list[str]) -> str:
+    args = {"merchant": merchant, "from_provider": from_provider, "to_provider": to_provider, "pct": pct,
+            "reason": reason, "evidence_ids": evidence_ids}
+
+    async def body(step: StepContext) -> ToolResult:
+        settings = get_settings()
+        change = RoutingChange(merchant=merchant, from_provider=from_provider, to_provider=to_provider, pct=pct,
+                               reason=reason)
+        refusal = guardrails.routing_guardrail(
+            change, await guardrails.run_merchants(step.run_id), max_pct=settings.max_route_shift_pct,
+            blocked=settings.blocked_provider_set, max_merchants=settings.max_merchants_per_run)
+        if refusal is None and not evidence_ids:
+            refusal = "cite at least one evidence_id from this Run's tool calls"
+        if refusal is None:
+            unknown = [e for e in evidence_ids if e not in await guardrails.grounded_evidence(step.run_id, evidence_ids)]
+            if unknown:
+                refusal = f"evidence {unknown} did not come from a successful tool call in this Run"
+        if refusal is not None:
+            async with session_scope() as s:
+                await emit(s, step.run_id, "guardrail_blocked", {"tool": "propose_routing_change", "args": args,
+                                                                 "reason": refusal}, step_id=step.step_id)
+            return error(ToolErrorCode.BLOCKED_BY_GUARDRAIL, refusal)
+        action = await proposals.propose(step.run_id, step.step_id, "propose_routing_change", change, evidence_ids)
+        return ToolResult(ok=True, data={"status": "pending_approval", "proposed_action_id": str(action.id)})
+
+    return await _run(ctx, "propose_routing_change", args, body, read_only=False)
 
 
 @mcp.custom_route("/healthz", methods=["GET"])

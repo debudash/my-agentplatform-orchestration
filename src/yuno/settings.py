@@ -11,7 +11,6 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     database_url: str = "postgresql+asyncpg://yuno:yuno@postgres:5432/platform"
-    routing_database_url: str = "postgresql+asyncpg://yuno:yuno@postgres:5432/routing"
     # The query tools connect with a role that can only SELECT from the payments schema.
     readonly_database_url: str = "postgresql+asyncpg://yuno_readonly:yuno_readonly@postgres:5432/platform"
 
@@ -59,6 +58,18 @@ class Settings(BaseSettings):
     worker_poll_seconds: float = 0.5
     lease_seconds: int = 30
     approval_ttl_hours: float = 24.0
+
+    # Routing Change guardrails, checked before a Proposed Action is created (S2-AC7).
+    max_route_shift_pct: float = Field(default=50.0, gt=0, le=100)
+    blocked_providers: str = "PRV_X"
+    max_merchants_per_run: int = Field(default=5, ge=1)
+    # Executor: attempts per Proposed Action before it is failed, and how long a claim lasts.
+    executor_max_attempts: int = Field(default=5, ge=1)
+    executor_lease_seconds: int = Field(default=60, ge=5)
+
+    @property
+    def blocked_provider_set(self) -> set[str]:
+        return {p.strip() for p in self.blocked_providers.split(",") if p.strip()}
 
     # Deterministic eval mode: seeded IDs and a frozen clock.
     eval_mode: bool = False

@@ -280,6 +280,7 @@ class RunState(Strict):
     loop_counts: dict[str, int] = Field(default_factory=dict)
     review_feedback: list[str] = Field(default_factory=list)
     approval_feedback: list[str] = Field(default_factory=list)
+    approval_wait_seconds: float = Field(default=0.0, description="Time spent awaiting approval; not wall-clock")
     memory: dict[str, Any] = Field(default_factory=dict)
     current_node: str | None = None
     outcome: str | None = None
@@ -369,7 +370,38 @@ class Decision(StrEnum):
 
 class DecisionIn(Strict):
     decision: Decision
-    reason: str = ""
+    reason: str = Field(default="", max_length=2000)
+
+
+# Tools that only ever create a Proposed Action. They always need an Approval, whatever the Interaction Rules say.
+SIDE_EFFECTING_TOOLS = frozenset({"propose_routing_change"})
+# When a Run resumes after its Proposed Actions are decided, edges out of the proposing node see the Handoff
+# payload plus this field: "approved" (all executed) or "rejected" (any rejected).
+APPROVAL_FIELD = "approval"
+APPROVAL_VALUES = ("approved", "rejected")
+_CODE = r"^[A-Za-z0-9_\-]{1,20}$"
+
+
+class RoutingChange(Strict):
+    """A Routing Change: move `pct` points of a Merchant's traffic from one Provider to another."""
+
+    merchant: str = Field(pattern=_CODE)
+    from_provider: str = Field(pattern=_CODE)
+    to_provider: str = Field(pattern=_CODE)
+    pct: float = Field(gt=0, description="Percentage points of the Merchant's traffic to move")
+    reason: str = Field(default="", max_length=500)
+
+
+class RoutingChangeReceipt(BaseModel):
+    """The routing service's answer to a Routing Change; `replayed` when the idempotency key was seen before."""
+
+    id: int
+    merchant: str
+    from_provider: str
+    to_provider: str
+    pct: float
+    idempotency_key: str
+    replayed: bool = False
 
 
 # ---------------------------------------------------------------- Memory

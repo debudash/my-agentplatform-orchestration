@@ -1,0 +1,53 @@
+"""Proposed Actions: canonical arguments, their hash, the idempotency key, and creating the row (ADR 0005)."""
+
+import hashlib
+import json
+import uuid
+from datetime import timedelta
+from typing import Any
+
+from pydantic import BaseModel
+from sqlalchemy import select
+
+from yuno.db.events import emit
+from yuno.db.models import ProposedAction
+from yuno.db.session import session_scope
+from yuno.orchestrator.engine import now
+from yuno.settings import get_settings
+
+
+def canonical_args(args: BaseModel) -> dict[str, Any]:
+    """The exact arguments an Approver sees and the executor sends: validated, typed, JSON-ready."""
+    return json.loads(json.dumps(args.model_dump(mode="json"), sort_keys=True))
+
+
+def args_hash(args: dict[str, Any]) -> str:
+    return hashlib.sha256(json.dumps(args, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def idempotency_key(run_id: uuid.UUID | str, hash_: str) -> str:
+    return hashlib.sha256(f"{run_id}:{hash_}".encode()).hexdigest()
+
+
+async def propose(run_id: uuid.UUID, step_id: uuid.UUID, tool: str, args: BaseModel,
+                  evidence_ids: list[str]) -> ProposedAction:
+    """Record a Proposed Action. The same arguments proposed twice in a Run return the first one."""
+    canonical = canonical_args(args)
+    hash_ = args_hash(canonical)
+    key = idempotency_key(run_id, hash_)
+    async with session_scope() as s:
+        existing = (await s.execute(select(ProposedAction).where(ProposedAction.idempotency_key == key)))\
+            .scalar_one_or_none()
+        if existing is not None:
+            return existing
+        action = ProposedAction(run_id=run_id, step_id=step_id, tool=tool, args=canonical, args_hash=hash_,
+                                idempotency_key=key, evidence_ids=list(evidence_ids), status="pending",
+                                execution_attempts=0,
+                                expires_at=now() + timedelta(hours=get_settings().approval_ttl_hours))
+        s.add(action)
+        await s.flush()
+        await emit(s, run_id, "action_proposed", {"proposed_action_id": str(action.id), "tool": tool,
+                                                  "args": canonical, "args_hash": hash_,
+                                                  "evidence_ids": list(evidence_ids),
+                                                  "expires_at": action.expires_at.isoformat()}, step_id=step_id)
+        return action
