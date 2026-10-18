@@ -24,7 +24,10 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
-    healthcheck: { test: ["CMD-SHELL", "pg_isready -U yuno -d platform"], interval: 2s, timeout: 3s, retries: 30 }
+    # ISS-008: on a fresh volume, migrate failed with "Connect call failed :5432". Root cause: during init the
+    # image runs a temporary server on the Unix socket only, and socket pg_isready reported it healthy. Checking
+    # over TCP waits for the real server, which starts after the init scripts finish.
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U yuno -d platform"], interval: 2s, timeout: 3s, retries: 30 }
     networks: [core]
     restart: unless-stopped
 
