@@ -1,7 +1,32 @@
 # Overrides for the isolated test project used by `make test` / `make eval`:
 # no host ports, no web UI. The Makefile sets YUNO_DB=platform_test and the gateway mode.
+# Telegram is replaced by telegram-stub, with a fake token, secret and allowlist that exist only here.
+x-test-telegram: &test-telegram
+  TELEGRAM_BOT_TOKEN: "123456789:TEST-token-not-a-real-bot-000000000"
+  TELEGRAM_WEBHOOK_SECRET: test-webhook-secret
+  TELEGRAM_ALLOWED_CHAT_IDS: "7001,7002,7003,7004,7005,7006,7007,7008,7009,7010"
+  TELEGRAM_API_BASE: http://telegram-stub:8600
+  CHANNEL_RATE_PER_MINUTE: "5"
+
 services:
   api:
     ports: !reset []
   web:
     profiles: [never]
+  ingress:
+    ports: !reset []
+    environment: *test-telegram
+  worker:
+    environment: *test-telegram
+  telegram-stub:
+    build: { context: ., dockerfile: Dockerfile }
+    image: yuno-platform:${YUNO_IMAGE_TAG:-local}
+    entrypoint: ["uvicorn", "services.telegram_stub.app:app", "--host", "0.0.0.0", "--port", "8600"]
+    healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8600/healthz')"], interval: 3s, timeout: 3s, retries: 40 }
+    networks: [core]
+  test:
+    environment:
+      YUNO_TEST_INGRESS: http://ingress:8500
+      YUNO_TEST_TELEGRAM_STUB: http://telegram-stub:8600
+      YUNO_TEST_WEBHOOK_SECRET: test-webhook-secret
+      YUNO_TEST_RATE_PER_MINUTE: "5"

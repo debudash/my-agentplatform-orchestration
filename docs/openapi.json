@@ -1235,6 +1235,185 @@
      }
     }
    }
+  },
+  "/channels/simulator/messages": {
+   "post": {
+    "tags": [
+     "channels"
+    ],
+    "summary": "Simulator Message",
+    "description": "Send a message as a chat. It goes through the same inbox and processor as a Telegram webhook.",
+    "operationId": "simulator_message_channels_simulator_messages_post",
+    "parameters": [
+     {
+      "name": "x-user",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-User"
+      }
+     },
+     {
+      "name": "x-roles",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Roles"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SimulatorMessage"
+       }
+      }
+     }
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InboxAccepted"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/channels/conversations": {
+   "get": {
+    "tags": [
+     "channels"
+    ],
+    "summary": "Conversations",
+    "operationId": "conversations_channels_conversations_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ConversationOut"
+         },
+         "type": "array",
+         "title": "Response Conversations Channels Conversations Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/channels/conversations/{chat_key}/messages": {
+   "get": {
+    "tags": [
+     "channels"
+    ],
+    "summary": "Conversation Messages",
+    "operationId": "conversation_messages_channels_conversations__chat_key__messages_get",
+    "parameters": [
+     {
+      "name": "chat_key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Chat Key"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 200,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ChannelMessageOut"
+         },
+         "title": "Response Conversation Messages Channels Conversations  Chat Key  Messages Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/channels/status": {
+   "get": {
+    "tags": [
+     "channels"
+    ],
+    "summary": "Channel Status",
+    "description": "What the worker reported at start-up and what registration did. Never returns a secret.",
+    "operationId": "channel_status_channels_status_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChannelStatus"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -1367,6 +1546,101 @@
     ],
     "title": "AgentSpec"
    },
+   "ChannelMessageOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "channel": {
+      "type": "string",
+      "title": "Channel"
+     },
+     "chat_key": {
+      "type": "string",
+      "title": "Chat Key"
+     },
+     "direction": {
+      "type": "string",
+      "enum": [
+       "in",
+       "out"
+      ],
+      "title": "Direction"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "agent": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Agent"
+     },
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Id"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "channel",
+     "chat_key",
+     "direction",
+     "text",
+     "agent",
+     "run_id",
+     "created_at"
+    ],
+    "title": "ChannelMessageOut"
+   },
+   "ChannelStatus": {
+    "properties": {
+     "telegram": {
+      "$ref": "#/components/schemas/TelegramStatus"
+     },
+     "simulator_agent": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Simulator Agent"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "telegram",
+     "simulator_agent"
+    ],
+    "title": "ChannelStatus"
+   },
    "Condition": {
     "properties": {
      "mode": {
@@ -1438,6 +1712,41 @@
      "type"
     ],
     "title": "ContractField"
+   },
+   "ConversationOut": {
+    "properties": {
+     "channel": {
+      "type": "string",
+      "title": "Channel"
+     },
+     "chat_key": {
+      "type": "string",
+      "title": "Chat Key"
+     },
+     "message_count": {
+      "type": "integer",
+      "title": "Message Count"
+     },
+     "last_text": {
+      "type": "string",
+      "title": "Last Text"
+     },
+     "last_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Last At"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "channel",
+     "chat_key",
+     "message_count",
+     "last_text",
+     "last_at"
+    ],
+    "title": "ConversationOut"
    },
    "Edge": {
     "properties": {
@@ -1649,6 +1958,37 @@
      "created_at"
     ],
     "title": "HandoffOut"
+   },
+   "InboxAccepted": {
+    "properties": {
+     "accepted": {
+      "type": "boolean",
+      "title": "Accepted"
+     },
+     "chat_key": {
+      "type": "string",
+      "title": "Chat Key"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason",
+      "description": "'duplicate' or 'rate_limited' when not stored"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "accepted",
+     "chat_key"
+    ],
+    "title": "InboxAccepted"
    },
    "InteractionRule": {
     "properties": {
@@ -2223,6 +2563,30 @@
     ],
     "title": "RuntimeProfile"
    },
+   "SimulatorMessage": {
+    "properties": {
+     "chat_key": {
+      "type": "string",
+      "maxLength": 60,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_\\-]+$",
+      "title": "Chat Key"
+     },
+     "text": {
+      "type": "string",
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Text"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "chat_key",
+     "text"
+    ],
+    "title": "SimulatorMessage"
+   },
    "StartRun": {
     "properties": {
      "workflow_id": {
@@ -2355,6 +2719,55 @@
      "ended_at"
     ],
     "title": "StepOut"
+   },
+   "TelegramStatus": {
+    "properties": {
+     "configured": {
+      "type": "boolean",
+      "title": "Configured",
+      "description": "A bot token and webhook secret are set (values are never returned)"
+     },
+     "webhook_registered": {
+      "type": "boolean",
+      "title": "Webhook Registered"
+     },
+     "webhook_host": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Webhook Host"
+     },
+     "allowlist_size": {
+      "type": "integer",
+      "title": "Allowlist Size"
+     },
+     "agent": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Agent",
+      "description": "The Agent that answers this channel"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "configured",
+     "webhook_registered",
+     "allowlist_size",
+     "agent"
+    ],
+    "title": "TelegramStatus"
    },
    "ToolCallOut": {
     "properties": {

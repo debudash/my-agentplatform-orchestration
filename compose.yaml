@@ -40,6 +40,9 @@ services:
   api:
     <<: *python
     command: ["api"]
+    environment:
+      <<: *python-env
+      CHANNEL_AGENT: ${CHANNEL_AGENT:-}
     ports: ["127.0.0.1:${API_PORT:-8700}:8000"]
     healthcheck: { test: ["CMD", "python", "-c", "import urllib.request,sys; urllib.request.urlopen('http://127.0.0.1:8000/readyz')"], interval: 3s, timeout: 3s, retries: 40 }
     networks: [core, edge]
@@ -52,6 +55,8 @@ services:
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
       TELEGRAM_ALLOWED_CHAT_IDS: ${TELEGRAM_ALLOWED_CHAT_IDS:-}
+      TELEGRAM_API_BASE: ${TELEGRAM_API_BASE:-https://api.telegram.org}
+      CHANNEL_AGENT: ${CHANNEL_AGENT:-}
     volumes: [workspace:/workspace]
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -69,6 +74,22 @@ services:
       DAILY_BUDGET_USD: ${DAILY_BUDGET_USD:-10}
     volumes: ["./evals/cassettes:/app/evals/cassettes"]
     healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8200/readyz')"], interval: 3s, timeout: 3s, retries: 40 }
+    networks: [core, egress]
+
+  # The only service the tunnel reaches (ADR 0001, T9): verify webhook → inbox → 200. Published on
+  # 127.0.0.1 for cloudflared; egress lets it send the fixed refusal to unknown chats.
+  ingress:
+    <<: *python
+    command: ["ingress"]
+    environment:
+      <<: *python-env
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+      TELEGRAM_ALLOWED_CHAT_IDS: ${TELEGRAM_ALLOWED_CHAT_IDS:-}
+      TELEGRAM_API_BASE: ${TELEGRAM_API_BASE:-https://api.telegram.org}
+      CHANNEL_RATE_PER_MINUTE: ${CHANNEL_RATE_PER_MINUTE:-10}
+    ports: ["127.0.0.1:${INGRESS_PORT:-8500}:8500"]
+    healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8500/healthz')"], interval: 3s, timeout: 3s, retries: 40 }
     networks: [core, egress]
 
   tools:
