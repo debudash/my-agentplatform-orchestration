@@ -113,8 +113,12 @@ def write_workspace(spec: StepSpec) -> Path:
     for skill in spec.skills:
         skill_dir = directory / ".opencode" / "skills" / skill.name
         skill_dir.mkdir(parents=True, exist_ok=True)
+        # ISS-060: the description was written as a bare YAML scalar, so ": " or " #" in it broke or cut the
+        # frontmatter and OpenCode could not list the Skill. A JSON string is a valid double-quoted YAML scalar,
+        # so any text round-trips. Names are already restricted to [a-z0-9-] by SkillSpec.
         (skill_dir / "SKILL.md").write_text(
-            f"---\nname: {skill.name}\ndescription: {skill.description}\n---\n\n{skill.body}\n", encoding="utf-8")
+            f"---\nname: {skill.name}\ndescription: {json.dumps(skill.description)}\n---\n\n{skill.body}\n",
+            encoding="utf-8")
     return directory
 
 
