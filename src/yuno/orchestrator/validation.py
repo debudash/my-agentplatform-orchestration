@@ -16,14 +16,15 @@ class Problem:
 
 def _contract_field_type(agent: AgentSpec, path: str) -> FieldType | str | None:
     head = path.split(".")[0]
-    if head == "evidence_ids":
-        return FieldType.list
-    f = agent.output_contract.field(head)
-    if f is None:
+    # ISS-013: evidence_ids returned `list` before the `.length` check, so `evidence_ids.length > 1` was refused
+    # as "needs a number field" although the editor offers it and the interpreter evaluates it. Every Handoff
+    # carries evidence_ids, so it is resolved like a contract list field and `.length` applies to it too.
+    f_type = FieldType.list if head == "evidence_ids" else getattr(agent.output_contract.field(head), "type", None)
+    if f_type is None:
         return None
     if path.endswith(".length"):
         return "length"
-    return f.type
+    return f_type
 
 
 def _scalar_fits(ftype: FieldType | str, value: Any) -> bool:
