@@ -180,6 +180,14 @@ class AgentSpec(Strict):
     denied_tools: list[str] = Field(default_factory=list)
 
 
+class SkillSpec(Strict):
+    """A Skill as an Operator writes it. OpenCode loads it by `name`; `description` is what the model sees first."""
+
+    name: str = Field(min_length=1, max_length=64, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")
+    description: str = Field(min_length=1, max_length=1024)
+    body: str = Field(min_length=1, max_length=20000, description="Markdown, step-by-step; text only")
+
+
 # ---------------------------------------------------------------- Workflows
 
 class Op(StrEnum):
