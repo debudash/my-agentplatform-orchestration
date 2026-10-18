@@ -53,14 +53,22 @@ def register_tick(name: str, every_seconds: float, fn: Tick) -> None:
 async def claim_step() -> uuid.UUID | None:
     settings = get_settings()
     async with session_scope() as s:
+        # ISS-081: this locked the Step, then waited for its Run, while a cancel (or finish_run) held the Run and
+        # waited to abort that queued Step: a deadlock, whose error then killed the worker loop. The Run is now
+        # locked first, as everyone else does, and both locks skip rows another transaction holds.
         row = (await s.execute(text("""
-            SELECT s.id FROM steps s JOIN runs r ON r.id = s.run_id
+            SELECT s.id, s.run_id FROM steps s JOIN runs r ON r.id = s.run_id
             WHERE s.status = 'queued' AND r.status IN ('queued', 'running')
-            ORDER BY s.created_at FOR UPDATE OF s SKIP LOCKED LIMIT 1"""))).first()
+            ORDER BY s.created_at LIMIT 1
+            FOR UPDATE OF r SKIP LOCKED"""))).first()
         if row is None:
             return None
+        locked = (await s.execute(text("SELECT id FROM steps WHERE id = :id AND status = 'queued' "
+                                       "FOR UPDATE SKIP LOCKED"), {"id": row[0]})).first()
+        if locked is None:
+            return None
         step = await s.get(Step, row[0])
-        run = await s.get(Run, step.run_id, with_for_update=True)
+        run = await s.get(Run, row[1])
         step.status = StepStatus.running
         step.started_at = engine.now()
         step.lease_until = engine.now() + timedelta(seconds=settings.lease_seconds)
@@ -314,7 +322,11 @@ async def step_loop(concurrency: int) -> None:
     while True:
         running = {t for t in running if not t.done()}
         if len(running) < concurrency:
-            step_id = await claim_step()
+            try:
+                step_id = await claim_step()
+            except Exception:  # noqa: BLE001 - a failed claim (lock conflict, DB blip) must not stop the worker
+                log.exception("claim failed")
+                step_id = None
             if step_id is not None:
                 running.add(asyncio.create_task(_guarded(step_id)))
                 continue
