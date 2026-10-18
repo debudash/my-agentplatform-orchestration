@@ -55,3 +55,7 @@ Slices add rows as they are built.
 | Criterion | Test / eval | Layer | Status |
 |---|---|---|---|
 | S0-AC1 | `make smoke`, `tests/integration/test_s0_tracer.py::test_s0_ac1_stack_ready` | integration | pending |
+| S9-AC1 | `tests/unit/test_s9_next_fire.py::test_s9_ac1_*` (interval, cron with timezone and DST, once/delay); `tests/integration/test_s9_schedules.py::test_s9_ac1_interval_schedule_starts_runs_on_time`, `::test_s9_ac1_once_after_delay_fires_exactly_once_and_disables`, `::test_s9_ac1_cron_schedule_starts_a_workflow_run` | unit, integration | passing |
+| S9-AC2 | `tests/integration/test_s9_schedules.py::test_s9_ac2_concurrent_ticks_and_a_replay_never_duplicate_a_fire` (three concurrent ticks plus the worker's, then the same fire time replayed) | integration | passing |
+| S9-AC3 | `tests/unit/test_s9_next_fire.py::test_s9_ac3_due_fires_finds_the_latest_missed_fire`; `tests/integration/test_s9_schedules.py::test_s9_ac3_missed_fires_are_caught_up_once`, `::test_s9_ac3_missed_fires_are_skipped_when_configured` | unit, integration | passing |
+| S9-AC4 | `tests/unit/test_s9_next_fire.py::test_s9_ac4_*` (descriptions, invalid expressions); `tests/integration/test_s9_schedules.py::test_s9_ac4_api_describes_and_manages_schedules`, `::test_s9_ac4_invalid_schedules_are_rejected_clearly`; Schedules page (`web/src/pages/SchedulesPage.tsx`) checked by `tsc -b` and by hand | unit, integration, manual | passing |

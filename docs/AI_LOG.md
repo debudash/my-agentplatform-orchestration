@@ -28,3 +28,4 @@ An append-only record of every AI agent action in this repository. Hooks append 
 | 2026-10-18 06:20 | auto | commit | main | Untrack tsbuildinfo; record hook-written AI log entries (3 files) | 8108309 |
 | 2026-10-18 06:21 | auto | general-purpose | main | sub-agent finished | a213bc198454f1fcd |
 | 2026-10-18 06:21 | auto | general-purpose | main | sub-agent finished | aadc98c9cbe17b679 |
+| 2026-10-18 | summary | Claude Code (Opus 5.5), S9 builder sub-agent | S9 | Built Schedules test-first: pure fire-time arithmetic (interval, cron with timezone/DST, once/delay), a SKIP LOCKED worker tick that creates each fire time's Run once under the unique key (savepoint), catch-up once/skip, schedules API (CRUD, enable/disable, fire-now) and Schedules page. The first integration run exposed ISS-003 (API committed after responding), fixed and logged. Added tzdata so zones resolve on Windows hosts. `/code-review` not yet run | dc57fd4..HEAD |
