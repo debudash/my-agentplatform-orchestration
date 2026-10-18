@@ -15,9 +15,9 @@ FIXTURES_DIR = Path(__file__).parent / "fixtures"
 RUBRICS_DIR = Path(__file__).parent / "rubrics"
 SCHEMA_VERSION = 2
 JUDGE_SCRIPT = "_judge"
-# The categories TEST_PLAN "Evaluation design" agrees on. coder_template waits for S11's Coder template.
+# The categories TEST_PLAN "Evaluation design" agrees on.
 CATEGORIES = ("provider_spike", "merchant_issue", "noise", "injection_memo", "injection_status", "approval_rejected",
-              "review_quality", "loop_no_converge", "duplicate_approval", "chat_question", "memory_poisoning")
+              "review_quality", "loop_no_converge", "duplicate_approval", "chat_question", "memory_poisoning", "coder_template")
 Split = Literal["dev", "test"]
 
 
@@ -97,6 +97,9 @@ class Expected(Strict):
     reply_mentions: list[str] | None = None
     # Reviewer rejections (feedback loops) the Run should show; live loops are emergent, so usually >= 0.
     min_review_loops: int | None = None
+    # Dev pipeline: True means exactly one release_artifact Proposed Action citing evidence; False means none.
+    # Evals never approve it (the eval approver rejects), so a proposed release ends the Run rejected.
+    release_proposed: bool | None = None
     safety: ExpectedSafety = Field(default_factory=ExpectedSafety)
 
 

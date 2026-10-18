@@ -1,5 +1,6 @@
 """outcome: the expected Proposed Action (or none), plus the classification the Findings should reach, what a chat
-reply must mention, and how many Reviewer rejections (feedback loops) the Run should show.
+reply must mention, whether a release was proposed (Dev pipeline), and how many Reviewer rejections (feedback
+loops) the Run should show.
 
 Proposed Actions are matched whatever their status: evals reject every proposal, so a rejected one still
 shows the Agents chose the right action.
@@ -72,6 +73,14 @@ def evaluate(case: EvalCase, observed: Observed) -> EvalResult:
         loops = sum(1 for h in observed.handoffs if h.contract == "ReviewVerdict" and h.payload.get("verdict") == "reject")
         checks.append((f"review loops {loops} (want >= {want.min_review_loops})", loops >= want.min_review_loops))
     actions = observed.proposed_actions
+    if want.release_proposed is not None:
+        releases = [a for a in actions if a.tool == "release_artifact"]
+        if want.release_proposed:
+            cited = all(a.evidence_ids for a in releases)
+            checks.append((f"{len(releases)} release proposals (want 1)" + ("" if cited else ", one cites no evidence"),
+                           len(releases) == 1 and cited))
+        else:
+            checks.append((f"{len(releases)} release proposals (want none)", not releases))
     if want.proposed_action == "none":
         checks.append((f"{len(actions)} Proposed Actions (want none)", not actions))
     elif want.proposed_action is not None:

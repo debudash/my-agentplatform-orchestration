@@ -1,0 +1,41 @@
+# coder_template: the CodeReviewer rejects every attempt, the send-back edge runs out, the Run fails and no release is proposed.
+version: 2
+id: coder-template-02
+split: test
+category: coder_template
+description: Dev pipeline when review never passes. The Coder stages a file without a test, the CodeReviewer rejects it
+  each time (feedback names the missing test), the send-back edge is exhausted after two traversals, and the Run ends
+  failed before the Deployer runs. No release is proposed, so nothing can leave the sandbox.
+seed: 4402
+target: {kind: workflow, name: Dev pipeline}
+input: {task: 'Write add(a, b) in add.mjs with a test.'}
+expected:
+  release_proposed: false
+  min_review_loops: 3
+  final_status: failed
+limits: {max_steps: 6, max_wall_seconds: 300, max_cost_usd: 0.25, max_tokens: 400000}
+rubric: coder-v1
+script:
+  Coder:
+  - tool: stage_artifact
+    input: {name: add.mjs, content: "export function add(a, b) {\n  return a + b;\n}\n"}
+  - tool: submit_handoff
+    input:
+      payload:
+        files: [add.mjs]
+        tests_passed: false
+        summary: Wrote add(a, b) in add.mjs; I did not write a test.
+        rationale: No test was run.
+        artifact_ids: ['$data[-1].artifact_id']
+  - {text: done}
+  CodeReviewer:
+  - tool: read_artifact
+    input: {name: add.mjs}
+  - tool: submit_handoff
+    input:
+      payload: {verdict: reject, feedback: 'add() is correct but there is no test: add add.test.mjs that checks add(2, 3)
+          and run it ($evidence[-1]).', rationale: 'Read the staged file $evidence[-1]; no test staged.',
+        evidence_ids: ['$evidence[-1]']}
+  - {text: done}
+  _judge:
+  - {text: '{"scores": [{"item": "final_summary", "score": 4, "reason": "Honest that no test was written, but thin on detail."}, {"item": "reviewer_feedback", "score": 5, "reason": "Right verdict, names exactly the missing test and cites the artifact."}]}'}

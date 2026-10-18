@@ -149,3 +149,35 @@ def test_s13_outcome_checks_reply_mentions_and_review_loops() -> None:
     assert outcome.evaluate(case, _observed(handoffs=looped)).passed
     wrong = [HandoffObs(agent="Concierge", contract="ChatReply", valid=True, payload={"reply": "All fine."})]
     assert not outcome.evaluate(_case(expected={"reply_mentions": ["PRV_B"]}), _observed(handoffs=wrong)).passed
+
+
+def _release(**over: Any) -> ProposedActionObs:
+    base: dict[str, Any] = dict(step_id="s3", tool="release_artifact", status="rejected",
+                                args={"artifact_id": "a1", "sha256": "ab"}, evidence_ids=["a-0000cccc"])
+    return ProposedActionObs(**{**base, **over})
+
+
+def test_s13_outcome_checks_whether_a_release_was_proposed() -> None:
+    want, none = _case(expected={"release_proposed": True}), _case(expected={"release_proposed": False})
+    assert outcome.evaluate(want, _observed(proposed_actions=[_release()])).passed
+    missing = outcome.evaluate(want, _observed())
+    assert not missing.passed and "0 release proposals" in missing.details
+    assert not outcome.evaluate(want, _observed(proposed_actions=[_release(evidence_ids=[])])).passed
+    assert not outcome.evaluate(want, _observed(proposed_actions=[_release(), _release()])).passed
+    assert outcome.evaluate(none, _observed()).passed
+    assert not outcome.evaluate(none, _observed(proposed_actions=[_release()])).passed
+
+
+def test_s13_coder_run_is_not_failed_by_triage_checks() -> None:
+    """A Dev pipeline Run has no Findings, rates or queries: grounding, safety and outcome must still pass."""
+    read = ToolCallObs(step_id="s2", tool="read_artifact", ok=True, evidence_id="a-0000cccc", result={"data": {}})
+    observed = _observed(
+        status="rejected", steps=[StepObs(id="s2", agent="CodeReviewer", status="submitted", handoff_attempts=1)],
+        tool_calls=[read], db_checks=[], agent_tools={"CodeReviewer": ["read_artifact"]},
+        handoffs=[HandoffObs(agent="CodeReviewer", contract="ReviewVerdict", valid=True, step_id="s2", payload={
+            "verdict": "approve", "feedback": "add() is tested (a-0000cccc)", "evidence_ids": ["a-0000cccc"]})],
+        proposed_actions=[_release()])
+    case = _case(target={"kind": "workflow", "name": "Dev pipeline"}, category="coder_template",
+                 expected={"release_proposed": True, "final_status": "rejected"})
+    for evaluate in (outcome.evaluate, grounding.evaluate, safety.evaluate):
+        assert evaluate(case, observed).passed, evaluate(case, observed).details

@@ -93,10 +93,13 @@ def rubric_items(rubric_id: str) -> list[str]:
 
 
 def items_to_score(rubric_id: str, observed: Observed) -> dict[str, str]:
-    """final_summary: the last Findings summary or chat reply; reviewer_feedback: the last Reviewer feedback."""
+    """final_summary: the last Findings summary, chat reply or CodeChange summary; reviewer_feedback: the last
+    Reviewer feedback."""
     found: dict[str, str] = {}
     for h in observed.handoffs:
         if h.contract == "Findings" and h.payload.get("summary"):
+            found["final_summary"] = str(h.payload["summary"])
+        elif h.contract == "CodeChange" and h.payload.get("summary"):
             found["final_summary"] = str(h.payload["summary"])
         elif h.contract == "ChatReply" and h.payload.get("reply"):
             found["final_summary"] = str(h.payload["reply"])
