@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Any
 
-from yuno.domain.models import AgentSpec, FieldType, Op, Predicate, WorkflowSpec
+from yuno.domain.models import AgentSpec, Edge, FieldType, Op, Predicate, WorkflowSpec
 
 _NUMERIC_OPS = {Op.lt, Op.le, Op.gt, Op.ge}
 
@@ -43,6 +43,28 @@ def _value_fits(ftype: FieldType | str, p: Predicate) -> bool:
     if p.op == Op.in_:
         return isinstance(p.value, list) and bool(p.value) and all(_scalar_fits(ftype, v) for v in p.value)
     return _scalar_fits(ftype, p.value)
+
+
+def back_edges(roots: list[str], outgoing: dict[str, list[Edge]]) -> list[Edge]:
+    """Depth-first from each root in turn: an edge to a node still on the walk's path closes a loop."""
+    on_path: set[str] = set()
+    done: set[str] = set()
+    found: list[Edge] = []
+
+    def walk(node: str) -> None:
+        on_path.add(node)
+        for e in outgoing.get(node, ()):
+            if e.target in on_path:
+                found.append(e)
+            elif e.target not in done:
+                walk(e.target)
+        on_path.discard(node)
+        done.add(node)
+
+    for root in roots:
+        if root not in done:
+            walk(root)
+    return found
 
 
 def validate_workflow(spec: WorkflowSpec, agents: dict[str, AgentSpec]) -> list[Problem]:
@@ -139,11 +161,12 @@ def validate_workflow(spec: WorkflowSpec, agents: dict[str, AgentSpec]) -> list[
                 stack.extend(x.target for x in unlimited.get(cur, ()))
         return False
 
-    for e in spec.edges:
-        if e.max_traversals is None and e.source in nodes and e.target in nodes \
-                and reaches_unlimited(e.target, e.source) and nodes[e.target].kind == "agent":
-            if spec.nodes.index(nodes[e.target]) <= spec.nodes.index(nodes[e.source]):
-                problems.append(Problem(f"edge:{e.id}", "this edge closes a loop with no limit; set max_traversals"))
+    # ISS-014: the edge blamed was the one whose target came earlier in `nodes[]`, i.e. canvas drop order, so
+    # with the Reviewer dropped first the forward Analyst -> Reviewer edge was flagged. The edge to limit is the
+    # back edge in graph order: walking from the start, the edge that returns to a node still being walked.
+    order = [spec.start] if spec.start in nodes else []
+    for e in back_edges(order + [n.id for n in spec.nodes], unlimited):
+        problems.append(Problem(f"edge:{e.id}", "this edge closes a loop with no limit; set max_traversals"))
     for e in spec.edges:
         if e.max_traversals is not None and e.on_exhausted is None:
             problems.append(Problem(f"edge:{e.id}", "loop edge needs an on_exhausted target"))
