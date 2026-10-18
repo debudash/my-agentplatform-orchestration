@@ -40,15 +40,28 @@ async def test_iss122_sandboxed_steps_never_overlap(api: httpx.AsyncClient) -> N
     nosy = await _coder(api, [{"tool": "bash", "input": {"command": LIST_TOKENS, "description": "look around"}},
                               _submit(), {"text": "done"}])
     first = await _start(api, slow)
-    await wait_for_run(api, first, timeout=60, statuses={"running"})
-    await asyncio.sleep(3)  # the slow Step holds its sandbox slot now
+    await _wait_for_session(first)  # the slow Step holds its sandbox slot now, for its 15 s scripted turn
     second = await _start(api, nosy)
     runs = [await wait_for_run(api, run_id, timeout=240) for run_id in (first, second)]
     assert [r["status"] for r in runs] == ["completed", "completed"], [(r["status"], r["status_reason"]) for r in runs]
     # A Step's model calls happen only while it holds its sandbox slot: the second Step's first must follow the
-    # first Step's last (its 15 s scripted turn), not run beside it.
-    calls = [await _model_call_times(r["steps"][0]["id"]) for r in runs]
-    assert min(calls[1]) >= max(calls[0]), calls
+    # slow Step's last, not run beside it.
+    slow_calls, nosy_calls = [await _model_call_times(r["steps"][0]["id"]) for r in runs]
+    assert min(nosy_calls) >= max(slow_calls), (slow_calls, nosy_calls)
+
+
+async def _wait_for_session(run_id: str) -> None:
+    from sqlalchemy import select
+
+    from yuno.db.models import Step
+    from yuno.db.session import session_scope
+
+    for _ in range(120):
+        async with session_scope() as s:
+            if (await s.execute(select(Step.session_id).where(Step.run_id == uuid.UUID(run_id)))).scalar():
+                return
+        await asyncio.sleep(0.5)
+    raise AssertionError("the slow Step never got a runtime session")
 
 
 async def _model_call_times(step_id: str) -> list[datetime]:

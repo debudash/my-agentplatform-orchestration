@@ -248,7 +248,7 @@ class OpenCodeRuntime:
         step_id = uuid.UUID(spec.step_id)
         key, pooled = slot_key(spec, self.base_url)
         slot = await slots.lease(key, self.base_url, step_id, settings.lease_seconds, settings.worker_concurrency,
-                                 self.root)
+                                 self.root, exclusive=spec.agent.runtime_profile == RuntimeProfile.sandboxed)
         try:
             directory = write_workspace(spec, Path(slot.directory), slot.token)
             async with self._client() as c:

@@ -14,7 +14,7 @@ from datetime import timedelta
 from typing import Any
 
 import httpx
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
 
 from yuno.db.events import emit
 from yuno.db.models import AgentVersion, Event, Handoff, Run, Step
@@ -98,6 +98,16 @@ async def _set_step(step_id: uuid.UUID, **values) -> None:  # noqa: ANN003
         step = await s.get(Step, step_id)
         for k, v in values.items():
             setattr(step, k, v)
+
+
+async def _hold_lease(step_id: uuid.UUID) -> None:
+    """Renew a Step's lease while its runtime session is being created; `_supervise` renews it after that."""
+    lease = get_settings().lease_seconds
+    while True:
+        await asyncio.sleep(lease / 3)
+        async with session_scope() as s:
+            await s.execute(update(Step).where(Step.id == step_id, Step.status == StepStatus.running)
+                            .values(lease_until=engine.now() + timedelta(seconds=lease)))
 
 
 async def _has_handoff(step_id: uuid.UUID) -> bool:
@@ -231,7 +241,11 @@ async def execute_step(step_id: uuid.UUID) -> None:
     clean = False  # the session ended by itself with a Handoff: only then may its slot serve another Step
     skills_seen: set[str] = set()
     try:
-        session = await asyncio.wait_for(runtime.create_session(spec), timeout=max(deadline - loop.time(), 0.1))
+        holding = asyncio.create_task(_hold_lease(step.id))  # ISS-122: a sandboxed Step may wait for its turn
+        try:
+            session = await asyncio.wait_for(runtime.create_session(spec), timeout=max(deadline - loop.time(), 0.1))
+        finally:
+            holding.cancel()
         await _set_step(step.id, session_id=session.session_id, runtime=agent.runtime_profile.value)
         text_ = spec.user_message
         retries = limits.effective("handoff_retries")
