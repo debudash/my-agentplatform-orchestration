@@ -6,7 +6,7 @@ from yuno.memory.prompt import conversation_input, memory_section
 from yuno.memory.store import retention_tick
 from yuno.orchestrator import watchdog, worker
 from yuno.orchestrator.worker import register_tick
-from yuno.runtime.opencode import dispose_idle
+from yuno.runtime import dispose_idle
 from yuno.scheduler.firing import TICK_SECONDS
 from yuno.scheduler.firing import tick as scheduler_tick
 from yuno.skills.catalog import skills_for

@@ -14,6 +14,7 @@ import hashlib
 import json
 import shutil
 import uuid
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -38,9 +39,18 @@ from yuno.observability.tracing import headers_for
 from yuno.runtime import slots
 from yuno.settings import get_settings
 
-__all__ = ["OpenCodeRuntime", "RuntimeSession", "SkillFile", "StepOutcome", "StepSpec", "runtime_for"]  # types: domain
+__all__ = ["SESSION_HEADER", "OpenCodeRuntime", "RuntimeSession", "SkillFile", "StepOutcome", "StepSpec", "runtime_for",
+           "session_id_from"]  # types: domain
 
 log = get_logger("yuno.runtime")
+
+
+def session_id_from(headers: Mapping[str, str]) -> str | None:
+    """The runtime session a model call came from, so callers need not know the header's name."""
+    return headers.get(SESSION_HEADER)
+
+
+SESSION_HEADER = "x-opencode-session-id"  # the runtime stamps its session id on every model call it makes
 AGENT_KEY = "yuno"
 PROVIDER = "yuno"
 MCP_NAME = "yuno"

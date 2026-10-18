@@ -8,9 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from yuno.catalog import CatalogError, agent_specs
 from yuno.db.models import Run, Skill, SkillVersion
 from yuno.db.session import session_scope
-from yuno.domain.models import AgentSpec, SkillSpec, StepFailure
+from yuno.domain.models import AgentSpec, SkillFile, SkillSpec, StepFailure
 from yuno.orchestrator.validation import Problem
-from yuno.runtime.opencode import SkillFile
 from yuno.skills.checks import attachment_problems, mentioned_tools, spec_problems
 
 

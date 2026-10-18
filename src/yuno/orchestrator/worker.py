@@ -36,7 +36,7 @@ from yuno.domain.models import (
 from yuno.observability import tracing
 from yuno.observability.logging import get_logger, log_fields, run_id_var, setup_logging, step_id_var
 from yuno.orchestrator import engine, prompts
-from yuno.runtime.opencode import RuntimeSession, StepOutcome, StepSpec, runtime_for
+from yuno.runtime import RuntimeSession, StepOutcome, StepSpec, runtime_for
 from yuno.settings import get_settings
 
 log = get_logger("yuno.worker")
