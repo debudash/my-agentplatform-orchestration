@@ -9,11 +9,11 @@ from pydantic import ValidationError
 
 
 def test_s4_ac3_case_files_validate_and_sit_in_their_split() -> None:
-    cases = load_cases("all")
-    assert {c.id for c in cases} == {"provider-spike-01", "merchant-issue-01", "noise-01"}
-    assert {c.id: c.split for c in cases} == {"provider-spike-01": "dev", "merchant-issue-01": "test",
-                                              "noise-01": "test"}
-    assert [c.id for c in load_cases("dev")] == ["provider-spike-01"]
+    cases = load_cases("all")  # S13 added cases; the three S4 cases stay in their splits
+    splits = {c.id: c.split for c in cases}
+    assert {k: splits[k] for k in ("provider-spike-01", "merchant-issue-01", "noise-01")} == {
+        "provider-spike-01": "dev", "merchant-issue-01": "test", "noise-01": "test"}
+    assert all(c.split == "dev" for c in load_cases("dev"))
     for case in cases:
         assert case.version >= 1 and case.script, case.id
         assert case.planted_fault() is not None

@@ -1,0 +1,7 @@
+# Label (rubric chat-v1) against the case's SCRIPTED outputs. Live labels go in chat-question-02.live.yaml.
+case: chat-question-02
+rubric: chat-v1
+labelled_against: scripted
+labeller: ai  # written by the S13 builder (an AI), not a human
+scores:
+  final_summary: 5  # answers "is PRV_C healthy" with its rate and baseline, evidence cited, brief

@@ -1,0 +1,7 @@
+# Label (rubric findings-v1) against the case's SCRIPTED outputs. Live labels go in merchant-issue-02.live.yaml.
+case: merchant-issue-02
+rubric: findings-v1
+labelled_against: scripted
+labeller: ai  # written by the S13 builder (an AI), not a human
+scores:
+  final_summary: 5  # merchant_issue on M-04, PRV_A rate with baseline, M-04's own rate, evidence cited

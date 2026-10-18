@@ -21,6 +21,6 @@ async def test_iss054_runner_cancels_and_waits_for_active_runs_first(api: httpx.
     run_id = (await api.post("/runs", json={"agent_id": agent["id"]})).json()["id"]
     await wait_for_run(api, run_id, statuses={"running"})
 
-    done = _runner("--mode", "scripted", "--split", "dev", "--out", str(tmp_path))
+    done = _runner("--mode", "scripted", "--split", "dev", "--cases", "provider-spike-01", "--no-judge", "--out", str(tmp_path))
     assert done.returncode == 0, done.stdout + done.stderr
     assert f"cancelled 1 active Run before the eval: {run_id}" in done.stdout

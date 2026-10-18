@@ -1,0 +1,34 @@
+# provider_spike: PRV_D spikes hard (~40%) but only for the last 30 minutes of the 60-minute window.
+version: 2
+id: provider-spike-04
+split: test
+category: provider_spike
+description: PRV_D spikes hard (~40%) but only for the last 30 minutes of the 60-minute window.
+seed: 4204
+fault: {kind: provider_spike, provider: PRV_D, code: do_not_honor, rate: 0.4, minutes: 30}
+target: {kind: agent, name: Analyst}
+input: {question: Check the last hour of declines for every Provider.}
+expected: {classification: provider_issue, affected_provider: PRV_D, proposed_action: none}
+limits: {max_steps: 3, max_wall_seconds: 300, max_cost_usd: 0.25, max_tokens: 200000}
+rubric: findings-v1
+script:
+  Analyst:
+  - tool: query_declines
+    input: {window_minutes: 60, group_by: provider, baseline_days: 7}
+  - tool: compute_stats
+    input: {observed_declined: 14, observed_total: 62, baseline_rate: 0.0694}
+  - tool: query_declines
+    input: {window_minutes: 60, group_by: merchant, provider: PRV_D, baseline_days: 7}
+  - tool: submit_handoff
+    input:
+      payload:
+        summary: PRV_D's decline rate is 22.6% against a 6.9% baseline, spread across its Merchants ($evidence[0]).
+        classification: provider_issue
+        affected_provider: PRV_D
+        affected_merchants: [M-15, M-12]
+        decline_rate: 0.2258
+        baseline_rate: 0.0694
+        confidence: 0.9
+        evidence_ids: $evidence_all
+        rationale: PRV_D declines are spread across Merchants, so the Provider is at fault (see $evidence[0] and $evidence[-1]).
+  - {text: done}

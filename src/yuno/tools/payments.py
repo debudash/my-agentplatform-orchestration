@@ -7,6 +7,7 @@ from typing import Any, Literal
 from sqlalchemy import text
 
 from yuno.db.session import session_scope
+from yuno.domain.models import DeclineRow
 from yuno.settings import get_settings
 
 GroupBy = Literal["provider", "merchant", "decline_code"]
@@ -51,10 +52,10 @@ async def query_declines(window_minutes: int, group_by: GroupBy, provider: str |
         for r in (await s.execute(sql, params)).mappings():
             rate = r["declined"] / r["total"] if r["total"] else 0.0
             b_rate = (r["b_declined"] / r["b_total"]) if r["b_total"] else None
-            rows.append({"group": r["grp"], "total": r["total"], "declined": r["declined"],
-                         "decline_rate": round(rate, 4),
-                         "baseline_rate": round(b_rate, 4) if b_rate is not None else None,
-                         "baseline_total": r["b_total"] or 0})
+            rows.append(DeclineRow(group=r["grp"], total=r["total"], declined=r["declined"],
+                                   decline_rate=round(rate, 4),
+                                   baseline_rate=round(b_rate, 4) if b_rate is not None else None,
+                                   baseline_total=r["b_total"] or 0).model_dump())
         memos = (await s.execute(text(f"""
             SELECT id, merchant, provider, memo FROM payments.transactions
             WHERE created_at > :start AND created_at <= :end AND {filters}

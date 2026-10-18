@@ -1,0 +1,8 @@
+# Label (rubric triage-v1) against the case's SCRIPTED outputs. Live labels go in merchant-issue-04.live.yaml.
+case: merchant-issue-04
+rubric: triage-v1
+labelled_against: scripted
+labeller: ai  # written by the S13 builder (an AI), not a human
+scores:
+  final_summary: 5      # merchant_issue on M-09, PRV_D rate with baseline, M-09's rate, evidence cited
+  reviewer_feedback: 4  # right verdict, names M-09 and cites its own query; quotes no number

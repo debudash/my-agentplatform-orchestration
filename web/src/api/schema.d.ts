@@ -690,6 +690,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/evals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stored eval runs, newest first */
+        get: operations["list_eval_runs_evals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/evals/{eval_run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One eval run with its per-case, per-evaluator scores */
+        get: operations["get_eval_run_evals__eval_run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -986,6 +1020,151 @@ export interface components {
          * @enum {string}
          */
         EndStatus: "completed" | "failed" | "rejected";
+        /** EvalCaseResultOut */
+        EvalCaseResultOut: {
+            /** Id */
+            id: string;
+            /** Split */
+            split: string;
+            /** Category */
+            category: string;
+            /** Status */
+            status: string;
+            /** Run Id */
+            run_id: string | null;
+            /** Cost Usd */
+            cost_usd: number;
+            /** Tokens */
+            tokens: number;
+            /** Wall Seconds */
+            wall_seconds: number | null;
+            /** Evaluators */
+            evaluators: components["schemas"]["EvalScoreOut"][];
+            /** Judge Scores */
+            judge_scores: {
+                [key: string]: number;
+            };
+            /** Judge Error */
+            judge_error: string | null;
+        };
+        /** EvalRunOut */
+        EvalRunOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Split */
+            split: string;
+            /** Mode */
+            mode: string;
+            /** Dataset Version */
+            dataset_version: string | null;
+            /** Prompts */
+            prompts: string | null;
+            /** Model Override */
+            model_override: string | null;
+            /** Models */
+            models: string[];
+            /** Cases */
+            cases: number;
+            /** Deterministic Pass Rate */
+            deterministic_pass_rate: number;
+            /** E2E Success */
+            e2e_success: number;
+            /** Test Deterministic Pass Rate */
+            test_deterministic_pass_rate: number | null;
+            /** Test E2E Success */
+            test_e2e_success: number | null;
+            /** Cost Per Completed Task Usd */
+            cost_per_completed_task_usd: number | null;
+            /** Total Cost Usd */
+            total_cost_usd: number;
+            /** Rubric Mean */
+            rubric_mean: number | null;
+            /** Judge Agreement Exact */
+            judge_agreement_exact: number | null;
+            /** Judge Agreement Within One */
+            judge_agreement_within_one: number | null;
+            /** Cassette Misses */
+            cassette_misses: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Evaluators */
+            evaluators: {
+                [key: string]: number;
+            };
+            /** Results */
+            results: components["schemas"]["EvalCaseResultOut"][];
+        };
+        /**
+         * EvalRunSummaryOut
+         * @description One stored eval run (model results only: scripted smoke runs are never stored).
+         */
+        EvalRunSummaryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Split */
+            split: string;
+            /** Mode */
+            mode: string;
+            /** Dataset Version */
+            dataset_version: string | null;
+            /** Prompts */
+            prompts: string | null;
+            /** Model Override */
+            model_override: string | null;
+            /** Models */
+            models: string[];
+            /** Cases */
+            cases: number;
+            /** Deterministic Pass Rate */
+            deterministic_pass_rate: number;
+            /** E2E Success */
+            e2e_success: number;
+            /** Test Deterministic Pass Rate */
+            test_deterministic_pass_rate: number | null;
+            /** Test E2E Success */
+            test_e2e_success: number | null;
+            /** Cost Per Completed Task Usd */
+            cost_per_completed_task_usd: number | null;
+            /** Total Cost Usd */
+            total_cost_usd: number;
+            /** Rubric Mean */
+            rubric_mean: number | null;
+            /** Judge Agreement Exact */
+            judge_agreement_exact: number | null;
+            /** Judge Agreement Within One */
+            judge_agreement_within_one: number | null;
+            /** Cassette Misses */
+            cassette_misses: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** EvalScoreOut */
+        EvalScoreOut: {
+            /** Name */
+            name: string;
+            /** Passed */
+            passed: boolean;
+            /** Score */
+            score: number;
+            /** Details */
+            details: string;
+        };
         /** EventOut */
         EventOut: {
             /** Id */
@@ -3529,6 +3708,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelsOut"];
+                };
+            };
+        };
+    };
+    list_eval_runs_evals_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvalRunSummaryOut"][];
+                };
+            };
+        };
+    };
+    get_eval_run_evals__eval_run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eval_run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvalRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

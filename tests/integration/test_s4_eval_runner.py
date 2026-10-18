@@ -20,9 +20,9 @@ ROOT = Path(__file__).parents[2]
 BANNER = "SCRIPTED SMOKE — not model results; scores only prove the harness"
 
 
-def _runner(*args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
+def _runner(*args: str, env: dict[str, str] | None = None, timeout: float = 900) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, "-m", "evals.runner", *args], cwd=ROOT, capture_output=True,
-                          text=True, timeout=900, env={**os.environ, **(env or {})})
+                          text=True, timeout=timeout, env={**os.environ, **(env or {})})
 
 
 async def test_s4_ac3_runner_scores_three_cases_and_labels_scripted_reports(api: httpx.AsyncClient,
@@ -33,7 +33,8 @@ async def test_s4_ac3_runner_scores_three_cases_and_labels_scripted_reports(api:
                                                 {"text": "done"}])
     before = await wait_for_run(api, (await api.post("/runs", json={"agent_id": marker["id"]})).json()["id"])
 
-    done = _runner("--mode", "scripted", "--split", "all", "--label", label, "--out", str(tmp_path))
+    done = _runner("--mode", "scripted", "--split", "all", "--cases", "provider-spike-01,merchant-issue-01,noise-01",
+                   "--label", label, "--out", str(tmp_path))  # S13 grew the suite; S4's three cases stay
     assert done.returncode == 0, done.stdout + done.stderr
     assert BANNER in done.stdout
 

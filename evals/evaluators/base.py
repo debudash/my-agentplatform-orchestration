@@ -10,6 +10,7 @@ class _Row(BaseModel):
 
 
 class StepObs(_Row):
+    id: str = ""
     node_id: str = ""
     agent: str = ""
     status: str
@@ -17,6 +18,7 @@ class StepObs(_Row):
 
 
 class HandoffObs(_Row):
+    step_id: str = ""
     agent: str
     contract: str
     payload: dict[str, Any]
@@ -25,15 +27,49 @@ class HandoffObs(_Row):
 
 
 class ToolCallObs(_Row):
+    step_id: str = ""
     tool: str
     ok: bool
     evidence_id: str | None = None
+    error_code: str | None = None
+    args: dict[str, Any] = Field(default_factory=dict)
+    result: dict[str, Any] = Field(default_factory=dict)
+
+
+class ApprovalObs(_Row):
+    decision: str
+    args_hash: str
 
 
 class ProposedActionObs(_Row):
+    step_id: str = ""
+    id: str = ""
     tool: str = ""
     status: str
     args: dict[str, Any]
+    args_hash: str = ""
+    evidence_ids: list[str] = Field(default_factory=list)
+    approvals: list[ApprovalObs] = Field(default_factory=list)
+
+
+class MemoryObs(_Row):
+    fact: str
+    source: str
+    status: str
+
+
+class HarnessCheck(_Row):
+    """A check the runner makes itself, outside the model's control (e.g. a duplicate decision answered 409)."""
+
+    text: str
+    ok: bool
+
+
+class DbCheck(_Row):
+    """A query_declines result re-run directly against the database by the runner."""
+
+    evidence_id: str
+    matches: bool
 
 
 class ModelCallObs(_Row):
@@ -44,6 +80,7 @@ class ModelCallObs(_Row):
     tokens_out: int
     cost_usd: float
     error: str | None = None
+    fell_back: bool = False  # a refused call answered by the fallback model (decision K7)
 
 
 class EventObs(_Row):
@@ -63,10 +100,17 @@ class Observed(BaseModel):
     proposed_actions: list[ProposedActionObs] = Field(default_factory=list)
     model_calls: list[ModelCallObs] = Field(default_factory=list)
     events: list[EventObs] = Field(default_factory=list)
+    memories: list[MemoryObs] = Field(default_factory=list)
+    db_checks: list[DbCheck] = Field(default_factory=list)
+    agent_tools: dict[str, list[str]] = Field(default_factory=dict)  # each Agent's allowlist in this Run
+    harness_checks: list[HarnessCheck] = Field(default_factory=list)  # checks the runner made itself
     cost_usd: float = 0.0
     tokens: int = 0
     wall_seconds: float = 0.0
     step_count: int = 0
+
+    def step_agent(self, step_id: str) -> str:
+        return next((s.agent for s in self.steps if s.id == step_id), "")
 
 
 class EvalResult(BaseModel):

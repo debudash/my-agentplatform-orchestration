@@ -1,0 +1,26 @@
+# chat_question: Noise only; the Concierge should say PRV_C is normal, quoting its rate and baseline correctly.
+version: 2
+id: chat-question-02
+split: test
+category: chat_question
+description: Noise only; the Concierge should say PRV_C is normal, quoting its rate and baseline correctly.
+seed: 4217
+fault: {kind: noise, minutes: 60}
+target: {kind: agent, name: Concierge}
+input: {question: 'Is PRV_C healthy right now?'}
+expected:
+  reply_mentions: [PRV_C]
+  proposed_action: none
+limits: {max_steps: 3, max_wall_seconds: 300, max_cost_usd: 0.25, max_tokens: 200000}
+rubric: chat-v1
+script:
+  Concierge:
+  - tool: query_declines
+    input: {window_minutes: 60, group_by: provider, baseline_days: 7}
+  - tool: submit_handoff
+    input:
+      payload: {reply: 'PRV_C looks healthy: 3.6% declined in the last hour against a 5.9% baseline ($evidence[0]).',
+        rationale: 'Numbers from $evidence[0].'}
+  - {text: done}
+  _judge:
+  - {text: '{"scores": [{"item": "final_summary", "score": 5, "reason": "Correct, exact numbers with baseline and evidence."}]}'}

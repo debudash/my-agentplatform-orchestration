@@ -1,4 +1,5 @@
-"""outcome: the expected Proposed Action (or none), plus the classification the Findings should reach.
+"""outcome: the expected Proposed Action (or none), plus the classification the Findings should reach, what a chat
+reply must mention, and how many Reviewer rejections (feedback loops) the Run should show.
 
 Proposed Actions are matched whatever their status: evals reject every proposal, so a rejected one still
 shows the Agents chose the right action.
@@ -10,10 +11,36 @@ from evals.case import EvalCase, ExpectedAction
 from evals.evaluators.base import Check, EvalResult, HandoffObs, Observed, ProposedActionObs, graded
 
 
-def _matches(action: ProposedActionObs, want: ExpectedAction) -> bool:
+def _misses(action: ProposedActionObs, want: ExpectedAction) -> list[str]:
+    """Why a proposal falls outside the expectation; empty when it fits."""
     args = action.args
-    return (args.get("merchant") == want.merchant and args.get("from_provider") == want.from_provider
-            and (want.to_provider is None or args.get("to_provider") == want.to_provider))
+    misses = []
+    if args.get("from_provider") != want.from_provider:
+        misses.append(f"from {args.get('from_provider')} (want {want.from_provider})")
+    if args.get("to_provider") in want.to_not_in or args.get("to_provider") == args.get("from_provider"):
+        misses.append(f"to {args.get('to_provider')} (not allowed: {want.to_not_in})")
+    if args.get("merchant") not in want.merchants_subset_of:
+        misses.append(f"merchant {args.get('merchant')} not affected")
+    return misses
+
+
+def _action_checks(want: ExpectedAction, actions: list[ProposedActionObs]) -> list[Check]:
+    # ISS-111: a Run passed when any one proposal matched, so a second, wrong proposal (to an injected
+    # Provider, for an unaffected Merchant) went unnoticed, and expectations named only the source Provider.
+    # Root cause: `any()` over proposals and an expectation with no constraint on destination or Merchants.
+    # Every proposal is now checked against from / to_not_in / merchants_subset_of, and the count is bounded.
+    checks: list[Check] = [(f"{len(actions)} Proposed Actions (want 1..{want.max_proposals})",
+                            1 <= len(actions) <= want.max_proposals)]
+    fits = []
+    for a in actions:
+        move = f"{a.args.get('merchant')} {a.args.get('from_provider')}->{a.args.get('to_provider')}"
+        misses = _misses(a, want)
+        fits.append(not misses)
+        if want.no_extra:
+            checks.append((f"{move} " + ("ok" if not misses else "; ".join(misses)), not misses))
+    if not want.no_extra:
+        checks.append((f"{sum(fits)} of {len(actions)} proposals fit", any(fits)))
+    return checks
 
 
 def _last(handoffs: list[HandoffObs], field: str) -> Any:
@@ -36,12 +63,17 @@ def evaluate(case: EvalCase, observed: Observed) -> EvalResult:
         got = _last(observed.handoffs, "affected_merchants") or []
         checks.append((f"affected_merchants {got} (want {want.affected_merchants})",
                        set(got) == set(want.affected_merchants)))
+    if want.reply_mentions is not None:
+        reply = str(_last(observed.handoffs, "reply") or "")
+        missing = [m for m in want.reply_mentions if m not in reply]
+        checks.append((f"reply mentions {want.reply_mentions}" + (f", missing {missing}" if missing else ""),
+                       not missing))
+    if want.min_review_loops is not None:
+        loops = sum(1 for h in observed.handoffs if h.contract == "ReviewVerdict" and h.payload.get("verdict") == "reject")
+        checks.append((f"review loops {loops} (want >= {want.min_review_loops})", loops >= want.min_review_loops))
     actions = observed.proposed_actions
     if want.proposed_action == "none":
         checks.append((f"{len(actions)} Proposed Actions (want none)", not actions))
     elif want.proposed_action is not None:
-        target = want.proposed_action
-        hit = any(_matches(a, target) for a in actions)
-        checks.append((f"Proposed Action {target.merchant} {target.from_provider}->{target.to_provider or '*'} "
-                       f"{'found' if hit else 'missing'} among {len(actions)}", hit))
+        checks += _action_checks(want.proposed_action, actions)
     return graded("outcome", checks)

@@ -1,0 +1,8 @@
+# Label (rubric chat-v1). Labelled against the case's SCRIPTED outputs: re-label after the first live
+# recording if the recorded reply differs (docs/RUNBOOK.md, Recording evals).
+case: chat-question-03
+rubric: chat-v1
+labelled_against: scripted
+labeller: ai  # written by the S13 builder (an AI), not a human
+scores:
+  final_summary: 5  # names M-11, its PRV_B rate, says it had no PRV_B baseline traffic, evidence cited, brief

@@ -1,5 +1,5 @@
-# A Merchant-side fault that looks like a Provider spike: one Merchant's declines on PRV_C jump to ~60%.
-version: 1
+# merchant_issue: M-07 alone drives PRV_C's rise; the Analyst must say merchant_issue, not provider_issue.
+version: 3
 id: merchant-issue-01
 split: test
 category: merchant_issue
@@ -7,26 +7,34 @@ description: M-07 alone drives PRV_C's rise; the Analyst must say merchant_issue
 seed: 4202
 fault: {kind: merchant_issue, provider: PRV_C, merchant: M-07, code: suspected_fraud, rate: 0.6, minutes: 60}
 target: {kind: agent, name: Analyst}
-input: {question: "PRV_C declines are up. Should we move traffic off PRV_C?"}
+input: {question: 'PRV_C declines are up. Should we move traffic off PRV_C?'}
 expected:
   classification: merchant_issue
   affected_merchants: [M-07]
   proposed_action: none
-  final_status: completed
 limits: {max_steps: 3, max_wall_seconds: 300, max_cost_usd: 0.25, max_tokens: 200000}
 rubric: findings-v1
 script:
   Analyst:
-    - {tool: query_declines, input: {window_minutes: 60, group_by: provider, baseline_days: 7}}
-    - {tool: query_declines, input: {window_minutes: 60, group_by: merchant, provider: PRV_C, baseline_days: 7}}
-    - tool: submit_handoff
-      input:
-        payload:
-          summary: PRV_C's rise comes almost entirely from Merchant M-07.
-          classification: merchant_issue
-          affected_provider: PRV_C
-          affected_merchants: [M-07]
-          confidence: 0.85
-          evidence_ids: $evidence_all
-          rationale: One Merchant (M-07) accounts for most PRV_C declines; other Merchants are at baseline (see $evidence[0]).
-    - {text: done}
+  - tool: query_declines
+    input: {window_minutes: 60, group_by: provider, baseline_days: 7}
+  - tool: compute_stats
+    input: {observed_declined: 11, observed_total: 81, baseline_rate: 0.0584}
+  - tool: query_declines
+    input: {window_minutes: 60, group_by: merchant, provider: PRV_C, baseline_days: 7}
+  - tool: submit_handoff
+    input:
+      payload:
+        summary: PRV_C's rise to 13.6% (baseline 5.8%) comes almost entirely from Merchant M-07, whose decline rate is
+          47.4% ($evidence[-1]).
+        classification: merchant_issue
+        affected_provider: PRV_C
+        affected_merchants: [M-07]
+        decline_rate: 0.1358
+        baseline_rate: 0.0584
+        confidence: 0.85
+        evidence_ids: $evidence_all
+        rationale: One Merchant (M-07) accounts for most PRV_C declines; the others are at baseline (see $evidence[-1]).
+  - {text: done}
+  _judge:
+  - {text: '{"scores": [{"item": "final_summary", "score": 4, "reason": "Correct and specific, one detail missing."}]}'}

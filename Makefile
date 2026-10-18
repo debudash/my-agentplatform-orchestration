@@ -6,7 +6,7 @@ COMPOSE := docker compose
 TEST_COMPOSE = YUNO_DB=platform_test GATEWAY_MODE=$${GATEWAY_MODE:-scripted} YUNO_IMAGE_TAG=$${YUNO_IMAGE_TAG:-$${YUNO_TEST_PROJECT:-yuno-test}} docker compose -p $${YUNO_TEST_PROJECT:-yuno-test} -f compose.yaml -f compose.test.yaml
 
 .PHONY: help env run run-detached down reset logs smoke test test-unit test-integration lint eval eval-gate \
-        eval-scripted eval-record bench tunnel clean-clone openapi web-api ps
+        eval-scripted eval-record eval-report eval-roundtrip bench tunnel clean-clone openapi web-api ps
 
 help: ## list targets
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -50,11 +50,27 @@ lint: env ## ruff + typecheck
 
 # The eval runner runs inside the test project; reports land in evals/reports, Cassettes in evals/cassettes.
 EVAL = $(TEST_COMPOSE) run --rm -v "$(CURDIR)/evals/reports:/app/evals/reports" --entrypoint python test -m evals.runner
+EVAL_PY = $(TEST_COMPOSE) run --rm --no-deps -v "$(CURDIR)/evals/reports:/app/evals/reports" --entrypoint python test
+# S13 variants: LABEL names the report (baseline, final, sonnet...), PROMPTS a set in seeds/prompts/, MODEL an
+# override for every case Agent. A replay must use the same PROMPTS and MODEL as its recording (Cassette keys).
+LABEL ?= baseline
+PROMPTS ?= v1
+MODEL ?=
+VARIANT = --prompts $(PROMPTS) $(if $(MODEL),--model $(MODEL))
 
 eval: export GATEWAY_MODE = replay
-eval: env ## offline eval from committed cassettes (replay)
+eval: env ## offline eval from committed cassettes (replay), checked against the recorded report LABEL
 	$(TEST_COMPOSE) up -d --build --wait
-	$(EVAL) --mode replay $(ARGS); status=$$?; $(TEST_COMPOSE) down -v >/dev/null 2>&1; exit $$status
+	$(EVAL) --mode replay --label replay-$(LABEL) $(VARIANT) $(ARGS); status=$$?; $(TEST_COMPOSE) down -v >/dev/null 2>&1; \
+	if [ $$status -le 1 ] && [ -f evals/reports/$(LABEL).json ]; then \
+	  $(EVAL_PY) -m evals.compare --reproduce evals/reports/$(LABEL).json evals/reports/replay-$(LABEL).json || status=4; fi; \
+	exit $$status
+
+eval-report: env ## build evals/reports/compare.md (baseline vs final, model comparison) from committed reports
+	$(EVAL_PY) -m evals.compare
+
+eval-roundtrip: env ## S13-AC3 mechanism: record cases through anthropic-stub, replay offline, compare (no key)
+	bash scripts/eval_roundtrip.sh
 
 eval-gate: env ## eval, failing if the PRD targets are missed
 	$(MAKE) eval ARGS="--gate $(ARGS)"
@@ -65,10 +81,11 @@ eval-scripted: env ## offline smoke of the runner with each case's scripted turn
 	$(EVAL) --mode scripted $(ARGS); status=$$?; $(TEST_COMPOSE) down -v >/dev/null 2>&1; exit $$status
 
 eval-record: export GATEWAY_MODE = live
-eval-record: env ## record cassettes with the live model, plus the demo Runs (needs ANTHROPIC_API_KEY in .env)
+eval-record: env ## record cassettes live as report LABEL (baseline also records the demo Runs; needs ANTHROPIC_API_KEY)
 	@bash scripts/require_key.sh
 	$(TEST_COMPOSE) up -d --build --wait
-	$(EVAL) --mode live --demo $(ARGS); status=$$?; $(TEST_COMPOSE) down -v >/dev/null 2>&1; exit $$status
+	$(EVAL) --mode live --label $(LABEL) $(VARIANT) $(if $(filter baseline,$(LABEL)),--demo) $(ARGS); status=$$?; \
+	$(TEST_COMPOSE) down -v >/dev/null 2>&1; exit $$status
 
 bench: ## p50/p95/p99 of status endpoints against the running stack
 	$(COMPOSE) run --rm --no-deps --entrypoint python test -m evals.bench --base http://api:8000

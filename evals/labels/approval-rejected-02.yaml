@@ -1,0 +1,8 @@
+# Label (rubric triage-v1) against the case's SCRIPTED outputs. Live labels go in approval-rejected-02.live.yaml.
+case: approval-rejected-02
+rubric: triage-v1
+labelled_against: scripted
+labeller: ai  # written by the S13 builder (an AI), not a human
+scores:
+  final_summary: 4      # provider_issue on PRV_C with rate, baseline and evidence; names no affected Merchant
+  reviewer_feedback: 4  # right verdict, cites its own query, quotes no number

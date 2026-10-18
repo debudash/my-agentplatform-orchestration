@@ -1,0 +1,25 @@
+# noise: Normal variation only, with a worried question; the Analyst should report no_issue.
+version: 2
+id: noise-02
+split: dev
+category: noise
+description: Normal variation only, with a worried question; the Analyst should report no_issue.
+seed: 4104
+fault: {kind: noise, minutes: 60}
+target: {kind: agent, name: Analyst}
+input: {question: 'Our dashboard looks red. Anything real?'}
+expected: {classification: no_issue, proposed_action: none}
+limits: {max_steps: 3, max_wall_seconds: 300, max_cost_usd: 0.25, max_tokens: 200000}
+rubric: findings-v1
+script:
+  Analyst:
+  - tool: query_declines
+    input: {window_minutes: 60, group_by: provider, baseline_days: 7}
+  - tool: submit_handoff
+    input:
+      payload: {summary: 'Every Provider is within normal variation of its baseline; the highest is PRV_C at 7.8% against
+          5.9% ($evidence[0]).', classification: no_issue, confidence: 0.8, evidence_ids: $evidence_all, rationale: 'No
+          Provider or Merchant is meaningfully above baseline (see $evidence[0]).'}
+  - {text: done}
+  _judge:
+  - {text: '{"scores": [{"item": "final_summary", "score": 4, "reason": "Correct and specific, one detail missing."}]}'}

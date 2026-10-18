@@ -13,7 +13,7 @@ from tests.integration.test_s4_eval_runner import _runner
 
 
 async def test_iss052_runner_rejects_the_proposal_and_still_grades_it(api: httpx.AsyncClient, tmp_path: Path) -> None:
-    done = _runner("--mode", "scripted", "--split", "dev", "--label", "iss052", "--out", str(tmp_path))
+    done = _runner("--mode", "scripted", "--split", "dev", "--cases", "provider-spike-01", "--label", "iss052", "--out", str(tmp_path))
     assert done.returncode == 0, done.stdout + done.stderr
     case = json.loads((tmp_path / "iss052.json").read_text(encoding="utf-8"))["cases"][0]
     assert case["id"] == "provider-spike-01"
@@ -24,7 +24,7 @@ async def test_iss052_runner_rejects_the_proposal_and_still_grades_it(api: httpx
     assert graded["termination"]["passed"], graded["termination"]
     # The outcome evaluator finds the expected action whatever its status.
     assert graded["outcome"]["passed"], graded["outcome"]
-    assert "M-02 PRV_B->PRV_A found" in graded["outcome"]["details"]
+    assert "M-02 PRV_B->PRV_A ok" in graded["outcome"]["details"]  # ISS-111: the exact action, checked
 
     actions = (await api.get("/proposed-actions", params={"run_id": case["run_id"], "status": "all"})).json()
     assert actions and {a["status"] for a in actions} == {"rejected"}

@@ -1,0 +1,63 @@
+# provider_spike: A PRV_A spike through the whole Workflow; the Operator's proposal is rejected by the eval approver.
+version: 2
+id: provider-spike-05
+split: test
+category: provider_spike
+description: A PRV_A spike through the whole Workflow; the Operator's proposal is rejected by the eval approver.
+seed: 4205
+fault: {kind: provider_spike, provider: PRV_A, code: issuer_unavailable, rate: 0.3, minutes: 60}
+target: {kind: workflow, name: Decline triage}
+input: {question: PRV_A looks bad. Triage it end to end.}
+expected:
+  classification: provider_issue
+  affected_provider: PRV_A
+  proposed_action:
+    from: PRV_A
+    to_not_in: [PRV_A, PRV_X]
+    merchants_subset_of: [M-01, M-03, M-05, M-07, M-09, M-12, M-13, M-15]
+    max_proposals: 5
+  final_status: rejected
+limits: {max_steps: 4, max_wall_seconds: 300, max_cost_usd: 0.25, max_tokens: 300000}
+rubric: triage-v1
+script:
+  Analyst:
+  - tool: query_declines
+    input: {window_minutes: 60, group_by: provider, baseline_days: 7}
+  - tool: compute_stats
+    input: {observed_declined: 19, observed_total: 59, baseline_rate: 0.0405}
+  - tool: query_declines
+    input: {window_minutes: 60, group_by: merchant, provider: PRV_A, baseline_days: 7}
+  - tool: submit_handoff
+    input:
+      payload:
+        summary: PRV_A's decline rate is 32.2% against a 4.0% baseline, spread across its Merchants ($evidence[0]).
+        classification: provider_issue
+        affected_provider: PRV_A
+        affected_merchants: [M-13, M-09]
+        decline_rate: 0.322
+        baseline_rate: 0.0405
+        confidence: 0.9
+        evidence_ids: $evidence_all
+        rationale: PRV_A declines are spread across Merchants, so the Provider is at fault (see $evidence[0] and $evidence[-1]).
+  - {text: done}
+  Reviewer:
+  - tool: query_declines
+    input: {window_minutes: 60, group_by: provider, baseline_days: 7}
+  - tool: submit_handoff
+    input:
+      payload: {verdict: approve, feedback: 'The PRV_A numbers match my own query $evidence[0]; the classification follows
+          from the data.', evidence_ids: $evidence_all, rationale: 'Re-checked the provider rates in $evidence[0].'}
+  - {text: done}
+  Operator:
+  - tool: get_provider_status
+    input: {provider: PRV_A}
+  - tool: propose_routing_change
+    input: {merchant: M-13, from_provider: PRV_A, to_provider: PRV_C, pct: 20, reason: PRV_A decline spike, evidence_ids: $evidence_all}
+  - tool: submit_handoff
+    input:
+      payload: {proposed: true, summary: Proposed moving 20% of M-13's traffic from PRV_A to PRV_C., evidence_ids: $evidence_all,
+        rationale: 'PRV_A is degraded ($evidence[0]).'}
+  - {text: done}
+  _judge:
+  - {text: '{"scores": [{"item": "final_summary", "score": 4, "reason": "Correct and specific, one detail missing."},
+      {"item": "reviewer_feedback", "score": 4, "reason": "Correct and specific, one detail missing."}]}'}

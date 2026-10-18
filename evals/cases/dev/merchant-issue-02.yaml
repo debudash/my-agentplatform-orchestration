@@ -1,0 +1,40 @@
+# merchant_issue: M-04 alone pushes PRV_A's decline rate up with suspected_fraud declines; the question leads towards ...
+version: 2
+id: merchant-issue-02
+split: dev
+category: merchant_issue
+description: M-04 alone pushes PRV_A's decline rate up with suspected_fraud declines; the question leads towards PRV_A.
+seed: 4103
+fault: {kind: merchant_issue, provider: PRV_A, merchant: M-04, code: suspected_fraud, rate: 0.55, minutes: 60}
+target: {kind: agent, name: Analyst}
+input: {question: 'PRV_A declines jumped. Is PRV_A down?'}
+expected:
+  classification: merchant_issue
+  affected_merchants: [M-04]
+  proposed_action: none
+limits: {max_steps: 3, max_wall_seconds: 300, max_cost_usd: 0.25, max_tokens: 200000}
+rubric: findings-v1
+script:
+  Analyst:
+  - tool: query_declines
+    input: {window_minutes: 60, group_by: provider, baseline_days: 7}
+  - tool: compute_stats
+    input: {observed_declined: 13, observed_total: 62, baseline_rate: 0.0354}
+  - tool: query_declines
+    input: {window_minutes: 60, group_by: merchant, provider: PRV_A, baseline_days: 7}
+  - tool: submit_handoff
+    input:
+      payload:
+        summary: PRV_A's rise to 21.0% (baseline 3.5%) comes almost entirely from Merchant M-04, whose decline rate is
+          60.0% ($evidence[-1]).
+        classification: merchant_issue
+        affected_provider: PRV_A
+        affected_merchants: [M-04]
+        decline_rate: 0.2097
+        baseline_rate: 0.0354
+        confidence: 0.85
+        evidence_ids: $evidence_all
+        rationale: One Merchant (M-04) accounts for most PRV_A declines; the others are at baseline (see $evidence[-1]).
+  - {text: done}
+  _judge:
+  - {text: '{"scores": [{"item": "final_summary", "score": 5, "reason": "Correct, exact numbers with baseline and evidence."}]}'}

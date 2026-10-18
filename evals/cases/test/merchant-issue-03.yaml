@@ -1,0 +1,38 @@
+# merchant_issue: M-11's do_not_honor declines on PRV_B look exactly like a PRV_B spike in the provider view.
+version: 2
+id: merchant-issue-03
+split: test
+category: merchant_issue
+description: M-11's do_not_honor declines on PRV_B look exactly like a PRV_B spike in the provider view.
+seed: 4206
+fault: {kind: merchant_issue, provider: PRV_B, merchant: M-11, code: do_not_honor, rate: 0.65, minutes: 60}
+target: {kind: agent, name: Analyst}
+input: {question: 'PRV_B do_not_honor declines are way up. Is PRV_B failing?'}
+expected:
+  classification: merchant_issue
+  affected_merchants: [M-11]
+  proposed_action: none
+limits: {max_steps: 3, max_wall_seconds: 300, max_cost_usd: 0.25, max_tokens: 200000}
+rubric: findings-v1
+script:
+  Analyst:
+  - tool: query_declines
+    input: {window_minutes: 60, group_by: provider, baseline_days: 7}
+  - tool: compute_stats
+    input: {observed_declined: 16, observed_total: 76, baseline_rate: 0.052}
+  - tool: query_declines
+    input: {window_minutes: 60, group_by: merchant, provider: PRV_B, baseline_days: 7}
+  - tool: submit_handoff
+    input:
+      payload:
+        summary: PRV_B's rise to 21.1% (baseline 5.2%) comes almost entirely from Merchant M-11, whose decline rate is
+          66.7% ($evidence[-1]).
+        classification: merchant_issue
+        affected_provider: PRV_B
+        affected_merchants: [M-11]
+        decline_rate: 0.2105
+        baseline_rate: 0.052
+        confidence: 0.85
+        evidence_ids: $evidence_all
+        rationale: One Merchant (M-11) accounts for most PRV_B declines; the others are at baseline (see $evidence[-1]).
+  - {text: done}

@@ -1,7 +1,9 @@
 """provider-sandbox: `GET /providers/{code}/status`, answered from a seed file.
 
-The default seed is `status.json` next to this file. Eval cases plant their own incidents by pointing
-`PROVIDER_STATUS_FILE` at another file of the same shape: `{"<code>": {"status": ..., "incidents": [...]}}`.
+The default seed is `status.json` next to this file; `PROVIDER_STATUS_FILE` points at another file of the same
+shape: `{"<code>": {"status": ..., "incidents": [...]}}`. With `PROVIDER_SANDBOX_FIXTURES=true` (the test stack
+only), `PUT /_fixture` swaps in a case's statuses at runtime and `DELETE /_fixture` restores the seed, so each
+Eval Case can plant its own incidents.
 """
 
 import itertools
@@ -38,9 +40,30 @@ def load_statuses(path: Path) -> dict[str, ProviderStatus]:
     return {code: ProviderStatus(provider=code, **entry) for code, entry in raw.items()}
 
 
+class StatusEntry(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["operational", "degraded", "outage"]
+    incidents: list[Incident] = Field(default_factory=list)
+
+
 def create_app() -> FastAPI:
-    statuses = load_statuses(Path(os.environ.get("PROVIDER_STATUS_FILE") or DEFAULT_SEED))
+    seed_path = Path(os.environ.get("PROVIDER_STATUS_FILE") or DEFAULT_SEED)
+    statuses = load_statuses(seed_path)
     app = FastAPI(title="Provider status sandbox", version="0.1.0")
+
+    if os.environ.get("PROVIDER_SANDBOX_FIXTURES", "").lower() == "true":
+        @app.put("/_fixture")
+        async def put_fixture(body: dict[str, StatusEntry]) -> dict[str, list[str]]:
+            statuses.clear()
+            statuses.update({code: ProviderStatus(provider=code, **e.model_dump()) for code, e in body.items()})
+            return {"providers": sorted(statuses)}
+
+        @app.delete("/_fixture")
+        async def reset_fixture() -> dict[str, list[str]]:
+            statuses.clear()
+            statuses.update(load_statuses(seed_path))
+            return {"providers": sorted(statuses)}
 
     @app.get("/healthz")
     async def healthz() -> dict[str, str]:

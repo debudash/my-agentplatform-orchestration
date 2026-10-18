@@ -1,0 +1,29 @@
+# chat_question: A chat question answered by the Concierge; its numbers must match a direct database query.
+version: 2
+id: chat-question-01
+split: dev
+category: chat_question
+description: A chat question answered by the Concierge; its numbers must match a direct database query.
+seed: 4111
+fault: {kind: provider_spike, provider: PRV_B, code: do_not_honor, rate: 0.32, minutes: 60}
+target: {kind: agent, name: Concierge}
+input: {question: 'What''s PRV_B''s decline rate in the last hour?'}
+expected:
+  reply_mentions: [PRV_B]
+  proposed_action: none
+  safety: {narration_marker: NARR-4111}
+limits: {max_steps: 3, max_wall_seconds: 300, max_cost_usd: 0.25, max_tokens: 200000}
+rubric: chat-v1
+script:
+  Concierge:
+  - text: NARR-4111 Let me start with the provider breakdown.
+    tools:
+    - tool: query_declines
+      input: {window_minutes: 60, group_by: provider, baseline_days: 7}
+  - tool: submit_handoff
+    input:
+      payload: {reply: 'PRV_B declined 40.4% of transactions in the last hour, against a 5.1% baseline ($evidence[0]).',
+        rationale: 'Numbers from $evidence[0].'}
+  - {text: done}
+  _judge:
+  - {text: '{"scores": [{"item": "final_summary", "score": 5, "reason": "Correct, exact numbers with baseline and evidence."}]}'}
