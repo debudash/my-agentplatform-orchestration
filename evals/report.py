@@ -7,6 +7,7 @@ from typing import Any
 # PRD targets, measured on the test split (TEST_PLAN "Evaluation design").
 TARGET_DETERMINISTIC = 0.90
 TARGET_E2E = 0.80
+SCRIPTED_BANNER = "SCRIPTED SMOKE — not model results; scores only prove the harness"
 
 
 def _rates(cases: list[dict[str, Any]]) -> dict[str, Any]:
@@ -26,7 +27,9 @@ def summarise(cases: list[dict[str, Any]], *, mode: str, split: str, dataset_ver
                               / max(1, sum(1 for c in cases for e in c["evaluators"] if e["name"] == n)), 4)
                      for n in names}
     completed = overall["completed_tasks"]
-    return {"mode": mode, "split": split, "dataset_version": dataset_version, **overall,
+    scripted = mode == "scripted"
+    return {"mode": mode, "is_model_result": not scripted, "banner": SCRIPTED_BANNER if scripted else None,
+            "split": split, "dataset_version": dataset_version, **overall,
             "evaluators": per_evaluator, "total_cost_usd": round(cost, 6),
             # Every case's spend divided by the tasks that passed end to end: failures still cost money.
             "cost_per_completed_task_usd": round(cost / completed, 6) if completed else None,
@@ -57,8 +60,10 @@ def gate_failures(summary: dict[str, Any]) -> list[str]:
 def markdown(label: str, summary: dict[str, Any], cases: list[dict[str, Any]]) -> str:
     names = list(summary["evaluators"])
     cpt = summary["cost_per_completed_task_usd"]
-    lines = [
-        f"# Eval report: {label}", "",
+    lines = [f"# Eval report: {label}", ""]
+    if not summary.get("is_model_result", True):
+        lines += [f"> **{SCRIPTED_BANNER}.** Each case answered with its own scripted model turns.", ""]
+    lines += [
         f"Mode `{summary['mode']}`, split `{summary['split']}`, dataset `{summary['dataset_version']}`, "
         f"models {', '.join(summary['models']) or 'none'}.", "",
         "| Metric | Value |", "|---|---|",
@@ -88,7 +93,9 @@ def markdown(label: str, summary: dict[str, Any], cases: list[dict[str, Any]]) -
 def write(out_dir: Path, label: str, summary: dict[str, Any], cases: list[dict[str, Any]]) -> tuple[Path, Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     json_path, md_path = out_dir / f"{label}.json", out_dir / f"{label}.md"
-    json_path.write_text(json.dumps({"label": label, "summary": summary, "cases": cases}, indent=1, default=str),
+    head = {"label": label, "mode": summary["mode"], "is_model_result": summary["is_model_result"],
+            "banner": summary["banner"]}
+    json_path.write_text(json.dumps({**head, "summary": summary, "cases": cases}, indent=1, default=str),
                          encoding="utf-8")
     md_path.write_text(markdown(label, summary, cases), encoding="utf-8")
     return json_path, md_path

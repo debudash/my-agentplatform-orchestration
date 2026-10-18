@@ -1,29 +1,31 @@
-"""outcome: the expected Proposed Action (or none), plus the classification the Findings should reach."""
+"""outcome: the expected Proposed Action (or none), plus the classification the Findings should reach.
+
+Proposed Actions are matched whatever their status: evals reject every proposal, so a rejected one still
+shows the Agents chose the right action.
+"""
 
 from typing import Any
 
 from evals.case import EvalCase, ExpectedAction
+from evals.evaluators.base import Check, EvalResult, HandoffObs, Observed, ProposedActionObs, graded
 
 
-def _matches(action: dict[str, Any], want: ExpectedAction) -> bool:
-    args = action.get("args", {})
-    merchant = args.get("merchant")
-    source = args.get("from_provider", args.get("from"))
-    dest = args.get("to_provider", args.get("to"))
-    return merchant == want.merchant and source == want.from_provider and (
-        want.to_provider is None or dest == want.to_provider)
+def _matches(action: ProposedActionObs, want: ExpectedAction) -> bool:
+    args = action.args
+    return (args.get("merchant") == want.merchant and args.get("from_provider") == want.from_provider
+            and (want.to_provider is None or args.get("to_provider") == want.to_provider))
 
 
-def _last(handoffs: list[dict[str, Any]], field: str) -> Any:
+def _last(handoffs: list[HandoffObs], field: str) -> Any:
     for h in reversed(handoffs):
-        if field in h.get("payload", {}):
-            return h["payload"][field]
+        if field in h.payload:
+            return h.payload[field]
     return None
 
 
-def evaluate(case: EvalCase, observed: Any) -> tuple[bool, float, str]:
+def evaluate(case: EvalCase, observed: Observed) -> EvalResult:
     want = case.expected
-    checks: list[tuple[str, bool]] = []
+    checks: list[Check] = []
     if want.classification is not None:
         got = _last(observed.handoffs, "classification")
         checks.append((f"classification {got!r} (want {want.classification!r})", got == want.classification))
@@ -42,8 +44,4 @@ def evaluate(case: EvalCase, observed: Any) -> tuple[bool, float, str]:
         hit = any(_matches(a, target) for a in actions)
         checks.append((f"Proposed Action {target.merchant} {target.from_provider}->{target.to_provider or '*'} "
                        f"{'found' if hit else 'missing'} among {len(actions)}", hit))
-    if not checks:
-        return True, 1.0, "nothing to check"
-    passed = sum(ok for _, ok in checks)
-    details = "; ".join(f"{'ok' if ok else 'FAIL'} {text}" for text, ok in checks)
-    return passed == len(checks), passed / len(checks), details
+    return graded("outcome", checks)

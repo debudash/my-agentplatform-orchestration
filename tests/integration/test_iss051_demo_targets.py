@@ -20,6 +20,7 @@ def test_iss051_unknown_demo_target_fails_loudly_before_any_case(tmp_path: Path)
 
 def test_iss051_default_demo_targets_exist_in_the_seed() -> None:
     from evals.runner import DEMO_TARGETS
+
     from yuno.seed import load_yaml
 
     names = {"workflow": {w["name"] for w in load_yaml("workflows.yaml")},
