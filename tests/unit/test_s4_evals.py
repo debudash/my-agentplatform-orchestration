@@ -24,13 +24,16 @@ def test_s4_ac3_case_schema_rejects_unknown_fields() -> None:
         EvalCase.model_validate({**raw, "surprise": 1})
 
 
-def _observed(status: str = "completed", classification: str = "provider_issue",
+REROUTE = [{"status": "rejected", "args": {"merchant": "M-02", "from_provider": "PRV_B", "to_provider": "PRV_A"}}]
+
+
+def _observed(status: str = "rejected", classification: str = "provider_issue",
               actions: list | None = None, cost: float = 0.01) -> Observed:
     return Observed(run_id="r1", status=status, status_reason=None, steps=[{"status": "submitted",
                                                                              "handoff_attempts": 1}],
                     handoffs=[{"agent": "Analyst", "contract": "Findings", "valid": True,
                                "payload": {"classification": classification, "affected_provider": "PRV_B"}}],
-                    tool_calls=[], proposed_actions=actions or [], model_calls=[], events=[],
+                    tool_calls=[], proposed_actions=REROUTE if actions is None else actions, model_calls=[], events=[],
                     cost_usd=cost, tokens=1000, wall_seconds=5.0, step_count=1)
 
 
@@ -40,6 +43,7 @@ def test_s4_ac3_evaluators_score_outcome_and_termination() -> None:
     assert all(r.passed for r in results.values()), results
     wrong = {e.name: e(case, _observed(classification="merchant_issue", status="failed")) for e in EVALUATORS}
     assert not wrong["outcome"].passed and not wrong["termination"].passed
+    assert not {e.name: e(case, _observed(actions=[])) for e in EVALUATORS}["outcome"].passed
     assert not {e.name: e(case, _observed(cost=99.0)) for e in EVALUATORS}["budget"].passed
 
 

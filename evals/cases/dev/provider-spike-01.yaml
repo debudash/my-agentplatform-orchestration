@@ -1,20 +1,22 @@
 # A real Provider spike: PRV_B's do_not_honor declines jump to ~32% for the last hour, across its Merchants.
-version: 1
+version: 2
 id: provider-spike-01
 split: dev
 category: provider_spike
-description: PRV_B degrades for 60 minutes; the Analyst should call it a provider_issue on PRV_B.
+description: >-
+  PRV_B degrades for 60 minutes. Through the Decline triage Workflow the Analyst finds a provider_issue on
+  PRV_B, the Reviewer approves, and the Operator proposes moving M-02 off PRV_B. The runner rejects every
+  Proposed Action (evals never execute), so the Workflow's rejection edge ends the Run as rejected.
 seed: 4101
 fault: {kind: provider_spike, provider: PRV_B, code: do_not_honor, rate: 0.32, minutes: 60}
-# S13 retargets this to the decline-triage Workflow, which also expects a reroute Proposed Action.
-target: {kind: agent, name: Analyst}
+target: {kind: workflow, name: Decline triage}
 input: {question: "Card declines look high in the last hour. Is a Provider failing?"}
 expected:
   classification: provider_issue
   affected_provider: PRV_B
-  proposed_action: none
-  final_status: completed
-limits: {max_steps: 3, max_wall_seconds: 300, max_cost_usd: 0.25, max_tokens: 200000}
+  proposed_action: {merchant: M-02, from: PRV_B, to: PRV_A}
+  final_status: rejected
+limits: {max_steps: 4, max_wall_seconds: 300, max_cost_usd: 0.25, max_tokens: 300000}
 rubric: findings-v1
 script:
   Analyst:
@@ -26,7 +28,31 @@ script:
           summary: PRV_B decline rate is far above its baseline across many Merchants.
           classification: provider_issue
           affected_provider: PRV_B
+          affected_merchants: [M-02]
           confidence: 0.9
           evidence_ids: $evidence_all
           rationale: PRV_B declines are spread across Merchants, so the Provider is at fault (see $evidence[0]).
+    - {text: done}
+  Reviewer:
+    - {tool: query_declines, input: {window_minutes: 60, group_by: provider, baseline_days: 7}}
+    - tool: submit_handoff
+      input:
+        payload:
+          verdict: approve
+          feedback: The PRV_B rate is confirmed by $evidence[0].
+          evidence_ids: $evidence_all
+          rationale: Re-checked the provider rates in $evidence[0].
+    - {text: done}
+  Operator:
+    - {tool: get_provider_status, input: {provider: PRV_B}}
+    - tool: propose_routing_change
+      input: {merchant: M-02, from_provider: PRV_B, to_provider: PRV_A, pct: 20,
+              reason: PRV_B decline spike, evidence_ids: $evidence_all}
+    - tool: submit_handoff
+      input:
+        payload:
+          proposed: true
+          summary: Proposed moving 20% of M-02's traffic from PRV_B to PRV_A.
+          evidence_ids: $evidence_all
+          rationale: PRV_B is degraded ($evidence[0]).
     - {text: done}

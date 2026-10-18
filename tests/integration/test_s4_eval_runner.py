@@ -32,7 +32,8 @@ def test_s4_ac3_eval_runs_three_cases_offline_and_writes_a_report(tmp_path: Path
         assert {"outcome", "termination", "contract", "budget"} <= names
         for e in case["evaluators"]:
             assert set(e) >= {"name", "passed", "score", "details"}
-        assert case["run_id"] and case["status"] == "completed"
+        want = "rejected" if case["id"] == "provider-spike-01" else "completed"  # evals reject every proposal
+        assert case["run_id"] and case["status"] == want, case
 
     markdown = (tmp_path / "s4-ac3.md").read_text(encoding="utf-8")
     assert "provider-spike-01" in markdown and "Deterministic pass rate" in markdown
