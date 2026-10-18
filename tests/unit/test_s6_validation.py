@@ -109,3 +109,11 @@ def test_s6_ac3_agent_node_with_no_always_takeable_edge_is_reported_on_the_node(
 
 def test_s6_ac3_agent_node_with_no_edge_at_all_is_reported_on_the_node() -> None:
     assert "node:analyst" in elements(_triage(edge_a2r=None))
+
+
+def test_iss010_enum_in_values_must_be_allowed() -> None:
+    """ISS-010: `in` on an enum field accepted values outside enum_values. Found by: S6 validation tests."""
+    found = problems(_triage(edge_back={"condition": _cond("verdict", "in", ["reject", "maybe"])}))
+    assert [e for e, _ in found] == ["edge:back"] and "'maybe'" in found[0][1]
+    assert elements(_triage(edge_back={"condition": _cond("verdict", "in", "reject")})) == {"edge:back"}
+    assert problems(_triage(edge_back={"condition": _cond("verdict", "in", ["reject"])})) == []

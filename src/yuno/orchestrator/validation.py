@@ -71,6 +71,15 @@ def validate_workflow(spec: WorkflowSpec, agents: dict[str, AgentSpec]) -> list[
                     allowed = source_agent.output_contract.field(p.field.split(".")[0]).enum_values  # type: ignore[union-attr]
                     if p.value not in allowed:
                         problems.append(Problem(f"edge:{e.id}", f"{p.value!r} is not one of {allowed}"))
+                # ISS-010: `in` on an enum field saved with values outside enum_values, so the edge could
+                # silently never match. Only == and != were checked. Every listed value must be allowed.
+                elif ftype == FieldType.enum and p.op == Op.in_:
+                    allowed = source_agent.output_contract.field(p.field.split(".")[0]).enum_values  # type: ignore[union-attr]
+                    if not isinstance(p.value, list) or not p.value:
+                        problems.append(Problem(f"edge:{e.id}", "operator in needs a list of values"))
+                    else:
+                        for bad in (v for v in p.value if v not in allowed):
+                            problems.append(Problem(f"edge:{e.id}", f"{bad!r} is not one of {allowed}"))
 
     for node_id, edges in outgoing.items():
         if nodes[node_id].kind != "agent":
