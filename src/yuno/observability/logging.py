@@ -54,7 +54,8 @@ def redact_obj(obj: Any) -> Any:
     return obj
 
 
-def _span_trace_id() -> str | None:
+def current_trace_id() -> str | None:
+    """The active span's trace ID (the one source for it; `tracing` re-exports it)."""
     ctx = trace.get_current_span().get_span_context()
     return format(ctx.trace_id, "032x") if ctx.is_valid else None
 
@@ -73,7 +74,7 @@ class JsonFormatter(logging.Formatter):
             "msg": record.getMessage(),
             "run_id": run_id_var.get(),
             "step_id": step_id_var.get(),
-            "trace_id": trace_id_var.get() or _span_trace_id(),
+            "trace_id": trace_id_var.get() or current_trace_id(),
         }
         fields = getattr(record, "fields", None)
         if fields:

@@ -24,7 +24,8 @@ from yuno.domain.models import (
 from yuno.domain.models import ProposedActionStatus as Status
 from yuno.executor.proposals import args_hash
 from yuno.observability import tracing
-from yuno.observability.logging import get_logger, log_fields
+from yuno.observability.logging import get_logger, log_fields, run_id_var, step_id_var
+from yuno.observability.tracing import headers_for
 from yuno.orchestrator import engine
 from yuno.settings import get_settings
 
@@ -42,9 +43,13 @@ class Permanent(Exception):
 
 async def _call_routing(args: dict[str, Any], key: str) -> dict[str, Any]:
     body = RoutingChange.model_validate(args).model_dump(mode="json")
+    url = get_settings().routing_url
+    # S12: the Run's trace context and IDs, so routing's records and log lines join the Run.
+    headers = headers_for(url, {"Idempotency-Key": key, "X-Yuno-Run": run_id_var.get() or "",
+                                "X-Yuno-Step": step_id_var.get() or ""})
     try:
-        async with httpx.AsyncClient(base_url=get_settings().routing_url, timeout=10.0) as client:
-            r = await client.post("/routes/changes", json=body, headers={"Idempotency-Key": key})
+        async with httpx.AsyncClient(base_url=url, timeout=10.0) as client:
+            r = await client.post("/routes/changes", json=body, headers=headers)
     except httpx.HTTPError as exc:
         raise Transient(type(exc).__name__) from exc
     if r.status_code >= 500 or r.status_code == 429:
@@ -133,8 +138,13 @@ async def execute(c: Claim) -> None:
     renewal = asyncio.create_task(_renew(c))
     try:
         # S12: the target call (routing) carries the Run's trace, under the Step that proposed the action.
-        with tracing.child_of_step(f"execute {tool}", trace_id, step_id, run_id):
-            outcome = await _attempt(tool, args, key)
+        tokens = run_id_var.set(str(run_id)), step_id_var.set(str(step_id))
+        try:
+            with tracing.child_of_step(f"execute {tool}", trace_id, step_id, run_id):
+                outcome = await _attempt(tool, args, key)
+        finally:
+            run_id_var.reset(tokens[0])
+            step_id_var.reset(tokens[1])
     finally:
         renewal.cancel()
     if outcome is not None:

@@ -4,6 +4,7 @@ import httpx
 from pydantic import ValidationError
 
 from yuno.domain.models import ProviderStatus, ToolErrorCode, ToolResult
+from yuno.observability.tracing import headers_for
 from yuno.settings import get_settings
 from yuno.tools.context import error
 from yuno.tools.evidence import evidence_id
@@ -25,7 +26,7 @@ async def get_provider_status(provider: str, http_seconds: float) -> ToolResult:
     url = f"{get_settings().provider_sandbox_url}/providers/{provider}/status"
     try:
         async with httpx.AsyncClient(timeout=http_seconds) as client:
-            resp = await client.get(url)
+            resp = await client.get(url, headers=headers_for(url))
     except httpx.TimeoutException as exc:  # surfaced as transient so the MCP server retries with backoff
         raise TimeoutError(str(exc)) from exc
     except httpx.TransportError as exc:
