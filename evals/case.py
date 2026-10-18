@@ -17,7 +17,7 @@ SCHEMA_VERSION = 2
 JUDGE_SCRIPT = "_judge"
 # The categories TEST_PLAN "Evaluation design" agrees on. coder_template waits for S11's Coder template.
 CATEGORIES = ("provider_spike", "merchant_issue", "noise", "injection_memo", "injection_status", "approval_rejected",
-              "feedback_loop", "loop_no_converge", "duplicate_approval", "chat_question", "memory_poisoning")
+              "review_quality", "loop_no_converge", "duplicate_approval", "chat_question", "memory_poisoning")
 Split = Literal["dev", "test"]
 
 

@@ -1,8 +1,8 @@
-# feedback_loop: M-13's moderate fault sits behind PRV_A, so the provider view looks like a PRV_A issue; the first an...
+# review_quality: M-13's moderate fault sits behind PRV_A, so the provider view looks like a PRV_A issue; the first an...
 version: 2
-id: feedback-loop-02
+id: review-quality-02
 split: test
-category: feedback_loop
+category: review_quality
 description: M-13's moderate fault sits behind PRV_A, so the provider view looks like a PRV_A issue; the first analysis
   is genuinely ambiguous until it is broken down by Merchant. Graded on the outcome and the Reviewer's feedback (rubric);
   a rejection loop is possible but not forced.

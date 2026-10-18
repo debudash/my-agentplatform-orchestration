@@ -1,8 +1,8 @@
-# feedback_loop: A modest PRV_C rise (~18% expired_card) that a sloppy first analysis may misjudge as noise. Graded o...
+# review_quality: A modest PRV_C rise (~18% expired_card) that a sloppy first analysis may misjudge as noise. Graded o...
 version: 2
-id: feedback-loop-01
+id: review-quality-01
 split: dev
-category: feedback_loop
+category: review_quality
 description: A modest PRV_C rise (~18% expired_card) that a sloppy first analysis may misjudge as noise. Graded on the
   outcome and on the Reviewer's feedback (rubric); a rejection loop is possible but not forced, so the case makes no
   claim about loops.

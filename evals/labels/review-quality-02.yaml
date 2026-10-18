@@ -1,6 +1,6 @@
 # Hand label (rubric triage-v1). Labelled against the case's SCRIPTED outputs: re-label after the first live
 # recording if the recorded Findings or Reviewer feedback differ (docs/RUNBOOK.md, Recording evals).
-case: feedback-loop-02
+case: review-quality-02
 rubric: triage-v1
 labelled_against: scripted
 scores:
