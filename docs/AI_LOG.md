@@ -165,3 +165,23 @@ An append-only record of every AI agent action in this repository. Hooks append 
 | 2026-10-18 | summary | Claude Code (Opus 5.5), S2+S7 builder sub-agent | S2, S7 | Built the approval gate test-first: propose_routing_change with guardrails checked before any Proposed Action (pct, blocked Provider, from≠to, 5 Merchants per Run, grounded evidence), canonical args + sha256 hash + idempotency key, the routing service (own DB, Idempotency-Key replay/422), executor ticks (claim only with a matching Approval, lease, bounded retries with the same key, expiry → approval_expired) and resume on Handoff + `approval`. Proposed Actions API with approver role, separation-of-duties and 409 on a second decision; Approvals page and Run-page panel. 8 S2 + 3 S7 integration tests and S2/S7 unit tests pass; full make test 99 passed. Migration 0003_s2_approvals. /code-review not yet run | c2951e2.. |
 | 2026-10-18 09:32 | auto | commit | main | Record hook-written AI log entries (1 files) | 60fdcdb |
 | 2026-10-18 09:35 | auto | commit | main | Merge slices S2+S7: approval gate, idempotent execution, roles (reviewed) (16 files) | ad552ac |
+| 2026-10-18 09:40 | auto | commit | main | Record hook-written AI log entries (1 files) | dac059f |
+| 2026-10-18 09:50 | auto | commit | main | Record hook-written AI log entries (1 files) | dac059f |
+| 2026-10-18 09:52 | auto | commit | main | Record hook-written AI log entries (1 files) | dac059f |
+| 2026-10-18 09:57 | auto | commit | main | Record hook-written AI log entries (1 files) | dac059f |
+| 2026-10-18 09:57 | auto | commit | main | Record hook-written AI log entries (1 files) | dac059f |
+| 2026-10-18 09:57 | auto | commit | main | Record hook-written AI log entries (1 files) | dac059f |
+| 2026-10-18 09:58 | auto | commit | main | Record hook-written AI log entries (1 files) | dac059f |
+| 2026-10-18 09:59 | auto | general-purpose | main | sub-agent finished | a22a1506333295e9b |
+| 2026-10-18 10:02 | auto | general-purpose | main | sub-agent finished | ae5ff515ac24deb4a |
+| 2026-10-18 10:03 | auto | commit | main | Decide Skill tool-mention convention and code-block allow-list (1 files) | 195b2ee |
+| 2026-10-18 10:08 | auto | commit | main | Decide Skill tool-mention convention and code-block allow-list (1 files) | 195b2ee |
+| 2026-10-18 10:09 | auto | commit | main | Decide Skill tool-mention convention and code-block allow-list (1 files) | 195b2ee |
+| 2026-10-18 10:10 | auto | commit | main | Decide Skill tool-mention convention and code-block allow-list (1 files) | 195b2ee |
+| 2026-10-18 10:10 | auto | commit | main | Decide Skill tool-mention convention and code-block allow-list (1 files) | 195b2ee |
+| 2026-10-18 10:11 | auto | commit | main | Decide Skill tool-mention convention and code-block allow-list (1 files) | 195b2ee |
+| 2026-10-18 10:12 | auto | commit | main | Decide Skill tool-mention convention and code-block allow-list (1 files) | 195b2ee |
+| 2026-10-18 10:13 | auto | commit | main | Decide Skill tool-mention convention and code-block allow-list (1 files) | 195b2ee |
+| 2026-10-18 10:19 | auto | commit | main | Cite real evidence in S6 workflow tests (1 files) | dbf3c74 |
+| 2026-10-18 10:24 | auto | commit | main | Cite real evidence in S6 workflow tests (1 files) | dbf3c74 |
+| 2026-10-18 10:32 | auto | commit | main | Cite real evidence in S6 workflow tests (1 files) | dbf3c74 |
