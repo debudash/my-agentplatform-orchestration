@@ -1180,6 +1180,7 @@
      "runs"
     ],
     "summary": "Run Events",
+    "description": "A page of the Run's Event Log in id order; pass the last id back as `after` for the next page.",
     "operationId": "run_events_runs__run_id__events_get",
     "parameters": [
      {
@@ -1198,8 +1199,22 @@
       "required": false,
       "schema": {
        "type": "integer",
+       "description": "Return events with a larger id (cursor)",
        "default": 0,
        "title": "After"
+      },
+      "description": "Return events with a larger id (cursor)"
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 2000,
+       "minimum": 1,
+       "default": 500,
+       "title": "Limit"
       }
      }
     ],

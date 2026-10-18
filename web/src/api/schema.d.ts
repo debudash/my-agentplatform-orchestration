@@ -259,7 +259,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Run Events */
+        /**
+         * Run Events
+         * @description A page of the Run's Event Log in id order; pass the last id back as `after` for the next page.
+         */
         get: operations["run_events_runs__run_id__events_get"];
         put?: never;
         post?: never;
@@ -2852,7 +2855,9 @@ export interface operations {
     run_events_runs__run_id__events_get: {
         parameters: {
             query?: {
+                /** @description Return events with a larger id (cursor) */
                 after?: number;
+                limit?: number;
             };
             header?: never;
             path: {
