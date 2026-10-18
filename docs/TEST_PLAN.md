@@ -55,3 +55,10 @@ Slices add rows as they are built.
 | Criterion | Test / eval | Layer | Status |
 |---|---|---|---|
 | S0-AC1 | `make smoke`, `tests/integration/test_s0_tracer.py::test_s0_ac1_stack_ready` | integration | pending |
+| S5-AC1 | `tests/integration/test_s5_telegram.py::test_s5_ac1_bad_secret_rejected_before_storing`; `tests/unit/test_s5_channels.py::test_s5_verify_is_exact_secret_match` | integration, unit | passing |
+| S5-AC2 | `tests/integration/test_s5_telegram.py::test_s5_ac2_unknown_chat_refused_without_model_call` | integration | passing |
+| S5-AC3 | `tests/integration/test_s5_telegram.py::test_s5_ac3_duplicate_update_one_reply_one_run` | integration | passing |
+| S5-AC4 | `tests/integration/test_s5_telegram.py::test_s5_ac4_stored_before_ack_and_processed_after_restart` | integration | passing |
+| S5-AC5 | `tests/integration/test_s5_telegram.py::test_s5_ac5_chat_agent_answers_with_tools_and_ui_shows_conversation` | integration | passing |
+| S5-AC6 | `tests/integration/test_s5_telegram.py::test_s5_ac6_simulator_uses_the_same_inbox`; `tests/unit/test_s5_channels.py::test_s5_ac6_bot_token_never_logged`, `::test_s5_ac6_redact_masks_bot_url_pattern` | integration, unit | passing |
+| S5 (T2 rate limit, `/remember`, status) | `tests/integration/test_s5_telegram.py::test_s5_allowlisted_chat_is_rate_limited`, `::test_s5_remember_saves_an_agent_fact`, `::test_s5_status_never_returns_secrets` | integration | passing |

@@ -21,6 +21,14 @@ make down         # stop everything
 | `ANTHROPIC_API_KEY` | **Live** model calls through the gateway, recorded as cassettes. |
 | `TELEGRAM_BOT_TOKEN` + `TELEGRAM_ALLOWED_CHAT_IDS` | `make tunnel` starts cloudflared and registers the webhook. Telegram then works. |
 
+**Connecting Telegram (`make tunnel`)**
+1. Create a bot with BotFather and put its token in `.env` as `TELEGRAM_BOT_TOKEN`.
+2. Put your numeric chat ID in `TELEGRAM_ALLOWED_CHAT_IDS` (comma-separated). If you don't know your ID, message the bot once: ingress logs the `chat_key` it refused.
+3. Set `TELEGRAM_WEBHOOK_SECRET`. If it's empty, `make tunnel` prints a fresh one to paste in and stops.
+4. Run `make run` (or `docker compose up -d ingress worker` after editing `.env`), then `make tunnel`. It starts cloudflared against `127.0.0.1:${INGRESS_PORT:-8500}`, which is ingress only, never the API or UI, and registers the webhook with the secret. Keep it running. The URL changes every time, so rerun it after a restart.
+
+Without a token, use the simulator on the Channels page. It goes through the same inbox and Agent.
+
 Ports are set in `.env` (`API_PORT`, `WEB_PORT`) and bound to `127.0.0.1`. Postgres is not exposed to the host.
 
 ## Production path (documented, not built)
