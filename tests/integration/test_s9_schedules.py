@@ -91,7 +91,8 @@ async def test_s9_ac1_interval_schedule_starts_runs_on_time(api: httpx.AsyncClie
     finally:
         await api.post(f"/schedules/{sched['id']}/disable")
     first = runs[0]
-    assert first.trigger["kind"] == "schedule" and first.trigger["by"] == f"schedule:{sched['name']}"
+    assert first.trigger["kind"] == "schedule" and first.trigger["by"] == "ana"  # the creator is the starter (S7)
+    assert first.triggered_by == f"schedule:{sched['name']}"
     assert first.fire_time is not None
     assert (first.created_at - first.fire_time).total_seconds() < 6  # the tick runs every 2 s
     done = await wait_for_run(api, str(first.id))
