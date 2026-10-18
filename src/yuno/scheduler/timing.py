@@ -104,17 +104,48 @@ def _duration(seconds: int) -> str:
     return f"{seconds} s"
 
 
-def describe(kind: str, expr: str, tz: str) -> str:
-    """A plain-language summary, e.g. 'every 15 min' or 'cron 0 9 * * MON-FRI (Europe/London)'."""
+_DAYS = {"0": "Sunday", "1": "Monday", "2": "Tuesday", "3": "Wednesday", "4": "Thursday", "5": "Friday",
+         "6": "Saturday", "7": "Sunday", "SUN": "Sunday", "MON": "Monday", "TUE": "Tuesday", "WED": "Wednesday",
+         "THU": "Thursday", "FRI": "Friday", "SAT": "Saturday"}
+_DAY_SETS = {"*": "every day", "MON-FRI": "weekdays", "1-5": "weekdays", "SAT,SUN": "weekends",
+             "SUN,SAT": "weekends", "0,6": "weekends", "6,0": "weekends"}
+
+
+def _cron_cadence(expr: str) -> str | None:
+    """Common five-field cron shapes in words; None for anything else, which is shown as written."""
+    parts = expr.upper().split()
+    if len(parts) != 5:
+        return None
+    minute, hour, dom, month, dow = parts
+    if month != "*":
+        return None
+    if hour == "*" and dom == "*" and dow == "*":
+        if minute.startswith("*/") and minute[2:].isdigit():
+            return f"every {int(minute[2:])} min"
+        if minute.isdigit():
+            return f"every hour at :{int(minute):02d}"
+        return None
+    if not (minute.isdigit() and hour.isdigit()):
+        return None
+    at = f"{int(hour):02d}:{int(minute):02d}"
+    if dom == "*":
+        days = _DAY_SETS.get(dow) or (f"{_DAYS[dow]}s" if dow in _DAYS else None)
+        return f"{days} at {at}" if days else None
+    if dom.isdigit() and dow == "*":
+        return f"monthly on day {int(dom)} at {at}"
+    return None
+
+
+def describe(kind: str, expr: str, tz: str, now: datetime) -> str:
+    """A plain-language summary, e.g. 'every 15 min' or 'weekdays at 09:00 (Europe/London)'."""
+    where = "" if tz == "UTC" else f" ({tz})"
     match kind:
         case "interval":
             return f"every {_duration(interval_seconds(expr))}"
         case "cron":
-            return f"cron {expr.strip()} ({tz})"
+            cadence = _cron_cadence(expr.strip())
+            return f"{cadence}{where}" if cadence else f"cron {expr.strip()} ({tz})"
         case "once":
-            text = expr.strip()
-            if text.startswith("+"):
-                return f"once after {_duration(int(text[1:]))}"
-            at = _once_at(text, zone(tz), datetime.now(UTC)).astimezone(zone(tz))
+            at = _once_at(expr, zone(tz), now).astimezone(zone(tz))
             return f"once at {at:%Y-%m-%d %H:%M} ({tz})"
     return kind

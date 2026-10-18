@@ -68,9 +68,23 @@ def test_s9_ac3_due_fires_finds_the_latest_missed_fire() -> None:
 
 
 def test_s9_ac4_descriptions_are_plain_language() -> None:
-    assert describe("interval", "900", "UTC") == "every 15 min"
-    assert describe("interval", "2", "UTC") == "every 2 s"
-    assert describe("interval", "7200", "UTC") == "every 2 h"
-    assert describe("interval", "90", "UTC") == "every 90 s"
-    assert describe("cron", "0 9 * * MON-FRI", "Europe/London") == "cron 0 9 * * MON-FRI (Europe/London)"
-    assert describe("once", "2026-10-19T09:00:00+01:00", "Europe/London") == "once at 2026-10-19 09:00 (Europe/London)"
+    assert describe("interval", "900", "UTC", T0) == "every 15 min"
+    assert describe("interval", "2", "UTC", T0) == "every 2 s"
+    assert describe("interval", "7200", "UTC", T0) == "every 2 h"
+    assert describe("interval", "90", "UTC", T0) == "every 90 s"
+    assert describe("once", "2026-10-19T09:00:00+01:00", "Europe/London", T0) ==         "once at 2026-10-19 09:00 (Europe/London)"
+
+
+@pytest.mark.parametrize(("expr", "tz", "text"), [
+    ("0 9 * * MON-FRI", "Europe/London", "weekdays at 09:00 (Europe/London)"),
+    ("30 0 * * *", "UTC", "every day at 00:30"),
+    ("*/15 * * * *", "UTC", "every 15 min"),
+    ("5 * * * *", "UTC", "every hour at :05"),
+    ("0 18 * * SAT,SUN", "UTC", "weekends at 18:00"),
+    ("0 8 * * MON", "America/New_York", "Mondays at 08:00 (America/New_York)"),
+    ("0 6 1 * *", "UTC", "monthly on day 1 at 06:00"),
+    ("0 9 1-7 * MON", "Europe/London", "cron 0 9 1-7 * MON (Europe/London)"),  # too complex: shown as written
+    ("0 */2 * * *", "UTC", "cron 0 */2 * * * (UTC)"),
+])
+def test_s9_ac4_cron_cadence_in_plain_language(expr: str, tz: str, text: str) -> None:
+    assert describe("cron", expr, tz, T0) == text
