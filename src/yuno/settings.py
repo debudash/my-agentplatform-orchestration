@@ -58,10 +58,16 @@ class Settings(BaseSettings):
     ceiling_max_tool_calls_per_step: int = Field(default=40, ge=1)
     ceiling_step_timeout_seconds: int = Field(default=300, ge=1)
     daily_budget_usd: float = Field(default=10.0, gt=0)
+    # First backoff delay for transient model errors (doubles each retry; a retry-after header wins).
+    gateway_retry_base_seconds: float = Field(default=1.0, ge=0)
 
     # Worker behaviour.
     worker_poll_seconds: float = 0.5
+    worker_concurrency: int = Field(default=4, ge=1)
     lease_seconds: int = 30
+    # Runtime slots (warm OpenCode workspaces, ISS-070): an idle slot's instance is disposed after this long.
+    runtime_slot_idle_seconds: int = Field(default=300, ge=10)
+    runtime_slots_kept_idle: int = Field(default=8, ge=0)  # at most this many idle instances stay warm
     approval_ttl_hours: float = 24.0
     # How long a non-autonomous tool call waits for a decision (A24); capped at the Step timeout minus 20 s.
     interaction_approval_wait_seconds: float = Field(default=300.0, gt=0)
@@ -82,6 +88,8 @@ class Settings(BaseSettings):
     # need seeded IDs: Run, Step and Session IDs, tool-use IDs, timestamps and dates are scrubbed from them.
     # Test only: in scripted gateway mode, record each Step's prompt as a scripted_prompt event (S8).
     test_capture_prompts: bool = False
+    # Test only: the worker raises once in a Step's supervise loop when the Run input asks for it (ISS-082).
+    test_fault_injection: bool = False
     frozen_clock: str = "2026-10-15T14:30:00+00:00"
     eval_approver: str = "ben"  # the approver who rejects every Proposed Action an eval Run makes
     # Live-mode spend per UTC day, kept outside the database so `down -v` can't reset the daily budget.

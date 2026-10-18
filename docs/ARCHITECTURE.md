@@ -114,7 +114,7 @@ flowchart LR
 | `db` | SQLAlchemy models, Alembic migrations, repositories, `LISTEN/NOTIFY` | Async session factory, repositories |
 | `api` | HTTP and SSE, OpenAPI, identity and roles | `/agents`, `/workflows`, `/templates`, `/runs`, `/runs/{id}/events` (SSE), `/proposed-actions`, `/approvals`, `/memories`, `/schedules`, `/channels`, `/evals`, `/ops` |
 | `orchestrator` | Run lifecycle, graph walk, condition interpreter, workflow validation, limits, lease and watchdog | `start_run`, `advance(run)`, `validate_workflow`, `evaluate(condition, handoff)` |
-| `runtime` | The OpenCode adapter: sessions, prompts, abort, event mapping; writes Skills and agent definitions to the workspace | `RuntimeAdapter.run_step(step_spec) -> StepResult` |
+| `runtime` | The OpenCode adapter: runtime slot pool (warm workspaces), sessions, prompts, abort, typed gateway errors; writes Skills and agent definitions to the slot's workspace | `create_session(StepSpec) -> RuntimeSession`, `prompt(session, spec, text) -> StepOutcome`, `abort`, `release`, `abort_step`, `dispose_idle` |
 | `gateway` | Anthropic-compatible `/v1/messages`, cassettes, modes, metering, budgets, request cleaning, refusal fallback | HTTP; `X-Yuno-Run`/`X-Yuno-Step` headers for attribution |
 | `tools` | MCP server: `query_declines`, `compute_stats`, `get_provider_status`, `propose_routing_change`, `remember`, `submit_handoff`, plus sandbox tools | MCP streamable HTTP |
 | `executor` | Carries out approved Proposed Actions with idempotency keys and retries | `execute(proposed_action_id)` |
@@ -163,9 +163,9 @@ stateDiagram-v2
   awaiting_approval --> approval_expired: past expires_at
   running --> completed: completed end node
   running --> rejected: rejected end node
-  running --> failed: failed end node / step failure / loop on_exhausted→failed
-  running --> limit_exceeded: steps | time | cost | loops | tool_calls
-  running --> cancelled: cancel requested
+  running --> failed: failed end node / step failure / loop on_exhausted→failed / lease_lost (watchdog)
+  running --> limit_exceeded: steps | time | cost | tokens | loops | tool_calls | step_timeout | rate_limited | daily_cost
+  running --> cancelled: cancel requested ("cancelled by <user>")
   awaiting_approval --> cancelled: cancel requested
   completed --> [*]
   rejected --> [*]
@@ -175,7 +175,7 @@ stateDiagram-v2
   approval_expired --> [*]
 ```
 
-A Step moves through `queued → running → (submitted | failed | aborted | timed_out)`. Only the orchestrator writes Run and Step status.
+A Step moves through `queued → running → (submitted | failed | aborted | timed_out)`. Only the orchestrator writes Run and Step status: the worker for the Step it runs, the watchdog for Steps whose worker is gone, and whichever comes second changes nothing (a Step's final write requires it to still be `running`). The reason is in `status_reason`: `limit_exceeded` carries the limit's name, `failed` carries `lease_lost`, `no valid handoff`, `cassette_miss`, `rate_limited`, an end node or a runtime error.
 
 ### Sequence: a decline-triage Run
 
@@ -285,7 +285,7 @@ sequenceDiagram
   alt found
     C-->>GW: recorded response
   else missing
-    GW-->>W: 409 cassette_miss (fails loudly)
+    GW-->>W: 400 cassette_miss (final; fails loudly)
   end
   W-->>E: Run finished
   E->>DB: read Run, Steps, Handoffs, tool calls, actions
@@ -304,8 +304,11 @@ sequenceDiagram
   S->>DB: SELECT due schedules FOR UPDATE SKIP LOCKED
   S->>DB: INSERT Run (unique schedule_id, fire_time) ON CONFLICT DO NOTHING
   S->>DB: UPDATE next_fire_at (same transaction)
-  WD->>DB: Steps with lease_until < now() or Runs past wall-clock limit
-  WD->>DB: Run → limit_exceeded:time / failed; abort its session; NOTIFY
+  WD->>DB: running Steps with lease_until < now() (SKIP LOCKED)
+  WD->>DB: Step failed:lease_lost; Run failed:lease_lost (limit_exceeded:time if past its wall clock); NOTIFY
+  WD->>DB: running Runs whose (now − started_at − approval_wait_seconds) > max_wall_seconds
+  WD->>DB: their running Step aborted; Run limit_exceeded:time; NOTIFY
+  WD->>WD: abort the OpenCode session, retire its runtime slot (after commit)
 ```
 
 ---
@@ -439,3 +442,14 @@ Each slice adds what it built here.
     ```
 
   **Configuring an Agent (README draft).** Open *Agents* and click **New agent**, or click a row to edit. Give it a name (fixed once created, because Workflows refer to it), a one-line role and a system prompt, then pick a model (the price per million tokens is shown) and an effort level. Tick the Tools it may use; read-only tools can be marked autonomous, and side-effecting ones such as `propose_routing_change` are locked to "always needs approval". Choose a built-in Output Contract or switch to custom and add fields (text, number, true/false, enum with its values, list of text or numbers); Workflow conditions branch on these fields. Limits left blank inherit, and the platform ceiling and the Workflow's limits still cap them. Pick the runtime profile (sandboxed only for Agents that need a shell), tick Telegram to have it answer the bot, and set how long it remembers a chat. Save creates a new version; the side panel lists versions and the version each recent Run used. Delete is refused while a Workflow uses the Agent, and the message names the Workflows.
+- **S3 (Termination and resilience):**
+  - **Runtime slot pool (ISS-070).** `runtime/slots.py` + table `runtime_slots` (migration `0008_s3_runtime_slots`: `token` PK, `config_hash`, `slot`, `base_url`, `directory`, `step_id`, `leased_until`, `last_used_at`). A slot is a workspace `/workspace/slots/<config hash>/<n>-<token>` for one **static** runtime config: `config_hash` is a sha256 of `build_config` without the token (Agent version spec, model, tool map, permissions, static prompt), the Skill files and the runtime URL. `create_session` leases the lowest free slot of that config (`FOR UPDATE SKIP LOCKED`; free = `step_id IS NULL` or its lease lapsed), else creates one up to `WORKER_CONCURRENCY` per config, else waits; writes `opencode.json` and Skills only if they differ; then `POST /session` in that directory. The MCP header `X-Yuno-Step` holds the **slot token**; `tools/context.load_step_context` maps it to the slot's current `step_id` and refuses when no Step holds it. Nothing Step-specific lives in the directory: the agent's `prompt` is `prompts.system_prompt(agent)` (static), the Step's memory section goes in each prompt's `system` field (`StepSpec.step_system`), the Step input is the user message, and gateway attribution still uses `x-opencode-session-id` (one session per Step). The worker renews the slot lease with the Step lease and releases the slot after a normal Step; a Step that was stopped (cancel, timeout, limit, takeover) **retires** its slot (row deleted, instance disposed) so a late tool call of the aborted session can't land on the next Step. The `runtime_slots` tick (15 s) disposes slots idle for `RUNTIME_SLOT_IDLE_SECONDS` (300) and any beyond the `RUNTIME_SLOTS_KEPT_IDLE` (8) most recently used, since every idle slot is a live OpenCode instance (MCP connection, file watcher) and dozens of them slowed the server down; the warm-up instance is disposed right after its prompt; a changed Agent version hashes to a new config, so its old slots age out the same way. Measured on the scripted stack with other builders' stacks running: a cold Step 56 s, a warm one ~10 s; over the S0/S1/S6 tests per-Step p50 went from 31 s to 25 s and the average from 37 s to 23 s (each test makes new Agents, so many Steps there are still cold).
+  - **Limits, where each is enforced.** Run `max_steps`, `loops` (edge traversals; an exhausted loop with no `on_exhausted`, possible only for specs stored without validation, ends `limit_exceeded:loops`) and `time` between Steps in `engine.route_from`; `time` also by the watchdog during a Step. `cost` (worst case of the next call), `tokens` (Run total reached), Agent `daily_cost_usd` (today's cost of the Agent's Steps plus the worst case; `daily_cost`) and Agent `model_calls_per_minute` (per-Agent counter in `rate_counters`, 429 with `retry-after`; `rate_limited`), both in live mode only (A25), in the gateway before each call, the refusal fallback included (ISS-076, ISS-077). Step `max_tool_calls_per_step` in `tools/context.admit`: the call over the limit commits a `limit_hit` event and is refused, later `submit_handoff` calls are refused too, and the worker stops the Step on the event (ISS-072). `step_timeout_seconds` by the worker, from the moment it starts the Step, session creation included (ISS-074). Each ends the Run `limit_exceeded` with the limit's name as `status_reason`. Unset Workflow limits take `DEFAULT_LIMITS`; the platform ceiling caps the Workflow, which caps the Agent; the lowest applies (ISS-079 fixed the defaults never applying).
+  - **Typed gateway errors.** Every gateway refusal is an Anthropic error body with `error.yuno_error` (`GatewayErrorCode`: `budget_exceeded`, `cassette_miss`, `rate_limited`, `policy`) and `yuno_limit` (`GatewayLimit`: `cost`, `tokens`, `daily_cost`, `rate_limited`). `runtime/opencode.gateway_error` reads them from OpenCode's `APIError.data.responseBody`; the worker maps codes to outcomes with no text matching. A Cassette miss is a non-retryable **400** (`cassette_miss: ...`), so the Run fails in seconds instead of after 70-100 s of client retries (ISS-071).
+  - **Retries.** The gateway retries 429/5xx/529 up to 4 attempts with exponential backoff from `GATEWAY_RETRY_BASE_SECONDS` (1 s), honouring `retry-after` (capped at 20 s), for Anthropic and for the scripted stand-in alike (`_with_retries`); `model_calls.retries` and a `model_retry` event record it. Read-only tools retry `TimeoutError`/`ConnectionError`/`OSError` 3 times with backoff; `get_provider_status` treats a 5xx as transient. Permanent errors return to the Agent as typed `ToolError`s (`NOT_FOUND`, `INVALID_ARGS`, ..., `retryable: false`, one attempt).
+  - **Cancel (S3-AC3).** `POST /runs/{id}/cancel` sets `cancel_requested` (event `cancel_requested` with `by`). From then on `admit` refuses every tool with `CANCELLED`, the worker's supervise loop (every 1 s) aborts the OpenCode session (`runtime_aborted` event) and the Run ends `cancelled` with reason `cancelled by <user>` (ISS-075).
+  - **Watchdog (S3-AC4).** `orchestrator/watchdog.py`, a 2 s worker tick: running Steps with `lease_until < now()` fail `lease_lost` and their Run fails `lease_lost` (or `limit_exceeded:time` if also past its wall clock); running Runs past `max_wall_seconds` counted as `now − started_at − approval_wait_seconds` (A18; Runs in `awaiting_approval` are not checked) end `limit_exceeded:time` with their running Step `aborted`. Locks are taken Step first, then Run, like the worker, with `SKIP LOCKED`. After commit it aborts each session and retires its slot (`runtime.opencode.abort_step`). The worker's `_finish_step` holds the Step row lock and writes nothing unless the Step is still `running`, so a Step the watchdog ended keeps the watchdog's outcome (ISS-073).
+  - **Scripted model additions.** `{"sleep": s, ...}` waits before answering; `{"status": 529, "times": n, "retry_after": s}` error turns take no place in the turn index and are absorbed by the gateway's retry loop within one request (ISS-078; more than 3 reach the client); `{"stop_reason": "refusal", "fallback": {...}}` answers the fallback model with `fallback`; `{"replay": true}` answers that request as replay mode would. provider-sandbox answers `PRV_FLAKY` with two 503s, then a status, repeating.
+  - **Runtime warm-up (ISS-080).** Aborting a session while a fresh OpenCode process loads its model provider for the first time breaks that process for every later prompt. `OpenCodeRuntime.ensure_warm` therefore runs one complete prompt per OpenCode server, in `/workspace/slots/warmup` with a provider header `x-yuno-purpose: warmup` that the gateway answers itself (no model call, not metered), before any Step there; the worker does it at start, and a runtime HTTP error marks the server cold again (`runtime_warmup` events).
+  - **Claiming (ISS-081).** `claim_step` locks the Run (`FOR UPDATE OF r SKIP LOCKED`) and then the queued Step (`SKIP LOCKED`), the same order as cancel and `finish_run`; a failed claim is logged and the loop goes on.
+  - **Boundary types.** `StepSpec`, `StepOutcome`, `SkillFile` and `RuntimeSession` are Pydantic models in `domain` (re-exported by `runtime.opencode`); `tools.context.StepContext` and the gateway's `Attribution` are Pydantic models.

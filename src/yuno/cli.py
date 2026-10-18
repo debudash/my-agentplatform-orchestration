@@ -19,7 +19,7 @@ def main() -> None:
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("api")
     w = sub.add_parser("worker")
-    w.add_argument("--concurrency", type=int, default=4)
+    w.add_argument("--concurrency", type=int, default=None, help="default: WORKER_CONCURRENCY (4)")
     sub.add_parser("gateway")
     sub.add_parser("tools")
     sub.add_parser("ingress")
@@ -35,8 +35,9 @@ def main() -> None:
             _serve("yuno.api.app:app", 8000)
         case "worker":
             from yuno.orchestrator.worker import main as worker_main
+            from yuno.settings import get_settings
 
-            asyncio.run(worker_main(args.concurrency))
+            asyncio.run(worker_main(args.concurrency or get_settings().worker_concurrency))
         case "gateway":
             _serve("yuno.gateway.app:app", 8200)
         case "tools":

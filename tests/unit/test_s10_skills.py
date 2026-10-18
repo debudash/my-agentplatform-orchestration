@@ -9,7 +9,6 @@ import pytest
 import yaml
 
 from yuno.domain.models import AgentSpec
-from yuno.runtime import opencode
 from yuno.runtime.opencode import SkillFile, StepSpec, build_config, skills_loaded, write_workspace
 from yuno.skills.checks import attachment_problems, mentioned_tools, text_problems
 from yuno.tools.registry import PLATFORM_TOOLS
@@ -27,8 +26,7 @@ def _frontmatter(path: Path) -> dict:
     return yaml.safe_load(text.split("---\n")[1])
 
 
-def test_s10_ac1_only_the_attached_agent_may_load_the_skill(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(opencode, "WORKSPACE_ROOT", tmp_path)
+def test_s10_ac1_only_the_attached_agent_may_load_the_skill(tmp_path: Path) -> None:
     a = AgentSpec(name="A", tools=["query_declines", "compute_stats"], skills=["triage"])
     b = AgentSpec(name="B", tools=["query_declines", "compute_stats"])
     skill = SkillFile(name="triage", description="Decline triage", body=BODY, version=2)
@@ -37,7 +35,7 @@ def test_s10_ac1_only_the_attached_agent_may_load_the_skill(tmp_path: Path, monk
     assert cfg_a["permission"]["skill"] == {"*": "deny", "triage": "allow"}
     assert cfg_a["agent"]["yuno"]["permission"]["skill"] == {"*": "deny", "triage": "allow"}
     assert "skill" not in cfg_a["tools"] and "skill" not in cfg_a["agent"]["yuno"]["tools"]  # ISS-062
-    dir_a = write_workspace(_spec(a, [skill], "step-a"))
+    dir_a = write_workspace(_spec(a, [skill], "step-a"), tmp_path / "a", "token-a")
     skill_md = dir_a / ".opencode" / "skills" / "triage" / "SKILL.md"
     assert _frontmatter(skill_md) == {"name": "triage", "description": "Decline triage"}
     assert "query_declines" in skill_md.read_text(encoding="utf-8")
@@ -45,7 +43,7 @@ def test_s10_ac1_only_the_attached_agent_may_load_the_skill(tmp_path: Path, monk
     cfg_b = build_config(_spec(b, []))
     assert cfg_b["tools"]["skill"] is False and cfg_b["agent"]["yuno"]["tools"]["skill"] is False
     assert cfg_b["permission"]["skill"] == {"*": "deny"}
-    dir_b = write_workspace(_spec(b, [], "step-b"))
+    dir_b = write_workspace(_spec(b, [], "step-b"), tmp_path / "b", "token-b")
     assert not (dir_b / ".opencode").exists()
     assert json.loads((dir_b / "opencode.json").read_text(encoding="utf-8"))["tools"]["skill"] is False
 

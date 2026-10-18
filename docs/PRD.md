@@ -210,7 +210,7 @@ Actors: **Operator** (configures and runs agents), **Approver** (risk/ops lead w
 **Limits and resilience**
 - Run limits: Steps, wall-clock time, cost, tokens, traversals per loop edge. Step limits: tool calls, timeout, Handoff validation retries. Tool limits: per-tool timeout. A platform ceiling caps the Workflow limit, which caps the Agent limit; the lowest applies.
 - Running Steps renew a lease. A watchdog ends Runs whose lease expired or whose wall-clock limit passed.
-- Final statuses: `completed`, `rejected`, `failed`, `cancelled`, `approval_expired`, `limit_exceeded:{steps|time|cost|loops|tool_calls}`.
+- Final statuses: `completed`, `rejected`, `failed`, `cancelled`, `approval_expired`, `limit_exceeded:{steps|time|cost|tokens|loops|tool_calls|step_timeout|rate_limited|daily_cost}` (decision A25).
 
 **Messaging**
 - `ingress` is the only service reachable through the cloudflared tunnel. It checks the Telegram secret token in constant time, refuses chats not on the allowlist, rate-limits per chat, deduplicates on `update_id`, writes the update to an inbox table and then returns 200. The worker processes the inbox.

@@ -1,14 +1,17 @@
 """Scripted model: tests define what the 'model' does, turn by turn, including misbehaviour.
 
-A script is a list of turns. The turn used is the number of assistant messages already in the request,
-so the behaviour is stateless and deterministic. Turn shapes:
+A script is a list of turns. The turn used is the number of assistant messages already in the request (error
+turns produce no message, so they are not counted), so the behaviour is stateless and deterministic. Turn shapes:
   {"tool": "<name or suffix>", "input": {...}}   call a tool
   {"tools": [{"tool": ..., "input": ...}, ...]}   several tool calls in one turn
   {"text": "..."}                                 final text, end_turn
   {"text": "...", "tools": [...]}                 narration text, then the tool calls (one assistant message)
-  {"status": 529, "times": 2}                     return an HTTP error (for retry tests)
-  {"stop_reason": "refusal"}                      a refusal
+  {"status": 529, "times": 2, "retry_after": 0.2} an upstream HTTP error before the next turn, `times` times (the
+                                                  gateway retries up to 3 times; more reach the client)
+  {"sleep": 2, ...}                               wait before answering (timeouts, cancellation), then the turn
+  {"stop_reason": "refusal", "fallback": {...}}   a refusal; the fallback model answers with `fallback`
   {"repeat_last": true}                           repeat the previous turn forever (loop tests)
+  {"replay": true}                                answer this request as replay mode would (Cassette-miss tests)
 
 Evidence placeholders: evidence IDs are content hashes, unknown until the tools run, so string values in a
 turn's `input` may refer to them. Each tool_result block already in the request is parsed (JSON text, possibly
@@ -133,6 +136,23 @@ def prompt_capture(body: dict[str, Any]) -> dict[str, str]:
     """
     first_user = next((m for m in body.get("messages", []) if m.get("role") == "user"), {})
     return {"system": _text_of(body.get("system")), "user": _text_of(first_user.get("content"))}
+def is_error_turn(turn: dict[str, Any]) -> bool:
+    return "status" in turn
+
+
+def plan_turn(turns: list[dict[str, Any]], index: int) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """The error turns to answer first, then the content turn for the request with `index` assistant messages.
+
+    An error turn produces no assistant message, so it takes no place in the index: the errors served before the
+    n-th content turn are the ones written between it and the previous content turn.
+    """
+    content = [i for i, t in enumerate(turns) if not is_error_turn(t)]
+    turn = pick_turn([turns[i] for i in content], index)
+    if index > len(content):
+        return [], turn
+    start = content[index - 1] + 1 if index > 0 else 0
+    end = content[index] if index < len(content) else len(turns)
+    return [t for t in turns[start:end] if is_error_turn(t)], turn
 
 
 def render_turn(turn: dict[str, Any], body: dict[str, Any], model: str) -> dict[str, Any]:

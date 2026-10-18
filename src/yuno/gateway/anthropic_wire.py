@@ -132,5 +132,9 @@ def estimate_input_tokens(body: dict[str, Any]) -> int:
     return len(json.dumps(body.get("messages", [])) + json.dumps(body.get("system", ""))) // 4
 
 
-def error_body(kind: str, message: str) -> dict[str, Any]:
-    return {"type": "error", "error": {"type": kind, "message": message}}
+def error_body(kind: str, message: str, code: str | None = None, **detail: Any) -> dict[str, Any]:
+    """An Anthropic error body. `code` is the gateway's own typed reason (`yuno_error`), which the worker reads."""
+    error: dict[str, Any] = {"type": kind, "message": message}
+    if code:
+        error.update(yuno_error=code, **detail)
+    return {"type": "error", "error": error}

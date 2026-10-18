@@ -146,7 +146,7 @@ class Limits(Strict):
 
 
 DEFAULT_LIMITS = Limits(max_steps=12, max_wall_seconds=600, max_cost_usd=0.5, max_tokens=400_000,
-                        max_tool_calls_per_step=15, step_timeout_seconds=180, handoff_retries=2,
+                        max_tool_calls_per_step=25, step_timeout_seconds=180, handoff_retries=2,
                         model_calls_per_minute=60)
 
 
@@ -352,6 +352,79 @@ class StartRun(Strict):
         return self
 
 
+# ---------------------------------------------------------------- Agent runtime (worker <-> runtime adapter)
+
+class GatewayErrorCode(StrEnum):
+    """Why the model gateway refused a call. Sent as `error.yuno_error` in the Anthropic error body."""
+
+    budget_exceeded = "budget_exceeded"
+    cassette_miss = "cassette_miss"
+    rate_limited = "rate_limited"
+    policy = "policy"
+
+
+class GatewayLimit(StrEnum):
+    """Which limit a gateway refusal is about (`error.yuno_limit`); a Run it stops ends limit_exceeded:<this>."""
+
+    cost = "cost"
+    tokens = "tokens"
+    daily_cost = "daily_cost"
+    rate_limited = "rate_limited"
+
+
+class StopVerdict(StrEnum):
+    """Why the worker stopped a Step's session before it ended by itself."""
+
+    cancelled = "cancelled"
+    timeout = "timeout"
+    tool_calls = "tool_calls"
+    taken_over = "taken_over"
+    run_ended = "run_ended"
+    no_valid_handoff = "no_valid_handoff"
+
+
+class SkillFile(Strict):
+    """A Skill as it is written into a Step's runtime workspace."""
+
+    name: str
+    description: str
+    body: str
+    version: int = 0
+
+
+class StepSpec(Strict):
+    """Everything the agent runtime needs to run one Step."""
+
+    step_id: str
+    agent: AgentSpec
+    system_prompt: str = Field(description="The Agent's static instructions, the same for every Step")
+    step_system: str = Field(default="", description="Step-specific system text (e.g. memory), sent with each prompt")
+    user_message: str
+    timeout_seconds: float
+    skills: list[SkillFile] = Field(default_factory=list)
+
+
+class RuntimeSession(Strict):
+    """The runtime session a Step runs in, and the runtime slot (warm workspace) that hosts it."""
+
+    session_id: str
+    directory: str
+    slot_token: str
+    pooled: bool = Field(default=True, description="False for a sandboxed Step's own workspace (never reused)")
+
+
+class StepOutcome(Strict):
+    """What one prompt of a Step's session ended with."""
+
+    session_id: str
+    error: str | None = None
+    error_kind: str | None = None
+    gateway_error: GatewayErrorCode | None = Field(default=None, description="The gateway's typed refusal, if any")
+    gateway_limit: GatewayLimit | None = Field(default=None, description="The limit the gateway refused on")
+    finish: str | None = None
+    skills: list[SkillCall] = Field(default_factory=list, description="Built-in `skill` tool calls in the session")
+
+
 # ---------------------------------------------------------------- Tools
 
 class ToolErrorCode(StrEnum):
@@ -362,6 +435,7 @@ class ToolErrorCode(StrEnum):
     RATE_LIMITED = "RATE_LIMITED"
     NOT_ALLOWED = "NOT_ALLOWED"
     LIMIT_EXCEEDED = "LIMIT_EXCEEDED"
+    CANCELLED = "CANCELLED"
     UPSTREAM_ERROR = "UPSTREAM_ERROR"
     NOT_APPROVED = "NOT_APPROVED"
 

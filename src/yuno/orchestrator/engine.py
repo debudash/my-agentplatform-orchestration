@@ -11,7 +11,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from yuno.db.events import emit
-from yuno.db.models import Agent, AgentVersion, Handoff, ProposedAction, Run, Step, Workflow, WorkflowVersion
+from yuno.db.models import Agent, AgentVersion, Event, Handoff, ProposedAction, Run, Step, Workflow, WorkflowVersion
 from yuno.domain.models import (
     APPROVAL_FIELD,
     DEFAULT_LIMITS,
@@ -50,9 +50,11 @@ def platform_ceiling() -> Limits:
 
 
 def run_limits(workflow: WorkflowSpec) -> Limits:
-    """Workflow limits capped by the platform ceiling, with defaults filling the gaps."""
-    capped = workflow.limits.merged_with(platform_ceiling())
-    filled = {k: (v if v is not None else getattr(DEFAULT_LIMITS, k)) for k, v in capped.model_dump().items()}
+    """Workflow limits with defaults filling the gaps, capped by the platform ceiling."""
+    # ISS-079: the Workflow limits were merged with the ceiling before the defaults filled the gaps, and the merge
+    # fills every gap with the ceiling, so an unset limit became the ceiling ($5, 1800 s) and DEFAULT_LIMITS never
+    # applied. Defaults now fill the Workflow's unset limits first; the ceiling then caps the result.
+    filled = {k: (v if v is not None else getattr(DEFAULT_LIMITS, k)) for k, v in workflow.limits.model_dump().items()}
     return Limits(**filled).merged_with(platform_ceiling())
 
 
@@ -167,13 +169,24 @@ async def finish_run(session: AsyncSession, run: Run, status: RunStatus, reason:
     log.info("run finished", extra=log_fields(run_id=str(run.id), status=status.value, reason=reason))
 
 
+def run_seconds(run: Run) -> float:
+    """Wall-clock time a Run has spent working: since it started, minus time awaiting approval (A18)."""
+    if run.started_at is None:
+        return 0.0
+    waited = float(run.state.get("approval_wait_seconds", 0.0))  # a human's decision time is not Run time
+    return (now() - run.started_at).total_seconds() - waited
+
+
+def past_wall_clock(run: Run) -> bool:
+    limit = Limits(**run.limits).max_wall_seconds
+    return limit is not None and run_seconds(run) > limit
+
+
 def limit_breach(run: Run) -> str | None:
     """Run-level limits checked before every Step. Returns the limit name if one is exceeded."""
     limits = Limits(**run.limits)
-    if run.started_at and limits.max_wall_seconds is not None:
-        waited = float(run.state.get("approval_wait_seconds", 0.0))  # a human's decision time is not Run time
-        if (now() - run.started_at).total_seconds() - waited > limits.max_wall_seconds:
-            return "time"
+    if past_wall_clock(run):
+        return "time"
     if limits.max_cost_usd is not None and float(run.cost_usd) >= limits.max_cost_usd:
         return "cost"
     if limits.max_tokens is not None and run.tokens_in + run.tokens_out >= limits.max_tokens:
@@ -281,6 +294,15 @@ async def resume_after_decisions(session: AsyncSession, run: Run, step: Step,
                                                       "actions": len(actions)})
     await route_from(session, run, WorkflowSpec.model_validate(run.spec), state, step.node_id,
                      {**handoff.payload, APPROVAL_FIELD: approval})
+
+
+async def cancel_reason(session: AsyncSession, run_id: uuid.UUID) -> str:
+    """'cancelled by <user>', from the Run's cancel request."""
+    # ISS-075: a Run cancelled while a Step was running ended as plain "cancelled": only request_cancel (no Step
+    # running) put the user in the reason. Whoever finishes the Run now reads the user from the cancel_requested event.
+    by = (await session.execute(select(Event.data["by"].astext).where(
+        Event.run_id == run_id, Event.type == "cancel_requested").order_by(Event.id).limit(1))).scalar()
+    return f"cancelled by {by}" if by else "cancelled"
 
 
 async def request_cancel(session: AsyncSession, run_id: uuid.UUID, by: str) -> Run | None:

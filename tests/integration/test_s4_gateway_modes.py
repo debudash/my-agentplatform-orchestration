@@ -79,13 +79,15 @@ async def test_s4_ac1_live_records_bodies_only_and_replay_is_byte_identical() ->
         assert replay.content.decode() == record["response"]
 
 
-async def test_s4_ac2_replay_miss_is_a_loud_409_naming_the_request(api: httpx.AsyncClient) -> None:
+async def test_s4_ac2_replay_miss_is_a_loud_400_naming_the_request(api: httpx.AsyncClient) -> None:
+    # ISS-071: a miss is a final 400 with a typed `yuno_error` (a 409 was retried by the runtime for 70-100 s).
     body = _body(True)
     key = cassette_key(body)
     r = await _post(REPLAY, body)
-    assert r.status_code == 409, r.text
+    assert r.status_code == 400, r.text
     error = r.json()["error"]
-    assert error["type"] == "cassette_miss"
+    assert (error["type"], error["yuno_error"]) == ("invalid_request_error", "cassette_miss")
+    assert error["message"].startswith("cassette_miss:")
     assert key in error["message"] and "claude-haiku-5-5" in error["message"]
     assert "make eval-record" in error["message"]
 
@@ -96,7 +98,7 @@ async def test_s4_ac2_replay_miss_is_a_loud_409_naming_the_request(api: httpx.As
                                        {"text": "done"}])
     run = await wait_for_run(api, (await api.post("/runs", json={"agent_id": agent["id"]})).json()["id"])
     r = await _post(REPLAY, _body(False), **{"x-yuno-run": run["id"]})
-    assert r.status_code == 409
+    assert r.status_code == 400
     misses = [e for e in (await api.get(f"/runs/{run['id']}/events")).json() if e["type"] == "cassette_miss"]
     assert misses and misses[0]["data"]["model"] == "claude-haiku-5-5"
     assert misses[0]["data"]["key"] in r.json()["error"]["message"]

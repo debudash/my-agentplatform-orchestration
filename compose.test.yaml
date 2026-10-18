@@ -19,7 +19,9 @@ services:
     ports: !reset []
     environment: *test-telegram
   worker:
-    environment: *test-telegram
+    environment:
+      <<: *test-telegram
+      TEST_FAULT_INJECTION: "true"  # ISS-082 test: a Run input can make the worker raise once; tests only
   tools:
     environment:
       INTERACTION_APPROVAL_WAIT_SECONDS: "20"  # a held Interaction Rule call gives up after 20 s in tests
