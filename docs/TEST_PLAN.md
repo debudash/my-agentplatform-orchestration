@@ -20,7 +20,7 @@ How we show the platform does what the [PRD](PRD.md) says. Each acceptance crite
 | Portability | Fresh clone with no secrets | `make test` and `make eval` reproduce the committed results | `make clean-clone` |
 | Secret hygiene | Repository, logs, cassettes, fixtures | Planted secrets never appear | `make test` (scan test) |
 
-Integration tests isolate themselves by running each test in a transaction that is rolled back. Each eval case gets a fresh schema.
+Integration tests run against an isolated compose project (`yuno-test`) with its own database. The worker and API are separate processes, so tests isolate themselves with uniquely named data and clean up anything that keeps acting (schedules). Each eval case gets a fresh schema.
 
 ## Evaluation design
 - **Cases:** versioned YAML in `evals/cases/{dev,test}/`. Each has a seed, a Planted Fault, an input, the expected outcome, and its own limits. Prompts are tuned against `dev` only.

@@ -41,7 +41,7 @@ These are checkable. Each one is a review finding when missed.
 - Name the criterion in the test: `def test_s2_ac3_unapproved_action_never_executes(...)`.
 - Test **external behaviour**: HTTP responses, MCP tool results, database facts the platform guarantees. Treat internals as free to change.
 - Simulate model behaviour with the **scripted** gateway mode, including misbehaviour (looping, invalid Handoffs, forbidden tools, obeying injected text).
-- Integration tests use the `platform_test` database. Each test runs in a rolled-back transaction.
+- Integration tests use the `platform_test` database in an isolated compose project. The worker and API run in other processes, so tests cannot roll back: each test creates uniquely named data and cleans up anything that keeps acting (schedules, enabled triggers).
 - The test pyramid and requirement matrix are in [docs/TEST_PLAN.md](docs/TEST_PLAN.md). Add a row for each criterion you cover.
 
 ## Bug-fix protocol
