@@ -54,8 +54,9 @@ export default function SkillsPage() {
   return (
     <section>
       <h2>Skills</h2>
-      <p className="meta">Step-by-step procedures an Agent loads when it needs them. Text only; every Tool a Skill
-        mentions must be one its Agents can use.</p>
+      <p className="meta">Step-by-step procedures an Agent loads when it needs them. Text only: no scripts or shell
+        commands, and only <code>json</code> or <code>yaml</code> code blocks. Name Tools in backticks, e.g.
+        <code>`query_declines`</code>; every Tool a Skill mentions must be one its Agents can use.</p>
       <table>
         <thead><tr><th>Name</th><th>Description</th><th>Tools mentioned</th><th>Attached to</th><th>v</th><th /></tr></thead>
         <tbody>{skills.map((s) => (

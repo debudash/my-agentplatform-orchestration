@@ -1,6 +1,7 @@
 """Skill rules: text only (decision A12), and every Tool a Skill mentions must be usable by its Agent."""
 
 import re
+from functools import lru_cache
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,15 +11,29 @@ from yuno.domain.models import AgentSpec
 from yuno.orchestrator.validation import Problem
 from yuno.tools.registry import ALWAYS_ALLOWED, PLATFORM_TOOLS
 
-_TOOL_PATTERN = re.compile(r"(?<![\w])(" + "|".join(sorted(PLATFORM_TOOLS, key=len, reverse=True)) + r")(?![\w])")
 _SCRIPT_FENCE = re.compile(
     r"^\s*(```|~~~)\s*(bash|sh|shell|zsh|fish|console|shell-session|powershell|pwsh|ps1|bat|cmd|python|py|"
     r"javascript|js|node|ts|typescript|ruby|perl)\b", re.IGNORECASE | re.MULTILINE)
 _SCRIPT_FILE = re.compile(r"[\w./-]+\.(sh|bash|zsh|py|js|mjs|ts|ps1|bat|cmd|rb|pl)\b", re.IGNORECASE)
 
 
-def mentioned_tools(body: str) -> list[str]:
-    return sorted(set(_TOOL_PATTERN.findall(body)))
+# ISS-064: a word-boundary match missed `yuno_propose_routing_change` (the `_` before it is a word character)
+# and was case-sensitive, so a Skill could name a Tool its Agent lacks and still save. The convention is now
+# that Skills name Tools in backticks; backticked names count with or without the MCP `yuno_` prefix, in any
+# case, and so do bare names containing an underscore. One-word names (`remember`) count only in backticks,
+# so prose like "remember to cite" isn't a mention.
+@lru_cache
+def _tool_patterns(tools: tuple[str, ...]) -> tuple[re.Pattern[str], re.Pattern[str]]:
+    names = "|".join(re.escape(t) for t in sorted(tools, key=len, reverse=True))
+    bare = "|".join(re.escape(t) for t in sorted(tools, key=len, reverse=True) if "_" in t) or r"(?!)"
+    backticked = re.compile(rf"`\s*(?:yuno_)?({names})\s*`", re.IGNORECASE)
+    plain = re.compile(rf"(?<![A-Za-z0-9])(?:yuno_)?({bare})(?![A-Za-z0-9_])", re.IGNORECASE)
+    return backticked, plain
+
+
+def mentioned_tools(body: str, tools: tuple[str, ...] = PLATFORM_TOOLS) -> list[str]:
+    backticked, plain = _tool_patterns(tuple(tools))
+    return sorted({m.lower() for m in backticked.findall(body) + plain.findall(body)})
 
 
 def text_problems(body: str) -> list[Problem]:

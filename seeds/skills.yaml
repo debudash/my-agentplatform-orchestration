@@ -1,5 +1,5 @@
 # Seed Skills. Loaded by `yuno seed` before the Agents that attach them; edited afterwards in the UI
-# (each edit is a new version). Text only (decision A12): steps that name Tools, no scripts.
+# (each edit is a new version). Text only (decision A12): steps that name Tools in backticks, no scripts.
 
 - name: decline-triage-procedure
   description: >-
@@ -10,14 +10,14 @@
 
     Follow these steps in order. Quote numbers only from tool results.
 
-    1. Call query_declines with group_by "provider", window_minutes 60 and baseline_days 7.
+    1. Call `query_declines` with group_by "provider", window_minutes 60 and baseline_days 7.
     2. Compare each provider's decline_rate with its baseline_rate (the 7-day baseline).
-    3. For any provider well above its baseline, call compute_stats with that provider's declined count,
+    3. For any provider well above its baseline, call `compute_stats` with that provider's declined count,
        total count and baseline_rate. Treat |z| >= 3 as significant (more than 3 sigma).
-    4. For each provider above 3 sigma, break the spike down: call query_declines for that provider with
+    4. For each provider above 3 sigma, break the spike down: call `query_declines` for that provider with
        group_by "decline_code", then again with group_by "merchant".
     5. If a single Merchant accounts for more than 70% of that provider's declines in the window, classify it
        as merchant_issue, not provider_issue. Otherwise, a significant spike spread across Merchants is a
        provider_issue. No significant spike means no_issue.
-    6. In your Handoff, cite the evidence_id (query ID) of every query_declines and compute_stats result
+    6. In your Handoff, cite the evidence_id (query ID) of every `query_declines` and `compute_stats` result
        you relied on, in evidence_ids and in the rationale.
