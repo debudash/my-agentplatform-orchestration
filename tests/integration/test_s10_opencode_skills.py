@@ -31,7 +31,7 @@ async def _load_in_opencode(attached: list[str], on_disk: list[str], load: list[
         await runtime.dispose(directory)
         async with session_scope() as s:
             await s.execute(delete(GatewayScript).where(GatewayScript.key == "default"))
-    return outcome.skills
+    return [c.model_dump() for c in outcome.skills]
 
 
 # ISS-061 (found by: S10 check against the real OpenCode container) the skill tool always failed.

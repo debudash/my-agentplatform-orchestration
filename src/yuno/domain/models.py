@@ -188,6 +188,14 @@ class StepFailure(Exception):
         self.reason = reason
 
 
+class SkillCall(Strict):
+    """One call of the runtime's built-in skill tool, read back from the session (S10 Decision Trace)."""
+
+    call_id: str
+    skill: str | None = None
+    status: str | None = None  # pending | running | completed | error
+
+
 class SkillSpec(Strict):
     """A Skill as an Operator writes it. OpenCode loads it by `name`; `description` is what the model sees first."""
 

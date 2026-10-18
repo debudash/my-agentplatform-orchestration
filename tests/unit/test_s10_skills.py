@@ -91,8 +91,9 @@ def test_s10_ac3_skill_tool_parts_become_loaded_skills() -> None:
          "state": {"status": "completed", "input": {"group_by": "provider"}}},
         {"type": "text", "text": "thinking out loud"},
     ]
-    assert skills_loaded(parts) == [{"call_id": "c1", "skill": "triage", "status": "completed"},
-                                    {"call_id": "c2", "skill": "other", "status": "error"}]
+    assert [c.model_dump() for c in skills_loaded(parts)] == [
+        {"call_id": "c1", "skill": "triage", "status": "completed"},
+        {"call_id": "c2", "skill": "other", "status": "error"}]
 
 
 def test_s10_tool_registry_covers_every_mcp_tool() -> None:

@@ -114,13 +114,13 @@ async def _record_skills(run_id: uuid.UUID, step_id: uuid.UUID, spec: StepSpec, 
                          seen: set[str]) -> None:
     """S10: OpenCode's built-in `skill` tool bypasses our MCP server, so its calls are read from the session."""
     versions = {f.name: f.version for f in spec.skills}
-    new = [c for c in outcome.skills if c["status"] == "completed" and c["call_id"] not in seen]
+    new = [c for c in outcome.skills if c.status == "completed" and c.call_id not in seen]
     if not new:
         return
     async with session_scope() as s:
         for call in new:
-            seen.add(call["call_id"])
-            await emit(s, run_id, "skill_loaded", {"skill": call["skill"], "version": versions.get(call["skill"])},
+            seen.add(call.call_id)
+            await emit(s, run_id, "skill_loaded", {"skill": call.skill, "version": versions.get(call.skill)},
                        step_id=step_id)
 
 
