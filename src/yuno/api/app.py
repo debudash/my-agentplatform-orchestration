@@ -10,7 +10,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
-from sqlalchemy import desc, or_, select, text
+from sqlalchemy import desc, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sse_starlette.sse import EventSourceResponse
 
@@ -237,6 +237,12 @@ async def delete_workflow(workflow_id: uuid.UUID, session: AsyncSession = Depend
 
 # ---------------------------------------------------------------- runs
 
+_SUMMARY_COLUMNS = (
+    Run.id, func.coalesce(Run.spec["name"].astext, "?").label("workflow"), Run.status, Run.status_reason,
+    Run.triggered_by, func.coalesce(Run.trigger["kind"].astext, "manual").label("trigger_kind"), Run.step_count,
+    Run.tokens_in, Run.tokens_out, Run.cost_usd, Run.trace_id, Run.created_at, Run.ended_at, Run.agent_versions)
+
+
 def _summary(run: Run) -> schemas.RunSummary:
     return schemas.RunSummary(id=run.id, workflow=run.spec.get("name", "?"), status=run.status,
                               status_reason=run.status_reason, triggered_by=run.triggered_by,
@@ -260,7 +266,8 @@ async def start_run(body: StartRun, session: AsyncSession = Depends(db, scope="f
 async def list_runs(status: str | None = None, workflow: str | None = None, trigger: str | None = None,
                     agent_id: uuid.UUID | None = Query(None, description="Only Runs that pinned a version of this Agent"),
                     limit: int = Query(50, le=200), session: AsyncSession = Depends(db, scope="function")) -> list[schemas.RunSummary]:
-    q = select(Run).order_by(desc(Run.created_at)).limit(limit)
+    # S12: only the summary's columns; the Run State and Workflow spec are large and not needed for a list.
+    q = select(*_SUMMARY_COLUMNS).order_by(desc(Run.created_at)).limit(limit)
     if agent_id:
         versions = (await session.execute(select(AgentVersion.id, AgentVersion.spec["name"].astext)
                                           .where(AgentVersion.agent_id == agent_id))).all()
@@ -275,7 +282,7 @@ async def list_runs(status: str | None = None, workflow: str | None = None, trig
         q = q.where(Run.spec["name"].astext == workflow)
     if trigger:
         q = q.where(Run.trigger["kind"].astext == trigger)
-    return [_summary(r) for r in (await session.execute(q)).scalars()]
+    return [schemas.RunSummary.model_validate(row._mapping) for row in await session.execute(q)]
 
 
 @app.get("/runs/{run_id}", tags=["runs"])
@@ -317,9 +324,12 @@ async def cancel_run(run_id: uuid.UUID, session: AsyncSession = Depends(db, scop
 
 
 @app.get("/runs/{run_id}/events", tags=["runs"], response_model=list[schemas.EventOut])
-async def run_events(run_id: uuid.UUID, after: int = 0, session: AsyncSession = Depends(db, scope="function")) -> list[schemas.EventOut]:
+async def run_events(run_id: uuid.UUID, after: int = Query(0, description="Return events with a larger id (cursor)"),
+                     limit: int = Query(500, ge=1, le=2000),
+                     session: AsyncSession = Depends(db, scope="function")) -> list[schemas.EventOut]:
+    """A page of the Run's Event Log in id order; pass the last id back as `after` for the next page."""
     rows = (await session.execute(select(Event).where(Event.run_id == run_id, Event.id > after)
-                                  .order_by(Event.id))).scalars()
+                                  .order_by(Event.id).limit(limit))).scalars()
     return [schemas.EventOut.model_validate(e, from_attributes=True) for e in rows]
 
 
