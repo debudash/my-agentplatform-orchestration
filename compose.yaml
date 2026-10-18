@@ -173,6 +173,8 @@ services:
     entrypoint: ["pytest"]
     command: ["-q"]
     restart: "no"
+    # ISS-102: `make bench` passed this mount as `-v ./evals/reports:/app/...`, and the Windows shell's path
+    # conversion rewrote the container path, so the report never reached the host. Declared here, no shell sees it.
     volumes: [workspace:/workspace, "./reports:/app/reports", "./evals/reports:/app/evals/reports"]
     networks: [core]
 

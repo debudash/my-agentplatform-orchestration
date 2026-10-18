@@ -92,6 +92,7 @@ eval-record: env ## record cassettes live as report LABEL (baseline also records
 	$(EVAL) --mode live --label $(LABEL) $(VARIANT) $(if $(filter baseline,$(LABEL)),--demo) $(ARGS); status=$$?; \
 	$(TEST_COMPOSE) down -v >/dev/null 2>&1; exit $$status
 
+# ISS-102: no -v on this command line: the Windows shell rewrote a mount's container path; compose.yaml mounts it.
 bench: env ## p50/p95/p99 of status endpoints in the isolated test project; writes evals/reports/bench.md
 	$(TEST_COMPOSE) up -d --build --wait
 	$(TEST_COMPOSE) run --rm --entrypoint python test -m evals.bench \
