@@ -100,6 +100,7 @@ async def _start(session: AsyncSession, row: InboxUpdate) -> tuple[str, str] | N
                    "recent_conversation": history},
         trigger=Trigger(kind=row.channel, by=row.chat_key, ref=str(row.id)))  # type: ignore[arg-type]
     inbound.run_id = run.id
+    row.run_id = run.id
     log.info("chat run started", extra=log_fields(chat_key=row.chat_key, run_id=str(run.id)))
     return None
 
@@ -161,31 +162,50 @@ async def prune_rate_counters() -> None:
         await s.execute(text("DELETE FROM rate_counters WHERE window_start < now() - interval '1 day'"))
 
 
+async def start_rows(session: AsyncSession, ids: list[uuid.UUID],
+                     outbox: list[tuple[uuid.UUID, str, str, str]] | None = None) -> list[uuid.UUID]:
+    """Phase 1 for candidate rows. Returns the ids this call claimed; the caller commits.
+
+    ISS-004: two workers could both start a Run for one update. The claim locked the row but never wrote
+    to it, so a worker whose read predated the other's commit saw no Run and started a second one. Now
+    each row is re-read under its lock (a fresh statement sees the committed run_id) and its run_id is
+    written in the same transaction; the unique index on run_id backs it up.
+    """
+    claimed: list[uuid.UUID] = []
+    for row_id in ids:
+        row = (await session.execute(
+            select(InboxUpdate).where(InboxUpdate.id == row_id, InboxUpdate.processed.is_(False),
+                                      InboxUpdate.run_id.is_(None))
+            .with_for_update(skip_locked=True).execution_options(populate_existing=True))).scalar_one_or_none()
+        if row is None:
+            continue
+        channel = row.channel
+        try:
+            async with session.begin_nested():
+                ready = await _start(session, row)
+        except Exception as exc:  # noqa: BLE001 - a bad row is parked with its error, not retried forever
+            log.exception("inbox row failed", extra=log_fields(inbox_id=str(row_id)))
+            await session.execute(update(InboxUpdate).where(InboxUpdate.id == row_id).values(
+                processed=True, processed_at=engine.now(), error=redact(str(exc))[:500]))
+            continue
+        claimed.append(row_id)
+        if ready and outbox is not None:
+            outbox.append((row_id, channel, *ready))
+    return claimed
+
+
 async def process_inbox() -> None:
     await _emit_status_once()
     outbox: list[tuple[uuid.UUID, str, str, str]] = []
     terminal = [s.value for s in TERMINAL_RUN_STATUSES]
     async with session_scope() as s:
         ids = (await s.execute(text("""
-            SELECT i.id FROM inbox_updates i
-            WHERE NOT i.processed AND NOT EXISTS (SELECT 1 FROM runs r WHERE r.trigger->>'ref' = i.id::text)
-            ORDER BY i.created_at FOR UPDATE OF i SKIP LOCKED LIMIT :n"""), {"n": BATCH})).scalars().all()
-        for row_id in ids:
-            row = await s.get(InboxUpdate, row_id)
-            channel = row.channel
-            try:
-                async with s.begin_nested():
-                    ready = await _start(s, row)
-            except Exception as exc:  # noqa: BLE001 - a bad row is parked with its error, not retried forever
-                log.exception("inbox row failed", extra=log_fields(inbox_id=str(row_id)))
-                await s.execute(update(InboxUpdate).where(InboxUpdate.id == row_id).values(
-                    processed=True, processed_at=engine.now(), error=redact(str(exc))[:500]))
-                continue
-            if ready:
-                outbox.append((row_id, channel, *ready))
+            SELECT id FROM inbox_updates WHERE NOT processed AND run_id IS NULL
+            ORDER BY created_at LIMIT :n"""), {"n": BATCH})).scalars().all()
+        await start_rows(s, list(ids), outbox)
     async with session_scope() as s:
         pairs = (await s.execute(text("""
-            SELECT i.id, r.id FROM inbox_updates i JOIN runs r ON r.trigger->>'ref' = i.id::text
+            SELECT i.id, r.id FROM inbox_updates i JOIN runs r ON r.id = i.run_id
             WHERE NOT i.processed AND r.status = ANY(:terminal)
             ORDER BY i.created_at FOR UPDATE OF i SKIP LOCKED LIMIT :n"""),
             {"terminal": terminal, "n": BATCH})).all()

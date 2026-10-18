@@ -18,6 +18,9 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
+from sqlalchemy import (
+    text as sql_text,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -308,8 +311,11 @@ class InboxUpdate(Base):
     processed: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
     processed_at: Mapped[datetime | None] = _ts(nullable=True)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    run_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("runs.id"), nullable=True)
     created_at: Mapped[datetime] = _ts()
-    __table_args__ = (UniqueConstraint("channel", "external_id", name="uq_inbox_channel_external"),)
+    __table_args__ = (UniqueConstraint("channel", "external_id", name="uq_inbox_channel_external"),
+                      Index("ix_inbox_updates_run_id", "run_id", unique=True,
+                            postgresql_where=sql_text("run_id IS NOT NULL")))
 
 
 class ChannelMessage(Base):
