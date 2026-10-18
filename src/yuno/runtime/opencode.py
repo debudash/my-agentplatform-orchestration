@@ -9,6 +9,7 @@ text (memory) travels in each prompt's `system` field and its input is the user 
 """
 
 import asyncio
+import contextlib
 import hashlib
 import json
 import shutil
@@ -324,6 +325,12 @@ class OpenCodeRuntime:
             except httpx.HTTPError:
                 pass
         shutil.rmtree(directory, ignore_errors=True)
+        # ISS-120: every sandboxed Step has a config key of its own (ISS-084), so removing only the slot directory
+        # left an empty slots/<config hash> directory per Step on the sandbox volume. The config directory goes
+        # too once its last slot does; rmdir refuses a non-empty one, and a slot leased meanwhile recreates it.
+        if directory.parent not in (self.root, slots.SLOT_ROOT, slots.SANDBOX_SLOT_ROOT):
+            with contextlib.suppress(OSError):
+                directory.parent.rmdir()
 
 
 def runtime_for(agent: AgentSpec) -> OpenCodeRuntime:
