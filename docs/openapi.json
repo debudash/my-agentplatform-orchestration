@@ -1242,7 +1242,7 @@
      "channels"
     ],
     "summary": "Simulator Message",
-    "description": "Send a message as a chat. It goes through the same inbox and processor as a Telegram webhook.",
+    "description": "Send a message as a chat. It goes through the same inbox and processor as a Telegram webhook.\n\nOnly operators may use it. The identity header is trusted because the API listens on 127.0.0.1 only.",
     "operationId": "simulator_message_channels_simulator_messages_post",
     "parameters": [
      {
@@ -1600,6 +1600,34 @@
       "type": "string",
       "format": "date-time",
       "title": "Created At"
+     },
+     "delivered_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Delivered At"
+     },
+     "delivery_attempts": {
+      "type": "integer",
+      "title": "Delivery Attempts",
+      "default": 0
+     },
+     "delivery_error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Delivery Error"
      }
     },
     "additionalProperties": false,

@@ -278,6 +278,8 @@ export interface paths {
         /**
          * Simulator Message
          * @description Send a message as a chat. It goes through the same inbox and processor as a Telegram webhook.
+         *
+         *     Only operators may use it. The identity header is trusted because the API listens on 127.0.0.1 only.
          */
         post: operations["simulator_message_channels_simulator_messages_post"];
         delete?: never;
@@ -440,6 +442,15 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Delivered At */
+            delivered_at?: string | null;
+            /**
+             * Delivery Attempts
+             * @default 0
+             */
+            delivery_attempts: number;
+            /** Delivery Error */
+            delivery_error?: string | null;
         };
         /** ChannelStatus */
         ChannelStatus: {

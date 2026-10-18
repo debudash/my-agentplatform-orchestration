@@ -81,6 +81,8 @@ export default function ChannelsPage() {
                 {new Date(m.created_at).toLocaleTimeString()}
                 {m.agent && m.direction === "out" ? ` · ${m.agent}` : ""}
                 {m.run_id ? <> · <Link to={`/runs/${m.run_id}`}>run {m.run_id.slice(0, 8)}</Link></> : null}
+                {m.direction === "out" && !m.delivered_at
+                  ? ` · not delivered yet (attempts ${m.delivery_attempts ?? 0}${m.delivery_error ? `: ${m.delivery_error}` : ""})` : ""}
               </div>
             </div>))}
           </div>
@@ -88,7 +90,7 @@ export default function ChannelsPage() {
           <div className="simulator">
             <h3>Simulator</h3>
             <label>chat <input value={simChat} onChange={(e) => setSimChat(e.target.value)} size={12} /></label>
-            <input className="draft" value={draft} placeholder="Ask about providers, or /remember <fact>"
+            <input className="draft" value={draft} placeholder="Ask about providers, /triage <question>, or /remember <fact>"
               onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") send(); }} />
             <button onClick={send}>Send</button>
             {note && <span className="meta"> {note}</span>}

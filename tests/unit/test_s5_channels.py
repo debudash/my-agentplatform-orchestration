@@ -3,12 +3,16 @@
 import io
 import json
 import logging
+from pathlib import Path
 
 import httpx
 import pytest
+import yaml
 from pydantic import SecretStr
 
+from yuno.channels.processor import _command
 from yuno.channels.telegram import TelegramAdapter
+from yuno.domain.models import BUILTIN_CONTRACTS
 from yuno.observability.logging import redact, setup_logging
 from yuno.settings import Settings
 
@@ -62,6 +66,28 @@ async def test_s5_ac6_bot_token_never_logged() -> None:
     logged = out.getvalue()
     assert logged, "something was logged"
     assert TOKEN not in logged and TOKEN.split(":")[1] not in logged
+
+
+def test_s5_ingress_has_least_privilege_environment() -> None:
+    compose = yaml.safe_load((Path(__file__).parents[2] / "compose.yaml").read_text(encoding="utf-8"))
+    env = compose["services"]["ingress"]["environment"]
+    assert env["DATABASE_URL"].startswith("postgresql+asyncpg://yuno_ingress:")
+    assert not {"ROUTING_DATABASE_URL", "READONLY_DATABASE_URL", "ANTHROPIC_API_KEY"} & set(env)
+
+
+def test_s5_commands_are_parsed_by_code() -> None:
+    assert _command("/triage is PRV_B down?", "triage") == "is PRV_B down?"
+    assert _command("/TRIAGE", "triage") == ""
+    assert _command("please /triage now", "triage") is None
+    assert _command("/triaged x", "triage") is None
+    assert _command("/remember  PRV_C is slow ", "remember") == "PRV_C is slow"
+
+
+def test_s5_chat_reply_has_no_model_set_triage_flag() -> None:
+    assert BUILTIN_CONTRACTS["ChatReply"].field("start_triage") is None
+    seeds = yaml.safe_load((Path(__file__).parents[2] / "seeds" / "agents.yaml").read_text(encoding="utf-8"))
+    concierge = next(a for a in seeds if a["name"] == "Concierge")
+    assert all(f["name"] != "start_triage" for f in concierge["output_contract"]["fields"])
 
 
 def test_s5_ac6_redact_masks_bot_url_pattern() -> None:
