@@ -144,6 +144,13 @@ def validate_workflow(spec: WorkflowSpec, agents: dict[str, AgentSpec]) -> list[
     for e in spec.edges:
         if e.max_traversals is not None and e.on_exhausted is None:
             problems.append(Problem(f"edge:{e.id}", "loop edge needs an on_exhausted target"))
+        # ISS-012: on_exhausted could point back into the loop (e.g. at the loop edge's own target), so an
+        # exhausted loop kept going until the Run hit max_steps. If on_exhausted can reach the edge's source
+        # again without passing another limited edge, the limit bounds nothing, so it is refused.
+        elif e.max_traversals is not None and e.on_exhausted in nodes and e.source in nodes \
+                and reaches_unlimited(e.on_exhausted, e.source):
+            problems.append(Problem(f"edge:{e.id}", "on_exhausted leads back into the loop; send it to a node "
+                                                    "outside the loop, such as a failed end node"))
 
     if spec.start in nodes:
         reachable, stack = set(), [spec.start]

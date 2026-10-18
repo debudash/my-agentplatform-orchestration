@@ -119,6 +119,14 @@ def test_iss010_enum_in_values_must_be_allowed() -> None:
     assert problems(_triage(edge_back={"condition": _cond("verdict", "in", ["reject"])})) == []
 
 
+def test_iss012_on_exhausted_must_leave_the_loop() -> None:
+    """ISS-012: on_exhausted pointing back into the loop made the limit meaningless. Found by: S6 validation tests."""
+    found = problems(_triage(edge_back={"on_exhausted": "analyst"}))
+    assert [e for e, _ in found if e.startswith("edge:")] == ["edge:back"]
+    assert "back into the loop" in next(m for e, m in found if e == "edge:back")
+    assert problems(_triage(edge_back={"on_exhausted": "done"})) == [("node:fail", "node is unreachable from the start")]
+
+
 def _analyst_branch(field: str, op: str, value: Any) -> dict[str, Any]:
     """The Analyst gets a conditional edge straight to `done` ahead of its default edge."""
     spec = _triage()
