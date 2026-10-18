@@ -27,6 +27,7 @@ Some decisions overrode the AI's recommendation or the human's own usual default
 | Date | What the AI claimed | What was true | How it was caught |
 |---|---|---|---|
 | 2026-10-17 | Extended thinking could be switched off, and narration between tool calls would need to be discarded to meet the "never store chain-of-thought" rule | On current models thinking can't be fully disabled (Opus 5.5) or needs a special mode (Sonnet 5.5). Raw chain-of-thought is never returned, and by default thinking blocks are empty. | The AI checked current Claude API documentation before choosing models, and revised the design: the gateway enforces `display: omitted` instead of disabling thinking |
+| 2026-10-18 | The PRD's slice plan covered every acceptance criterion the AI wrote, but no slice owned the Agent editor UI that both briefs require (stories 1-15 had no acceptance criteria) | Agent CRUD from the UI is a must-have in the PDF brief | The integrator checked the merged UI against the briefs mid-build and added slice S6b with its own acceptance criteria |
 | 2026-10-17 | Scope conflicts could be resolved with a "Yuno brief wins" rule | The human wanted each conflict made explicit and decided individually | Human correction during the design interview |
 
 ## How output is checked
