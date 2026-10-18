@@ -49,7 +49,9 @@ def validate_workflow(spec: WorkflowSpec, agents: dict[str, AgentSpec]) -> list[
     nodes = {n.id: n for n in spec.nodes}
     if len(nodes) != len(spec.nodes):
         problems.append(Problem("workflow", "node ids must be unique"))
-    if spec.start not in nodes:
+    if not spec.start:
+        problems.append(Problem("workflow", "mark one Agent node as the start"))
+    elif spec.start not in nodes:
         problems.append(Problem("workflow", f"start node {spec.start!r} does not exist"))
     elif nodes[spec.start].kind != "agent":
         problems.append(Problem(f"node:{spec.start}", "start node must be an Agent"))
