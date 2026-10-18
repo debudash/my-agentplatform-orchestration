@@ -15,5 +15,6 @@ from yuno.db.models import Event, ModelCall
 async def test_iss080_worker_warms_the_runtime_before_steps(api: httpx.AsyncClient, db) -> None:  # noqa: ANN001
     warmed = (await db.execute(select(Event).where(Event.type == "runtime_warmup"))).scalars().all()
     assert any(e.data.get("runtime") == "http://opencode:4096" and e.data.get("ok") for e in warmed), warmed
-    # The warm-up never reaches a model or the metering.
-    assert not (await db.execute(select(ModelCall).where(ModelCall.purpose == "warmup"))).first()
+    # The warm-up (no Run, no Step) never reaches a model or the metering.
+    assert not (await db.execute(select(ModelCall).where(ModelCall.purpose == "warmup",
+                                                         ModelCall.run_id.is_(None)))).first()

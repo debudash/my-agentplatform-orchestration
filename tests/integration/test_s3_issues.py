@@ -1,6 +1,7 @@
 """S3 regression tests for review findings: each names its ISS ID and how it was found."""
 
 import asyncio
+import os
 import uuid
 from typing import Any
 
@@ -14,6 +15,7 @@ from yuno.domain.models import RunStatus, StepStatus
 from yuno.orchestrator import engine
 
 GATEWAY = "http://gateway:8200"
+LIVE = os.environ.get("YUNO_TEST_GATEWAY_LIVE", "http://gateway-live:8200")
 
 
 def submit(result: str = "ok") -> dict[str, Any]:
@@ -84,28 +86,31 @@ async def _finished_step(api: httpx.AsyncClient, **limits: Any) -> tuple[str, st
         return name, str(step.id)
 
 
-async def _call(step_id: str) -> httpx.Response:
+async def _call(step_id: str, base: str = LIVE) -> httpx.Response:
     body = {"model": "claude-haiku-5-5", "max_tokens": 100, "messages": [{"role": "user", "content": "hi"}]}
-    async with httpx.AsyncClient(base_url=GATEWAY, timeout=30) as c:
+    async with httpx.AsyncClient(base_url=base, timeout=30) as c:
         return await c.post("/v1/messages", json=body, headers={"x-yuno-step": step_id})
 
 
-async def test_iss077_agent_model_calls_per_minute_is_enforced(api: httpx.AsyncClient) -> None:
-    # ISS-077 (found by the S0 review): Limits.model_calls_per_minute was stored but never checked.
+async def test_iss077_agent_model_calls_per_minute_is_enforced_in_live_mode(api: httpx.AsyncClient) -> None:
+    # ISS-077 (found by the S0 review): Limits.model_calls_per_minute was stored but never checked. Decided: it
+    # bounds real spend, so it applies in live mode only (gateway-live, against the Anthropic stub).
     _, step_id = await _finished_step(api, model_calls_per_minute=2)
     statuses = [(await _call(step_id)).status_code for _ in range(2)]
     third = await _call(step_id)
     assert statuses == [200, 200]
-    assert third.status_code == 429 and third.json()["error"]["yuno_error"] == "rate_limited"
+    error = third.json()["error"]
+    assert third.status_code == 429 and (error["yuno_error"], error["yuno_limit"]) == ("rate_limited", "rate_limited")
     assert 0 < float(third.headers["retry-after"]) <= 60
+    assert [(await _call(step_id, GATEWAY)).status_code for _ in range(3)] == [200, 200, 200]  # scripted: no limit
 
 
-async def test_iss077_agent_daily_cost_is_enforced(api: httpx.AsyncClient) -> None:
-    # ISS-077 (found by the S0 review): Limits.daily_cost_usd was stored but never checked.
-    _, step_id = await _finished_step(api, daily_cost_usd=0.00006)
-    first = await _call(step_id)  # worst case $0.000051 fits; spent $0.000016 + the next worst case does not
-    second = await _call(step_id)
-    assert first.status_code == 200
-    error = second.json()["error"]
-    assert second.status_code == 400 and (error["yuno_error"], error["yuno_limit"]) == ("budget_exceeded", "cost")
+async def test_iss077_agent_daily_cost_is_enforced_in_live_mode(api: httpx.AsyncClient) -> None:
+    # ISS-077 (found by the S0 review): Limits.daily_cost_usd was stored but never checked. Live mode only.
+    _, step_id = await _finished_step(api, daily_cost_usd=0.00001)
+    refused = await _call(step_id)  # the call's worst case ($0.00005) is over the Agent's daily limit
+    error = refused.json()["error"]
+    assert refused.status_code == 400
+    assert (error["yuno_error"], error["yuno_limit"]) == ("budget_exceeded", "daily_cost")
     assert "daily" in error["message"]
+    assert (await _call(step_id, GATEWAY)).status_code == 200  # scripted calls are not real spend

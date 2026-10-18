@@ -1,13 +1,26 @@
 """S3 units: scripted error turns, typed gateway errors, wall-clock time and limit precedence."""
 
 import json
+import uuid
 from datetime import timedelta
+from pathlib import Path
 
 from yuno.db.models import Run
-from yuno.domain.models import GatewayErrorCode, Limits, Node, WorkflowSpec
+from yuno.domain.models import (
+    AgentSpec,
+    GatewayErrorCode,
+    Limits,
+    Node,
+    RunStatus,
+    RuntimeProfile,
+    SkillFile,
+    StepOutcome,
+    StepSpec,
+    WorkflowSpec,
+)
 from yuno.gateway import scripted
 from yuno.orchestrator import engine
-from yuno.runtime.opencode import gateway_error
+from yuno.runtime.opencode import gateway_error, slot_key, write_workspace
 
 ERR = {"status": 529, "times": 2}
 TOOL = {"tool": "query_declines"}
@@ -58,4 +71,48 @@ def test_iss079_unset_workflow_limits_get_the_defaults_not_the_ceiling() -> None
     # 1800 s, 30 Steps), so DEFAULT_LIMITS ($0.50, 600 s, 12 Steps) never applied.
     limits = engine.run_limits(WorkflowSpec(name="w", start="a", nodes=[Node(id="a", agent="x")]))
     assert (limits.max_cost_usd, limits.max_wall_seconds, limits.max_steps) == (0.5, 600, 12)
-    assert (limits.max_tool_calls_per_step, limits.step_timeout_seconds) == (15, 180)
+    # Decided in the S3 review: 25 tool calls per Step by default (the Analyst's Skill needs 10-15 plus retries).
+    assert (limits.max_tool_calls_per_step, limits.step_timeout_seconds) == (25, 180)
+
+
+def _opencode_api_error(status: int, body: dict) -> dict:
+    """An OpenCode message `info.error` for a failed model call (the AI SDK APICallError as OpenCode stores it)."""
+    return {"name": "APIError", "data": {
+        "message": body["error"]["message"], "statusCode": status, "isRetryable": status == 429,
+        "responseHeaders": {"content-type": "application/json", "retry-after": "30"},
+        "responseBody": json.dumps(body), "metadata": {"url": "http://gateway:8200/v1/messages"}}}
+
+
+def test_s3_rate_limited_and_daily_cost_refusals_end_the_run_with_their_own_limit() -> None:
+    from yuno.orchestrator.worker import _classify
+
+    rate = {"type": "error", "error": {"type": "rate_limit_error", "message": "yuno_rate_limited: ...",
+                                       "yuno_error": "rate_limited", "yuno_limit": "rate_limited"}}
+    daily = {"type": "error", "error": {"type": "invalid_request_error", "message": "yuno_budget_exceeded: ...",
+                                        "yuno_error": "budget_exceeded", "yuno_limit": "daily_cost"}}
+    for body, status, reason in ((rate, 429, "rate_limited"), (daily, 400, "daily_cost")):
+        typed = gateway_error(_opencode_api_error(status, body))
+        outcome = StepOutcome(session_id="ses", error="x", error_kind="APIError", gateway_error=typed["yuno_error"],
+                              gateway_limit=typed["yuno_limit"])
+        assert _classify(outcome) == (RunStatus.limit_exceeded, reason)
+
+
+def test_iss084_sandboxed_steps_never_share_a_workspace() -> None:
+    # ISS-084 (found by the S3 review): sandboxed Agents could share a pooled directory across Runs (A16).
+    standard = StepSpec(step_id=str(uuid.uuid4()), agent=AgentSpec(name="A"), system_prompt="p", user_message="u",
+                        timeout_seconds=10)
+    sandboxed = standard.model_copy(update={"agent": AgentSpec(name="A", runtime_profile=RuntimeProfile.sandboxed)})
+    other = sandboxed.model_copy(update={"step_id": str(uuid.uuid4())})
+    assert slot_key(standard, "u") == slot_key(standard.model_copy(update={"step_id": str(uuid.uuid4())}), "u")
+    assert slot_key(standard, "u")[1] is True
+    assert slot_key(sandboxed, "u")[1] is False and slot_key(sandboxed, "u")[0] != slot_key(other, "u")[0]
+
+
+def test_iss084_a_pooled_workspace_drops_skills_the_step_does_not_have(tmp_path: Path) -> None:
+    # ISS-084 (found by the S3 review): write_workspace only added files, so a stale SKILL.md stayed loadable.
+    agent = AgentSpec(name="A", skills=["keep", "drop"])
+    spec = StepSpec(step_id="s", agent=agent, system_prompt="p", user_message="u", timeout_seconds=10,
+                    skills=[SkillFile(name=n, description=n, body="1. Do.") for n in ("keep", "drop")])
+    write_workspace(spec, tmp_path, "t")
+    write_workspace(spec.model_copy(update={"skills": spec.skills[:1]}), tmp_path, "t")
+    assert sorted(p.name for p in (tmp_path / ".opencode" / "skills").iterdir()) == ["keep"]
