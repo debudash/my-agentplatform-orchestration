@@ -43,9 +43,10 @@ EVAL_USER = "eval"
 EVAL_DATABASE = "platform_test"
 STOP_STATUSES = {s.value for s in TERMINAL_RUN_STATUSES} | {"awaiting_approval"}
 DEMO_TARGETS = "workflow:Decline triage,agent:Probe"
-# Everything a Run leaves behind. Emptied before each case so no case sees another's Runs, Memories or chats.
-RUN_SCOPED_TABLES = ("runs", "steps", "tool_calls", "handoffs", "events", "model_calls", "proposed_actions",
-                     "approvals", "memories", "inbox_updates", "channel_messages", "rate_counters")
+# What Runs leave behind. Emptied before each case so no case sees another's Runs, Memories or chats; `runs`
+# and `events` are cleared by _fresh_state, which keeps the platform's own run-less events.
+RUN_SCOPED_TABLES = ("steps", "tool_calls", "handoffs", "model_calls", "proposed_actions", "approvals", "memories",
+                     "inbox_updates", "channel_messages", "rate_counters")
 
 
 class RunnerError(Exception):
@@ -95,8 +96,14 @@ async def _clear_scripts(keys: list[str]) -> None:
 async def _fresh_state(case_seed: int, fault: seed.Fault | None) -> None:
     """Empty the Run-scoped tables of platform_test and reload the case's transactions."""
     settings = get_settings()
+    # ISS-053: `TRUNCATE runs, events ... CASCADE` also wiped events that belong to no Run, such as the
+    # worker's channel_status that GET /channels/status reads, so later S5 tests saw an unconfigured channel.
+    # Root cause: events.run_id is a nullable FK, so truncating runs with CASCADE empties all of events.
+    # The tables that hang off Runs are truncated, then only Run events and the Runs themselves are deleted.
     async with session_scope() as s:
         await s.execute(text(f"TRUNCATE {', '.join(RUN_SCOPED_TABLES)} CASCADE"))
+        await s.execute(text("DELETE FROM events WHERE run_id IS NOT NULL"))
+        await s.execute(text("DELETE FROM runs"))
     as_of = datetime.fromisoformat(settings.frozen_clock).astimezone(UTC)
     await seed.load_transactions(settings.database_url, seed.generate(seed=case_seed, as_of=as_of, fault=fault))
 
