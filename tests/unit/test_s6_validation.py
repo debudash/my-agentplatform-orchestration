@@ -150,6 +150,17 @@ def test_iss011_predicate_values_must_match_the_field_type() -> None:
     assert validate_workflow(WorkflowSpec.model_validate(spec), agents) == []
 
 
+def test_iss014_unlimited_loop_is_reported_on_the_back_edge_whatever_the_node_order() -> None:
+    """ISS-014: with the Reviewer dropped first, the forward edge was blamed. Found by: S6 code review."""
+    spec = _triage(edge_back={"max_traversals": None, "on_exhausted": None})
+    spec["nodes"] = [spec["nodes"][1], spec["nodes"][0], *spec["nodes"][2:]]  # reviewer listed first
+    assert [e for e, _ in problems(spec) if e.startswith("edge:")] == ["edge:back"]
+    self_loop = _triage()
+    self_loop["edges"].append({"id": "again", "source": "analyst", "target": "analyst",
+                               "condition": _cond("confidence", "<", 0.2)})
+    assert [e for e, _ in problems(self_loop) if e.startswith("edge:")] == ["edge:again"]
+
+
 def test_iss013_evidence_ids_length_is_a_number_field() -> None:
     """ISS-013: `evidence_ids.length > 1` was refused as "needs a number field". Found by: S6 code review."""
     assert problems(_analyst_branch("evidence_ids.length", ">", 1)) == []
