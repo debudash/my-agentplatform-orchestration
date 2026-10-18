@@ -81,7 +81,7 @@ async def create_run(session: AsyncSession, *, workflow_id: uuid.UUID | None = N
                      agent_id: uuid.UUID | None = None, run_input: dict[str, Any] | None = None,
                      trigger: Trigger | None = None, schedule_id: uuid.UUID | None = None,
                      fire_time: datetime | None = None, run_id: uuid.UUID | None = None,
-                     triggered_by: str | None = None) -> Run:
+                     triggered_by: str | None = None, limits: Limits | None = None) -> Run:
     trigger = trigger or Trigger()
     workflow_version_id = agent_version_id = None
     if workflow_id is not None:
@@ -105,7 +105,8 @@ async def create_run(session: AsyncSession, *, workflow_id: uuid.UUID | None = N
 
     names = {n.agent for n in spec.nodes if n.kind == "agent" and n.agent}
     versions = await _current_agent_versions(session, names)
-    limits = run_limits(spec)
+    # Limits given when starting a Run can only tighten the Workflow's: the lowest value wins.
+    limits = run_limits(spec).merged_with(limits)
     state = RunState(input=run_input or {}, current_node=spec.start)
     run = Run(id=run_id or uuid.uuid4(), workflow_version_id=workflow_version_id, agent_version_id=agent_version_id,
               status=RunStatus.queued, state=state.model_dump(mode="json"), spec=spec.model_dump(mode="json"),

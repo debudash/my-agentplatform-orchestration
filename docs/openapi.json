@@ -4008,6 +4008,17 @@
       "additionalProperties": true,
       "type": "object",
       "title": "Input"
+     },
+     "limits": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Limits"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Optional tighter limits for this Run; the lowest of these, the Workflow's and the platform's applies"
      }
     },
     "additionalProperties": false,

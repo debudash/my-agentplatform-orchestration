@@ -231,7 +231,8 @@ async def start_run(body: StartRun, session: AsyncSession = Depends(db, scope="f
                     principal: Principal = Depends(current_principal)) -> schemas.RunCreated:
     require(principal, Role.operator)
     run = await engine.create_run(session, workflow_id=body.workflow_id, agent_id=body.agent_id,
-                                  run_input=body.input, trigger=Trigger(kind="manual", by=principal.user))
+                                  run_input=body.input, trigger=Trigger(kind="manual", by=principal.user),
+                                  limits=body.limits)
     return schemas.RunCreated(id=run.id, status=run.status)
 
 
