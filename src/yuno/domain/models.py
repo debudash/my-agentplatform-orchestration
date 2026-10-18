@@ -180,6 +180,14 @@ class AgentSpec(Strict):
     denied_tools: list[str] = Field(default_factory=list)
 
 
+class StepFailure(Exception):
+    """A Step can't run as configured (e.g. a pinned Skill version is gone); the Run fails with `reason`."""
+
+    def __init__(self, reason: str):
+        super().__init__(reason)
+        self.reason = reason
+
+
 class SkillSpec(Strict):
     """A Skill as an Operator writes it. OpenCode loads it by `name`; `description` is what the model sees first."""
 

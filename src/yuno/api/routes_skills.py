@@ -24,16 +24,16 @@ async def _out(session: AsyncSession, skill: Skill) -> schemas.SkillOut:
                             updated_at=v.created_at)
 
 
-async def _get(session: AsyncSession, skill_id: uuid.UUID) -> Skill:
+async def _get(session: AsyncSession, skill_id: uuid.UUID, deleted_ok: bool = False) -> Skill:
     skill = await session.get(Skill, skill_id)
-    if skill is None:
+    if skill is None or (skill.deleted and not deleted_ok):
         raise HTTPException(404, "unknown Skill")
     return skill
 
 
 @router.get("")
 async def list_skills(session: AsyncSession = Depends(db, scope="function")) -> list[schemas.SkillOut]:
-    rows = (await session.execute(select(Skill).order_by(Skill.name))).scalars().all()
+    rows = (await session.execute(select(Skill).where(Skill.deleted.is_(False)).order_by(Skill.name))).scalars().all()
     return [await _out(session, s) for s in rows]
 
 
@@ -73,7 +73,7 @@ async def delete_skill(skill_id: uuid.UUID, session: AsyncSession = Depends(db, 
 @router.get("/{skill_id}/versions")
 async def skill_versions(skill_id: uuid.UUID,
                          session: AsyncSession = Depends(db, scope="function")) -> list[schemas.SkillVersionOut]:
-    await _get(session, skill_id)
+    await _get(session, skill_id, deleted_ok=True)  # a deleted Skill's versions still explain old Runs
     rows = (await session.execute(select(SkillVersion).where(SkillVersion.skill_id == skill_id)
                                   .order_by(desc(SkillVersion.version)))).scalars()
     return [schemas.SkillVersionOut.model_validate(v, from_attributes=True) for v in rows]

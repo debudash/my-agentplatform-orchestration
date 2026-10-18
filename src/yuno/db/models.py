@@ -16,6 +16,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy import (
@@ -66,6 +67,7 @@ class Skill(Base):
     id: Mapped[uuid.UUID] = _id()
     name: Mapped[str] = mapped_column(String(64), unique=True)
     current_version: Mapped[int] = mapped_column(Integer, default=1)
+    deleted: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())  # ISS-066: versions stay
     created_at: Mapped[datetime] = _ts()
 
 

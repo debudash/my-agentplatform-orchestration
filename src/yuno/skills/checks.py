@@ -101,7 +101,8 @@ async def current_tools(session: AsyncSession, names: list[str]) -> dict[str, li
         return {}
     rows = (await session.execute(
         select(Skill.name, SkillVersion.tools_mentioned).join(SkillVersion, SkillVersion.skill_id == Skill.id)
-        .where(Skill.name.in_(names), SkillVersion.version == Skill.current_version))).all()
+        .where(Skill.name.in_(names), Skill.deleted.is_(False),
+               SkillVersion.version == Skill.current_version))).all()
     return {name: list(tools) for name, tools in rows}
 
 

@@ -8,13 +8,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from yuno.catalog import CatalogError, agent_specs
 from yuno.db.models import Run, Skill, SkillVersion
 from yuno.db.session import session_scope
-from yuno.domain.models import AgentSpec, SkillSpec
-from yuno.observability.logging import get_logger, log_fields
+from yuno.domain.models import AgentSpec, SkillSpec, StepFailure
 from yuno.orchestrator.validation import Problem
 from yuno.runtime.opencode import SkillFile
 from yuno.skills.checks import attachment_problems, mentioned_tools, spec_problems
-
-log = get_logger("yuno.skills")
 
 
 async def current_version(session: AsyncSession, skill: Skill) -> SkillVersion:
@@ -40,14 +37,18 @@ async def save_skill(session: AsyncSession, spec: SkillSpec, skill_id: uuid.UUID
     if problems:
         raise CatalogError("skill is invalid", problems, status=422)
     if skill_id is None:
-        if (await session.execute(select(Skill).where(Skill.name == spec.name))).scalar_one_or_none():
+        existing = (await session.execute(select(Skill).where(Skill.name == spec.name)
+                                          .with_for_update())).scalar_one_or_none()
+        if existing and not existing.deleted:
             raise CatalogError(f"a Skill named {spec.name!r} already exists", status=409)
-        skill = Skill(name=spec.name, current_version=0)
+        # Saving a deleted Skill's name brings it back with the next version: a name and version never mean two texts.
+        skill = existing or Skill(name=spec.name, current_version=0)
+        skill.deleted = False
         session.add(skill)
         await session.flush()
     else:
         skill = await session.get(Skill, skill_id, with_for_update=True)
-        if skill is None:
+        if skill is None or skill.deleted:
             raise CatalogError("unknown Skill", status=404)
         if spec.name != skill.name:
             raise CatalogError("renaming a Skill is not supported; create a new one", status=400)
@@ -60,17 +61,15 @@ async def save_skill(session: AsyncSession, spec: SkillSpec, skill_id: uuid.UUID
 
 async def delete_skill(session: AsyncSession, skill_id: uuid.UUID) -> None:
     skill = await session.get(Skill, skill_id, with_for_update=True)
-    if skill is None:
+    if skill is None or skill.deleted:
         raise CatalogError("unknown Skill", status=404)
     users = sorted(a.name for a in await attached_to(session, skill.name))
     if users:
         raise CatalogError(f"Skill {skill.name!r} is attached to Agents: {', '.join(users)}", status=409,
                            problems=[Problem(f"skill:{skill.name}", f"detach it from {u} first") for u in users])
-    # Runs keep {name: version}; the text goes with the Skill, which no Agent can reach any more.
-    for version in (await session.execute(select(SkillVersion).where(SkillVersion.skill_id == skill.id))).scalars():
-        await session.delete(version)
-    await session.flush()
-    await session.delete(skill)
+    # ISS-066: deleting removed the versions too, so a Run's {name: version} pointed at nothing and its later
+    # Steps crashed. The Skill is only marked deleted (hidden, not attachable); its versions stay for the Runs.
+    skill.deleted = True
 
 
 async def skills_for(agent: AgentSpec, run: Run) -> list[SkillFile]:
@@ -83,12 +82,11 @@ async def skills_for(agent: AgentSpec, run: Run) -> list[SkillFile]:
         pinned = dict(locked.skill_versions or {})
         for name in agent.skills:
             skill = (await s.execute(select(Skill).where(Skill.name == name))).scalar_one_or_none()
-            if skill is None:
-                log.warning("attached skill is gone", extra=log_fields(skill=name))
-                continue
-            version = pinned.get(name, skill.current_version)
-            row = (await s.execute(select(SkillVersion).where(
-                SkillVersion.skill_id == skill.id, SkillVersion.version == version))).scalar_one()
+            version = pinned.get(name, skill.current_version if skill else None)
+            row = skill and (await s.execute(select(SkillVersion).where(
+                SkillVersion.skill_id == skill.id, SkillVersion.version == version))).scalar_one_or_none()
+            if not row:
+                raise StepFailure(f"Skill {name} v{version} no longer exists")
             pinned[name] = version
             files.append(SkillFile(name=name, description=row.description, body=row.body, version=version))
         locked.skill_versions = pinned

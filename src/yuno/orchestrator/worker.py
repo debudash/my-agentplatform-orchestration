@@ -18,7 +18,7 @@ from sqlalchemy import select, text
 from yuno.db.events import emit
 from yuno.db.models import AgentVersion, Event, Handoff, Run, Step
 from yuno.db.session import session_scope
-from yuno.domain.models import AgentSpec, Limits, RunState, RunStatus, StepStatus
+from yuno.domain.models import AgentSpec, Limits, RunState, RunStatus, StepFailure, StepStatus
 from yuno.observability.logging import get_logger, log_fields, run_id_var, setup_logging, step_id_var
 from yuno.orchestrator import engine, prompts
 from yuno.runtime.opencode import StepOutcome, StepSpec, runtime_for
@@ -135,6 +135,15 @@ def _classify(outcome: StepOutcome) -> tuple[RunStatus, str] | None:
     return RunStatus.failed, f"runtime error: {outcome.error_kind}"
 
 
+async def _fail_before_start(step_id: uuid.UUID, reason: str) -> None:
+    async with session_scope() as s:
+        step = await s.get(Step, step_id, with_for_update=True)
+        run = await s.get(Run, step.run_id, with_for_update=True)
+        step.status, step.status_reason, step.ended_at, step.lease_until = StepStatus.failed, reason, engine.now(), None
+        await emit(s, run.id, "step_finished", {"status": step.status, "reason": reason}, step_id=step.id)
+        await engine.finish_run(s, run, RunStatus.failed, reason)
+
+
 async def execute_step(step_id: uuid.UUID) -> None:
     step, run, agent = await _load(step_id)
     run_id_var.set(str(run.id))
@@ -142,7 +151,11 @@ async def execute_step(step_id: uuid.UUID) -> None:
     limits = Limits(**run.limits).merged_with(agent.limits, engine.platform_ceiling())
     state = RunState.model_validate(run.state)
     memory = await memory_section_for(agent, run) if memory_section_for else ""
-    skills = await skills_for(agent, run) if skills_for else []
+    try:
+        skills = await skills_for(agent, run) if skills_for else []
+    except StepFailure as failure:  # S10 (ISS-066): e.g. a pinned Skill version that no longer exists
+        await _fail_before_start(step_id, failure.reason)
+        return
     spec = StepSpec(step_id=str(step.id), agent=agent, system_prompt=prompts.system_prompt(agent, memory),
                     user_message=prompts.step_input(state, step.node_id),
                     timeout_seconds=float(limits.step_timeout_seconds or 180), skills=skills)
