@@ -148,3 +148,11 @@ def test_iss011_predicate_values_must_match_the_field_type() -> None:
     assert [p.element for p in validate_workflow(WorkflowSpec.model_validate(spec), agents)] == ["edge:fast"]
     spec["edges"][-1]["condition"] = _cond("proposed", "==", True)
     assert validate_workflow(WorkflowSpec.model_validate(spec), agents) == []
+
+
+def test_iss013_evidence_ids_length_is_a_number_field() -> None:
+    """ISS-013: `evidence_ids.length > 1` was refused as "needs a number field". Found by: S6 code review."""
+    assert problems(_analyst_branch("evidence_ids.length", ">", 1)) == []
+    assert problems(_analyst_branch("evidence_ids", "not_empty", None)) == []
+    assert elements(_analyst_branch("evidence_ids", ">", 1)) == {"edge:fast"}
+    assert elements(_analyst_branch("evidence_ids.length", ">", "two")) == {"edge:fast"}
