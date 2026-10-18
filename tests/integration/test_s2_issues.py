@@ -5,7 +5,7 @@ import uuid
 
 import httpx
 
-from tests.integration.approvals import actions, approval_row, change, routing_changes, set_action, start
+from tests.integration.approvals import ROUTING, actions, approval_row, change, routing_changes, set_action, start
 from yuno.db.models import ProposedAction, Run
 from yuno.db.session import session_scope
 from yuno.domain.models import RunStatus
@@ -48,6 +48,19 @@ async def test_iss030_sibling_expiry_stops_an_approved_action(api: httpx.AsyncCl
     await asyncio.sleep(2)
     assert (await api.get(f"/proposed-actions/{approved['id']}")).json()["status"] == "expired"
     assert await routing_changes(approved["idempotency_key"]) == []
+
+
+async def test_s2_ac4_iss031_concurrent_duplicate_key_returns_the_original(api: httpx.AsyncClient) -> None:
+    """ISS-031: a duplicate request in flight with the same key got 422 (split drained) instead of the original."""
+    key = uuid.uuid4().hex
+    async with httpx.AsyncClient(base_url=ROUTING, timeout=10) as c:
+        share = next(r["pct"] for r in (await c.get("/routes/M-08")).json() if r["provider"] == "PRV_B")
+        body = {"merchant": "M-08", "from_provider": "PRV_B", "to_provider": "PRV_D", "pct": share, "reason": "drain"}
+        replies = await asyncio.gather(*(c.post("/routes/changes", json=body, headers={"Idempotency-Key": key})
+                                         for _ in range(4)))
+    assert sorted(r.status_code for r in replies) == [200, 200, 200, 201], [r.text for r in replies]
+    assert len({r.json()["id"] for r in replies}) == 1
+    assert len(await routing_changes(key)) == 1
 
 
 async def set_status(s, action_id: str, status: str) -> None:  # noqa: ANN001
