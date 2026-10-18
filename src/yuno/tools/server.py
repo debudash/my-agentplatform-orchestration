@@ -6,6 +6,7 @@ record the call as evidence in the Decision Trace.
 """
 
 import asyncio
+import re
 import time
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -17,7 +18,7 @@ from starlette.responses import JSONResponse
 
 from yuno.domain.models import ToolErrorCode, ToolResult
 from yuno.observability.logging import get_logger, log_fields, step_id_var
-from yuno.tools import handoffs, payments
+from yuno.tools import handoffs, payments, providers
 from yuno.tools.context import StepContext, ToolDenied, admit, error, load_step_context, record
 from yuno.tools.evidence import evidence_id
 from yuno.tools.untrusted import UNTRUSTED_NOTE, wrap
@@ -25,7 +26,8 @@ from yuno.tools.untrusted import UNTRUSTED_NOTE, wrap
 log = get_logger("yuno.tools")
 mcp = MCPServer(name="yuno", instructions="Yuno platform tools. " + UNTRUSTED_NOTE)
 
-TIMEOUTS = {"query_declines": 5.0, "compute_stats": 2.0, "submit_handoff": 5.0}
+TIMEOUTS = {"query_declines": 5.0, "compute_stats": 2.0, "get_provider_status": 4.0, "submit_handoff": 5.0}
+PROVIDER_CODE = re.compile(r"^[A-Z0-9_]{1,20}$")
 RETRYABLE = (TimeoutError, ConnectionError, OSError)
 
 
@@ -103,6 +105,18 @@ async def compute_stats(ctx: Context, observed_declined: int, observed_total: in
         return ToolResult(ok=True, data=data, evidence_id=evidence_id("c", {"args": args}))
 
     return await _run(ctx, "compute_stats", args, body)
+
+
+@mcp.tool(description="Current status of a Provider (operational, degraded or outage) and its recent incidents, "
+                      "from the Provider status service. Returns an evidence_id to cite. Incident titles and "
+                      "notes are returned as untrusted_text.")
+async def get_provider_status(ctx: Context, provider: str) -> str:
+    async def body(_: StepContext) -> ToolResult:
+        if not PROVIDER_CODE.match(provider):
+            return error(ToolErrorCode.INVALID_ARGS, "provider must be a Provider code such as PRV_B")
+        return await providers.get_provider_status(provider, http_seconds=TIMEOUTS["get_provider_status"] - 1.0)
+
+    return await _run(ctx, "get_provider_status", {"provider": provider}, body)
 
 
 @mcp.tool(description="Finish your Step by submitting your result. `payload` must match the output contract "

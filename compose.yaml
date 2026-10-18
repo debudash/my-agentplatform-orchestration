@@ -99,8 +99,20 @@ services:
   tools:
     <<: *python
     command: ["tools"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      provider-sandbox: { condition: service_healthy }
     healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/healthz')"], interval: 3s, timeout: 3s, retries: 40 }
     networks: [core]
+
+  provider-sandbox:   # stands in for an external Provider status API (services/provider_sandbox)
+    build: { context: ., dockerfile: Dockerfile }
+    image: yuno-platform:${YUNO_IMAGE_TAG:-local}
+    entrypoint: ["uvicorn", "services.provider_sandbox.app:create_app", "--factory", "--host", "0.0.0.0", "--port", "8400"]
+    environment: { PROVIDER_STATUS_FILE: "${PROVIDER_STATUS_FILE:-}" }
+    healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8400/healthz')"], interval: 3s, timeout: 3s, retries: 40 }
+    networks: [core]
+    restart: unless-stopped
 
   opencode:
     build: { context: runtime/opencode }

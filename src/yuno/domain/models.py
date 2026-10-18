@@ -348,6 +348,22 @@ class UntrustedText(Strict):
     truncated: bool = False
 
 
+class ProviderIncident(BaseModel):
+    """An incident as the Provider status service reports it. `title` and `note` are outside text."""
+
+    started_at: str
+    title: str = ""
+    note: str = ""
+
+
+class ProviderStatus(BaseModel):
+    """The Provider status service's answer for one Provider (see services/provider_sandbox)."""
+
+    provider: str
+    status: Literal["operational", "degraded", "outage"]
+    incidents: list[ProviderIncident] = Field(default_factory=list)
+
+
 class ToolResult(Strict):
     ok: bool
     data: dict[str, Any] | None = None
