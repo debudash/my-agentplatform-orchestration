@@ -44,11 +44,13 @@ def test_s2_hash_changes_with_any_argument() -> None:
     assert args_hash(canonical_args(_change(merchant="M-02"))) != base
 
 
-def test_s2_idempotency_key_derives_from_run_and_hash() -> None:
+def test_s2_idempotency_key_derives_from_run_step_and_hash() -> None:
     h = args_hash(canonical_args(_change()))
-    k1 = idempotency_key("11111111-1111-1111-1111-111111111111", h)
-    assert k1 == idempotency_key("11111111-1111-1111-1111-111111111111", h)
-    assert k1 != idempotency_key("22222222-2222-2222-2222-222222222222", h)
+    run, step = "11111111-1111-1111-1111-111111111111", "33333333-3333-3333-3333-333333333333"
+    k1 = idempotency_key(run, step, h)
+    assert k1 == idempotency_key(run, step, h)
+    assert k1 != idempotency_key("22222222-2222-2222-2222-222222222222", step, h)
+    assert k1 != idempotency_key(run, "44444444-4444-4444-4444-444444444444", h)  # ISS-034: one per Step
     assert len(k1) == 64
 
 

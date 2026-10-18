@@ -7,9 +7,10 @@ import uuid
 
 from sqlalchemy import select
 
-from yuno.db.models import ProposedAction, ToolCall
+from yuno.db.models import Approval, ProposedAction, ToolCall
 from yuno.db.session import session_scope
-from yuno.domain.models import RoutingChange
+from yuno.domain.models import ProposedActionStatus, RoutingChange
+from yuno.executor.proposals import args_hash, canonical_args
 from yuno.settings import get_settings
 
 
@@ -53,9 +54,20 @@ async def evidence_problem(run_id: uuid.UUID, ids: list[str]) -> str | None:
     return f"evidence {unknown} did not come from a successful tool call in this Run" if unknown else None
 
 
+async def previously_rejected(run_id: uuid.UUID, hash_: str) -> str | None:
+    """ISS-034: the same arguments already rejected in this Run are refused, with the approver's reason."""
+    async with session_scope() as s:
+        row = (await s.execute(select(Approval.decided_by, Approval.reason).join(
+            ProposedAction, ProposedAction.id == Approval.proposed_action_id).where(
+            ProposedAction.run_id == run_id, ProposedAction.args_hash == hash_,
+            ProposedAction.status == ProposedActionStatus.rejected).limit(1))).first()
+    return f"already rejected by {row[0]}: {row[1] or 'no reason given'}" if row else None
+
+
 async def check_routing_change(run_id: uuid.UUID, change: RoutingChange, evidence_ids: list[str]) -> str | None:
     """Every guardrail on a proposed Routing Change, in order. None means it may become a Proposed Action."""
     s = get_settings()
     refusal = routing_guardrail(change, await run_merchants(run_id), max_pct=s.max_route_shift_pct,
                                 blocked=s.blocked_provider_set, max_merchants=s.max_merchants_per_run)
-    return refusal or await evidence_problem(run_id, evidence_ids)
+    return (refusal or await evidence_problem(run_id, evidence_ids)
+            or await previously_rejected(run_id, args_hash(canonical_args(change))))

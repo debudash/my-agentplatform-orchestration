@@ -26,16 +26,20 @@ def args_hash(args: dict[str, Any]) -> str:
     return hashlib.sha256(json.dumps(args, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def idempotency_key(run_id: uuid.UUID | str, hash_: str) -> str:
-    return hashlib.sha256(f"{run_id}:{hash_}".encode()).hexdigest()
+# ISS-034: the key was derived from the Run and the hash only, so the same proposal in a later Step (after a
+# rejection loop) matched the earlier, already rejected action and was returned as if pending; the Run then
+# moved on without asking anyone. The key now includes the Step: one proposal per Step per arguments. A repeat
+# of a rejected proposal is refused by the guardrails (guardrails.previously_rejected).
+def idempotency_key(run_id: uuid.UUID | str, step_id: uuid.UUID | str, hash_: str) -> str:
+    return hashlib.sha256(f"{run_id}:{step_id}:{hash_}".encode()).hexdigest()
 
 
 async def propose(run_id: uuid.UUID, step_id: uuid.UUID, tool: str, args: BaseModel,
                   evidence_ids: list[str]) -> ProposedAction:
-    """Record a Proposed Action. The same arguments proposed twice in a Run return the first one."""
+    """Record a Proposed Action. The same arguments proposed twice in one Step return the first one."""
     canonical = canonical_args(args)
     hash_ = args_hash(canonical)
-    key = idempotency_key(run_id, hash_)
+    key = idempotency_key(run_id, step_id, hash_)
     async with session_scope() as s:
         existing = (await s.execute(select(ProposedAction).where(ProposedAction.idempotency_key == key)))\
             .scalar_one_or_none()
