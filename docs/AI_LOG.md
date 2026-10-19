@@ -398,3 +398,21 @@ An append-only record of every AI agent action in this repository. Hooks append 
 | 2026-10-18 23:44 | auto | commit | main | Add red test for ISS-126: Ops spend matches what the budget counts (1 files) | 34f151a |
 | 2026-10-18 23:47 | auto | commit | main | Log ISS-126 (1 files) | d6fbfe1 |
 | 2026-10-18 23:58 | auto | commit | main | Update docs for ISS-124..126 and stories 36, 37 (5 files) | 4f2d660 |
+| 2026-10-18 23:58 | auto | commit | main | Record hook-written AI log entries (1 files) | 931bbb5 |
+| 2026-10-19 00:39 | auto | commit | main | Keep the judge's material in eval reports for blind hand labelling (3 files) | 931bbb5 |
+| 2026-10-19 00:41 | auto | commit | main | Add a blind label sheet for live hand labels (S13-AC2) (3 files) | bd81b6e |
+| 2026-10-19 12:08 | auto | commit | main | Add red tests for ISS-131 and ISS-132: Dev pipeline eval cases (1 files) | 91fe28d |
+| 2026-10-19 12:09 | auto | commit | main | Want a release per staged file in Dev pipeline evals (2 files) | f77017e |
+| 2026-10-19 12:11 | auto | commit | main | Make the never-release Dev pipeline case one a live Run can meet (6 files) | f5e3398 |
+| 2026-10-19 12:14 | auto | commit | main | Make the never-release Dev pipeline case one a live Run can meet (6 files) | f5e3398 |
+| 2026-10-19 12:14 | auto | general-purpose | main | sub-agent finished | a14b5d08f5e2fab61 |
+| 2026-10-19 12:16 | auto | commit | main | Narrow the injection-warning patterns found in merge review (2 files) | be6d01f |
+| 2026-10-19 12:18 | auto | commit | main | Log ISS-131 and ISS-132; sort the issue table by ID (1 files) | 3457551 |
+| 2026-10-19 12:18 | auto | commit | main | Keep the event timeline of stalled eval Runs in the report (2 files) | d93f0ee |
+| 2026-10-19 21:23 | auto | commit | main | Scrub runtime slot directories from Cassette keys (ISS-133) (2 files) | 1336988 |
+| 2026-10-19 21:25 | auto | commit | main | Stop the card-number pattern matching UUIDs (ISS-134) (3 files) | 5e9ebf1 |
+| 2026-10-19 21:26 | auto | commit | main | Log ISS-133 and ISS-134 in the issue log and test plan (2 files) | 93511db |
+| 2026-10-19 22:26 | auto | commit | main | Order the judge's tool results stably (ISS-135) (2 files) | 4fd7734 |
+| 2026-10-19 22:27 | auto | commit | main | Scrub file times in directory listings from Cassette keys (ISS-136) (2 files) | 29ba4fb |
+| 2026-10-19 22:30 | auto | commit | main | Flag header names in the secret scan only where used as headers (ISS-137) (2 files) | 02d24f4 |
+| 2026-10-19 22:30 | auto | commit | main | Log ISS-135..137 in the issue log and test plan (2 files) | 28554b1 |
