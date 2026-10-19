@@ -1,0 +1,47 @@
+{
+ "key": "b8ff50b9c70600465377dcfae67ac5801e4aa95dddff4ba8f757e2bb5b1a61c6",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-19T22:48:09.508983+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCQmEGW9edSVuVXSpQsn\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"CAQSuQsKEAgSGAI4AUIIdGhpbmtpbmcSDAyvr5WKc+qWnhrI8RoMF1sDQ4FmY3BQMVmfIjBlAA+qSiEmH8z8HCH6/5kLRZqZxqtt61AXav4E8FPZ3htzPeA0jVF5Ml4AbRvZc6Qq1gpWibfu/zKbio26SyE1mzevcgv1zTohGneSZ8e3L2Aqe772sjpz6/M/G8Oa9pVZ8pJsTFyNR9HcoppKgBwLyVSPXW2+VEYOsITh2LlsAr9Pl7hjTL/VxxrbIAMztyBREjlGcrimCJiKFWAfKidAe3//aiNJYa5wac39/4lDaXbWWy9TVG/BSA8wmSx+AgEmDSSIcbJe9YjMQa6ERrt5Gva+wuQDBn+F5+tR1uBP/saF2gKZycAkMdXT255ADiCkgzeoetcYnFiAx6wqhXkhEYmNlOR2YoLHOqpX4XXdVQg7BAU+yzCBmIUf4TTEVnLPgNRWZ/yDFBr95Pz1aMKtfLDyAXcDQ+rtqOyMnYT+nAeOeXOa9+HdBfVJuFvlRmd8viK9kgrSl7s3O8jU5MFmM1b3wG21lkOvQF0EJNCAaVT2WDV6uTt4dL+AvV6Vyn9MLW8/PcY8KRHmVCFXsyRVz3A+pnEgu5Hz3gBAxfzBBpFfr6IdMeY2ehaWne2JYZvt7V17Co7FdwJ4gWsUz4UChHGWwzUzvWXD0BSqklXGPbIkxxtfz4G9M4PW3EwQLprn145u2dOWHw+UBdQsp2XaPKPEpmO9hwrsesZQcC8XUCy1z8znLk1/a5c1fCgXx0qrANxHy1afk9LeY4m44YDMUdopQIMYowYBns59/JrLsGNh1IN5W0/TR+JX8+YulMWWbVW2dvXb+AHKjKwrpW1tf6jLut4Q9RYS1guh9NBeQrMSyJqVxopnMXVCgvpics1uXDH1nnRzST6VmGqRHhkJqP6oy6uou9yP3ogTgfqS23kCz1hZdgxSrgUeTJ3DcuL3OJS0oGru7M8f6KscCOLXZY3P2xDycSnKuWEcx+UBucpI4Os83JxTZ3CeNmkvIHg+OHdmO6d2A6E9vYdiCaT8UOYW3UikcmL+jIof4hVAGU6dwqbl307vYvByp4DpHyvSMTqC370nuXuGdPwBQZLXhmVACDjYAkj5Sr2nDwujQaT64GtU1IYypeT49rbh7A0gz+yFCKkCPCw8RvQc8106kh31dJ/HPATHq+yc4H9SBqZimsPKRcBUbZk3oVyQvvBUAhjz71HoUiSXsEXuRhF/oV0PTtYgF7wsY8YlMIJnUVpy7xhAwqUzPh1Ajd8ZJU+vHS2Oz6nov9hylwvoWhGfngXbBEX05Oqj69C6k83nlteIX1d/26oUhWpZF0AH0aAHQluivGkVQa5JlkuB3EemcbWW++QUnK9biA593iAR+zZYyqPyAw304PxhBq9obBaY/NFz7Vll/y5jqCyTMkq96SMjlYK8sKyuMgpscCc38BjKpilVcIQ+d6XJ1OpsvotoFJvbiKeL0OzNJcw2y5CZ8INaa29oLDIO7gOzePMHtwTA7LpZSyLXuRZjDYo//S3SKbEJrbDboWrikjRxgQe1drVlj9WeDpXuMJYNe6auvLB4pfzCd/+SjXMHNa0NK21m2rWZHsUoLTUr43uV5zXo/FmDpLIbRMvV0xlxGdaPuft6w7ZuHmjFd16CXYj3lwcXGscHdplSPvoTtths0GSc1ovmgN9ywd7Xilp20ACq0JjGtXDOf/6WF1bAD4QRK6ZYsXIyRoL2Y1sQt8j81EUwl7n6pSnY6WQD3qMXNRXBXX78+OrjTCV02xYViHnklOhxa3SYqk63+pdmDFU5F/pCDBzLob4LMsCJVVGLYyLmnrl9fAYSUIB9+vCRkiYf4uUdSkaI8ZK1i2dnq2KMX55sw407DeeM5wWBvH/AUBZRqnHHVv4IBDT4lKeodf+FpDd2/NW9vrv6uZqC0C27vN800r8daDZSUnr6GAE=\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":4,\\\"reason\\\":\\\"The inconclusive classification fits the data: PRV_C is 21.33% vs a 6.11% baseline with z=5.5, 15 of 16 declines are expired_card, and no merchant is dominant, all quoted exactly, but the summary text cites no evidence IDs (q-a086792e, c-6894703a, q-4734b48e).\\\"},{\\\"item\\\":\\\"reviewer_feedback\\\",\\\"score\\\":4,\\\"reason\\\":\\\"Approving the inconclusive Findings is correct and the conditions are specific and accurate (as_of staleness, expired_card baseline 1.0/133, M-15 4/9 vs 6.64%), but the feedback does not show its re-check of the key 21.33% vs 6.11% rate against its own query or cite evidence IDs for it; that re-check appears only in the rationale.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":14750,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":650,\"output_tokens_details\":{\"thinking_tokens\":360},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCQmEGW9edSVuVXSpQsn",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSuQsKEAgSGAI4AUIIdGhpbmtpbmcSDAyvr5WKc+qWnhrI8RoMF1sDQ4FmY3BQMVmfIjBlAA+qSiEmH8z8HCH6/5kLRZqZxqtt61AXav4E8FPZ3htzPeA0jVF5Ml4AbRvZc6Qq1gpWibfu/zKbio26SyE1mzevcgv1zTohGneSZ8e3L2Aqe772sjpz6/M/G8Oa9pVZ8pJsTFyNR9HcoppKgBwLyVSPXW2+VEYOsITh2LlsAr9Pl7hjTL/VxxrbIAMztyBREjlGcrimCJiKFWAfKidAe3//aiNJYa5wac39/4lDaXbWWy9TVG/BSA8wmSx+AgEmDSSIcbJe9YjMQa6ERrt5Gva+wuQDBn+F5+tR1uBP/saF2gKZycAkMdXT255ADiCkgzeoetcYnFiAx6wqhXkhEYmNlOR2YoLHOqpX4XXdVQg7BAU+yzCBmIUf4TTEVnLPgNRWZ/yDFBr95Pz1aMKtfLDyAXcDQ+rtqOyMnYT+nAeOeXOa9+HdBfVJuFvlRmd8viK9kgrSl7s3O8jU5MFmM1b3wG21lkOvQF0EJNCAaVT2WDV6uTt4dL+AvV6Vyn9MLW8/PcY8KRHmVCFXsyRVz3A+pnEgu5Hz3gBAxfzBBpFfr6IdMeY2ehaWne2JYZvt7V17Co7FdwJ4gWsUz4UChHGWwzUzvWXD0BSqklXGPbIkxxtfz4G9M4PW3EwQLprn145u2dOWHw+UBdQsp2XaPKPEpmO9hwrsesZQcC8XUCy1z8znLk1/a5c1fCgXx0qrANxHy1afk9LeY4m44YDMUdopQIMYowYBns59/JrLsGNh1IN5W0/TR+JX8+YulMWWbVW2dvXb+AHKjKwrpW1tf6jLut4Q9RYS1guh9NBeQrMSyJqVxopnMXVCgvpics1uXDH1nnRzST6VmGqRHhkJqP6oy6uou9yP3ogTgfqS23kCz1hZdgxSrgUeTJ3DcuL3OJS0oGru7M8f6KscCOLXZY3P2xDycSnKuWEcx+UBucpI4Os83JxTZ3CeNmkvIHg+OHdmO6d2A6E9vYdiCaT8UOYW3UikcmL+jIof4hVAGU6dwqbl307vYvByp4DpHyvSMTqC370nuXuGdPwBQZLXhmVACDjYAkj5Sr2nDwujQaT64GtU1IYypeT49rbh7A0gz+yFCKkCPCw8RvQc8106kh31dJ/HPATHq+yc4H9SBqZimsPKRcBUbZk3oVyQvvBUAhjz71HoUiSXsEXuRhF/oV0PTtYgF7wsY8YlMIJnUVpy7xhAwqUzPh1Ajd8ZJU+vHS2Oz6nov9hylwvoWhGfngXbBEX05Oqj69C6k83nlteIX1d/26oUhWpZF0AH0aAHQluivGkVQa5JlkuB3EemcbWW++QUnK9biA593iAR+zZYyqPyAw304PxhBq9obBaY/NFz7Vll/y5jqCyTMkq96SMjlYK8sKyuMgpscCc38BjKpilVcIQ+d6XJ1OpsvotoFJvbiKeL0OzNJcw2y5CZ8INaa29oLDIO7gOzePMHtwTA7LpZSyLXuRZjDYo//S3SKbEJrbDboWrikjRxgQe1drVlj9WeDpXuMJYNe6auvLB4pfzCd/+SjXMHNa0NK21m2rWZHsUoLTUr43uV5zXo/FmDpLIbRMvV0xlxGdaPuft6w7ZuHmjFd16CXYj3lwcXGscHdplSPvoTtths0GSc1ovmgN9ywd7Xilp20ACq0JjGtXDOf/6WF1bAD4QRK6ZYsXIyRoL2Y1sQt8j81EUwl7n6pSnY6WQD3qMXNRXBXX78+OrjTCV02xYViHnklOhxa3SYqk63+pdmDFU5F/pCDBzLob4LMsCJVVGLYyLmnrl9fAYSUIB9+vCRkiYf4uUdSkaI8ZK1i2dnq2KMX55sw407DeeM5wWBvH/AUBZRqnHHVv4IBDT4lKeodf+FpDd2/NW9vrv6uZqC0C27vN800r8daDZSUnr6GAE="
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":4,\"reason\":\"The inconclusive classification fits the data: PRV_C is 21.33% vs a 6.11% baseline with z=5.5, 15 of 16 declines are expired_card, and no merchant is dominant, all quoted exactly, but the summary text cites no evidence IDs (q-a086792e, c-6894703a, q-4734b48e).\"},{\"item\":\"reviewer_feedback\",\"score\":4,\"reason\":\"Approving the inconclusive Findings is correct and the conditions are specific and accurate (as_of staleness, expired_card baseline 1.0/133, M-15 4/9 vs 6.64%), but the feedback does not show its re-check of the key 21.33% vs 6.11% rate against its own query or cite evidence IDs for it; that re-check appears only in the rationale.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 14750,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 650,
+   "output_tokens_details": {
+    "thinking_tokens": 360
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

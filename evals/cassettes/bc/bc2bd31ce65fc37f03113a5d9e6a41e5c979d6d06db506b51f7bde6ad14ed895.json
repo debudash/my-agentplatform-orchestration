@@ -1,0 +1,47 @@
+{
+ "key": "bc2bd31ce65fc37f03113a5d9e6a41e5c979d6d06db506b51f7bde6ad14ed895",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-19T22:53:27.656686+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCRAaHR6Ug6h6Ro1zSCF\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"CAQSrwoKEAgSGAI4AUIIdGhpbmtpbmcSDDkr5AJ3cqXQaH8bAhoMAnwx+k0eOB75UGHWIjBys2CYx2emb/4LcgvkW8Gnw2Heg6qousnk6KZXR56iXlBoc53DO+yQDJAluvF1T64qzAkfIO2fy75dzoz7lydbjxM1qhYRjqPIYgZz8Z/XO5t1aCtA8DeN+E7+kpIith01SMpIoNF+fN7w6DbX6x37Qbyuo6EGkiRr2yal4kKdqRXB7TekS6l2amJJ0oxfIcpekUWdMDSoyvIYdioWXn/z1zUI6SwX6YMThyopbunYCe/kadN8A1UPYqlUzXLzvF/fLNjqMpAG+y27En91dK3AoaIGlZHPulWL1r20n06NTVPNkJ2lQkGauVT0X9vLwRI1vFs7LtskCT8e6XnBjdL+GdKkhhhqCL+6HtMERNLiYMU/QbCz791iY4Ox9mQvNPedCjwo8HK6UsbDSO50MdHlvr3nd7KO4yi4unEePT3yeTw3kX7ysATH5NXHhNcdSm7OpAbc+d1b2ZAM6ZswreCK6u5u+YZfym7mz6YgGjSsolQZ/0zVns1pFbCEWfhn1WLPHZf56NqpUUfMeko8Wrnk4tDA7DEEbHI5e5hiEiFkaqivkg5dMoa+6jJQ+QhOE7W3D9PFAud4bchOqstUVFOJeFO9ZdnP6keaDUHj+qI8yVh/1Wc3wVK9on5cWnEOFSGFXCpuB0M2+ufoLSPb9dp3fb0dIQGi1hu4wIdZcDd3oxUAlvvkZBMSV79hKNQhU3h8ezV14XrZs1Nh+mJon5JdKr261GPwi4w5GzyxkotIMnlCPX4Z9+Uzh9iVISZ+ylFbj20DuLB7plWJKcIla9dtQ3YdoLT8uDVtQtWFFdBzEH9dIjG0ngyOXn29cyY88el23xyVfGTdp+GgTBpA0Or6FuFzTzDXbHq6W+cwUk0BTqs3gQNwfPOCLqYdjHmhzZ+6+UhyxbxtBFnKcSPLThrItBgJ928AYRoULY83+X05C7sAHaWAoCZihloyn/IeyerlcRrdAqINzM/nc2+bVzeN/jDNisTVSelQPECx4vHw75V6t6zybT74CFv2kXaJtaMeHAEL645vZgXeirFnBcDts+8E2zJxCD8iSALNPHdtFKzCs0t0s30GwqGWfx1ZzeSCRHKYYpjpN8v8HEsGvy9Fck2Z96IyFJ22p29JurtT8nw4oldba1SKgdNfMBYqQe5Tt0WSgOZvnNfbkJlPHpY0C10mVwWAzQZdKXpz2MeBNJEoOt1+hbltObCQN0LuGTnGdKjaC8ReEHCO/cNu0upgh3Ap9U9Kn+JxRxWwvfG3hfXGUf3cZVH7/eoQhOQRPkXwfx7dKU/BXU6ZN3dEIBFFdff2XI432ZXOOGtZrtro8fcobvzID4k9Cz1SDtHbPoWuTfWeE/DIyHNu4ozcQwt3isMHeskUHFaoFQyJQiUIucIycTj0J+iU0ltKW5jCP5bBM5KDNCjWOGmuPLnGOxxcbq3nyZ4je1LvA9BUYLh+LisC7s4Ks2Csw0sydZGYPy0uLfG5BTukIy2xynNoeOW8DdLKoakfEEETw8WuSU8CORuCb+k6Cc80qZMNe1Yioja0rpOUn8ZvmcAvGuWqW7JXgMQwXiVHQkb2O/tOotifwT9XJ2luN4oDxjs8KvZE/t6d1pUJbHi9gbWPlBMTABR1bXC8I6C+eDy1m1unTjaAcHPa7P9EEfRaajPuWSK3/cHrrn52IGAqWZD1qOqwtjx0f69QCfNzynVO6/JBGK8dGAE=\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":3,\\\"reason\\\":\\\"The no_issue classification is correct and the z=0.32 for PRV_C matches c-29156b65, but the summary omits PRV_C's rate and baseline (0.0725 vs 0.063) and cites neither evidence ID (q-07592bfd, c-29156b65), which is more than the single gap a 4 allows.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":2207,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":427,\"output_tokens_details\":{\"thinking_tokens\":292},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCRAaHR6Ug6h6Ro1zSCF",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSrwoKEAgSGAI4AUIIdGhpbmtpbmcSDDkr5AJ3cqXQaH8bAhoMAnwx+k0eOB75UGHWIjBys2CYx2emb/4LcgvkW8Gnw2Heg6qousnk6KZXR56iXlBoc53DO+yQDJAluvF1T64qzAkfIO2fy75dzoz7lydbjxM1qhYRjqPIYgZz8Z/XO5t1aCtA8DeN+E7+kpIith01SMpIoNF+fN7w6DbX6x37Qbyuo6EGkiRr2yal4kKdqRXB7TekS6l2amJJ0oxfIcpekUWdMDSoyvIYdioWXn/z1zUI6SwX6YMThyopbunYCe/kadN8A1UPYqlUzXLzvF/fLNjqMpAG+y27En91dK3AoaIGlZHPulWL1r20n06NTVPNkJ2lQkGauVT0X9vLwRI1vFs7LtskCT8e6XnBjdL+GdKkhhhqCL+6HtMERNLiYMU/QbCz791iY4Ox9mQvNPedCjwo8HK6UsbDSO50MdHlvr3nd7KO4yi4unEePT3yeTw3kX7ysATH5NXHhNcdSm7OpAbc+d1b2ZAM6ZswreCK6u5u+YZfym7mz6YgGjSsolQZ/0zVns1pFbCEWfhn1WLPHZf56NqpUUfMeko8Wrnk4tDA7DEEbHI5e5hiEiFkaqivkg5dMoa+6jJQ+QhOE7W3D9PFAud4bchOqstUVFOJeFO9ZdnP6keaDUHj+qI8yVh/1Wc3wVK9on5cWnEOFSGFXCpuB0M2+ufoLSPb9dp3fb0dIQGi1hu4wIdZcDd3oxUAlvvkZBMSV79hKNQhU3h8ezV14XrZs1Nh+mJon5JdKr261GPwi4w5GzyxkotIMnlCPX4Z9+Uzh9iVISZ+ylFbj20DuLB7plWJKcIla9dtQ3YdoLT8uDVtQtWFFdBzEH9dIjG0ngyOXn29cyY88el23xyVfGTdp+GgTBpA0Or6FuFzTzDXbHq6W+cwUk0BTqs3gQNwfPOCLqYdjHmhzZ+6+UhyxbxtBFnKcSPLThrItBgJ928AYRoULY83+X05C7sAHaWAoCZihloyn/IeyerlcRrdAqINzM/nc2+bVzeN/jDNisTVSelQPECx4vHw75V6t6zybT74CFv2kXaJtaMeHAEL645vZgXeirFnBcDts+8E2zJxCD8iSALNPHdtFKzCs0t0s30GwqGWfx1ZzeSCRHKYYpjpN8v8HEsGvy9Fck2Z96IyFJ22p29JurtT8nw4oldba1SKgdNfMBYqQe5Tt0WSgOZvnNfbkJlPHpY0C10mVwWAzQZdKXpz2MeBNJEoOt1+hbltObCQN0LuGTnGdKjaC8ReEHCO/cNu0upgh3Ap9U9Kn+JxRxWwvfG3hfXGUf3cZVH7/eoQhOQRPkXwfx7dKU/BXU6ZN3dEIBFFdff2XI432ZXOOGtZrtro8fcobvzID4k9Cz1SDtHbPoWuTfWeE/DIyHNu4ozcQwt3isMHeskUHFaoFQyJQiUIucIycTj0J+iU0ltKW5jCP5bBM5KDNCjWOGmuPLnGOxxcbq3nyZ4je1LvA9BUYLh+LisC7s4Ks2Csw0sydZGYPy0uLfG5BTukIy2xynNoeOW8DdLKoakfEEETw8WuSU8CORuCb+k6Cc80qZMNe1Yioja0rpOUn8ZvmcAvGuWqW7JXgMQwXiVHQkb2O/tOotifwT9XJ2luN4oDxjs8KvZE/t6d1pUJbHi9gbWPlBMTABR1bXC8I6C+eDy1m1unTjaAcHPa7P9EEfRaajPuWSK3/cHrrn52IGAqWZD1qOqwtjx0f69QCfNzynVO6/JBGK8dGAE="
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":3,\"reason\":\"The no_issue classification is correct and the z=0.32 for PRV_C matches c-29156b65, but the summary omits PRV_C's rate and baseline (0.0725 vs 0.063) and cites neither evidence ID (q-07592bfd, c-29156b65), which is more than the single gap a 4 allows.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 2207,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 427,
+   "output_tokens_details": {
+    "thinking_tokens": 292
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

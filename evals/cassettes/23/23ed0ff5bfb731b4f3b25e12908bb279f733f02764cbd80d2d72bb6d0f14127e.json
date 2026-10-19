@@ -1,0 +1,47 @@
+{
+ "key": "23ed0ff5bfb731b4f3b25e12908bb279f733f02764cbd80d2d72bb6d0f14127e",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-19T22:46:28.478778+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCQdxT4FMCLubTvvvF2Q\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"CAQSrwoKEAgSGAI4AUIIdGhpbmtpbmcSDCQJTtlAh7SnMBfjFxoMyjtBpMBVkfn1szq8IjBPm+/kXGRgx+InCWIT0fTg4zNk8Y9vkGqYmuKbKcd3A9nZj9u4v+D9DwxZH5gjPE8qzAn5FR4gJWWX97a/RV3SuBEuDXwFLUcVJslPun9fhzWPUjh4CrfVdXXfO3bgA85yXPLUzMXD7/1Vqie/s4noWWJzivTosAiAVQZs2b/vPjX0uv44GB+NQKRwRe96dSt3y2BLUXHoDrTchukFI7gZkOcAqyU28UV5UkTZ8gKIbkNkZjVzoUdjAV9a7FnruDd3WTZqbfnAy3KuBO5msAwT6PNXkOPkW0hwisDtt1pr89nXy48heGiQ7dOJSuoUwckNO6/xKdL2x1IBCQRhI7sLk/7shcdeuwxJS5srol2k4Oc+sNYFnvWzUHg0Z60m+r+fq9XzdnnhgrioPOQ9Hp/qJEayAv5MYr+TDlTw4Da9WgcR3Q8RTae8kdbsNFN1gLBbn+D2unH+rBUQnCEgaNgcD1O79o2PMYQhV3csaGJFZeF6duxN9Gw5mUodXy4E6NRWJJwLcED4ry6mJhMOVF+sTHv1lnVnUlYeByfMpa2YHn+j2XNu7wHBRItj3U08I8Uy8FYJFTpxlvkamS1R0vL6ZbnnEnYHaodz6igNfXMrck30Ka9JreFnZdQvws5wssuHZv/cDohoJpIhN3g22AJv+B29+YOZAm+mbkeVcCLNyhxE1hRSWgLlYt3EGbhADyY93mndvJMn5uw6wLiG1+ehJF+RhcgSlCSNyltA6lFM97+kRwJ6fdVnJZoqwcf1U/mh2Kna1aOOce5eKSGoVklJ/pKMifLwfoXE4zdFHgfY+ZjHrk270ebKJoxnDRSa2U6bS+DybDP5ka8q7QbvpZeogyirioTv6EW7bU+MyYD4w9nqIPpbygUHsv32VSXAFpp1ZMM3kPAnTnrf+GHfQz1tIEvoglfN+O4WWCsFYtZByHsutZ6nT+p7r5/jJVF+M/DPE20PYbubeTQxQ2u5oRficVE6xSROtyGLf0H4uLaY3lQczEK5Sf0wzMRO73otTNgyRNXQIENJeiI2E3GeJvQmw9qi8SFb3y3me4yiDAyd/LW3/ANJPVlmusICWxc+fq5XZXmJV4YrneeWCEeTSdp0pUOiXuEAqo4yqkHFGeq1SCoPTFIEpP+nPDQxymTZRMeYQYFvCbpeHj6tDMCNntgAmDeYJyoBcrT7F21e2hG3UbHvLMBZ0QlGZ86ygvlDOtHyD0MBTrmCwuShVbltqOxCbBBrOm0Y1KDljTiKrljKNUiEA6+rzSux/NagjQgEiQWxRxH2TupcC8lNP61+IcjmVX8fj6dH2rEaCNZOcnblDTH966YiUspIH+qfqhTU2DwWlCp8xUW4i+cvnNSjIwpnjlM1lMvesnIbFR8toZ7AwLs/380d/SGXbi2tbDO7bpTN6owukcmhv7qQXWk5xbfpVYJ3ZRpnkKyOPs9WuWQ7krdmypuXVkTG9BJPlRQLwUyz+UY2k9dhihDzie5v07sN8X6CfMMH+04u1cSJOvoYmBwXvgthpRbyC0X3UVNIuUugY4Ppnkd67rcrf7ps98lOGyKK68kEsO61+mA1ds59b73rN46XEw2jZekGUqOISU3o94fbyKMvW03CVmpM/+75kWU4Sx1a+o7p1SSUgST3TlmWjwe4TDX7ArNVn/2zMBOcU4pudm3BJHqVkncY49NQpt2SIjKfTlOXKlCAa8MFGAE=\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":3,\\\"reason\\\":\\\"The provider_issue classification for PRV_A is supported, and the 15/61, 3.89% baseline and z = 8.36 figures match the tools, but the summary does not name the affected merchants (M-13, M-12, M-01, M-04), cites no evidence IDs, and omits the caveat that the data is as of 2026-10-15, four days before a question about 'right now'.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":3960,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":453,\"output_tokens_details\":{\"thinking_tokens\":302},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCQdxT4FMCLubTvvvF2Q",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSrwoKEAgSGAI4AUIIdGhpbmtpbmcSDCQJTtlAh7SnMBfjFxoMyjtBpMBVkfn1szq8IjBPm+/kXGRgx+InCWIT0fTg4zNk8Y9vkGqYmuKbKcd3A9nZj9u4v+D9DwxZH5gjPE8qzAn5FR4gJWWX97a/RV3SuBEuDXwFLUcVJslPun9fhzWPUjh4CrfVdXXfO3bgA85yXPLUzMXD7/1Vqie/s4noWWJzivTosAiAVQZs2b/vPjX0uv44GB+NQKRwRe96dSt3y2BLUXHoDrTchukFI7gZkOcAqyU28UV5UkTZ8gKIbkNkZjVzoUdjAV9a7FnruDd3WTZqbfnAy3KuBO5msAwT6PNXkOPkW0hwisDtt1pr89nXy48heGiQ7dOJSuoUwckNO6/xKdL2x1IBCQRhI7sLk/7shcdeuwxJS5srol2k4Oc+sNYFnvWzUHg0Z60m+r+fq9XzdnnhgrioPOQ9Hp/qJEayAv5MYr+TDlTw4Da9WgcR3Q8RTae8kdbsNFN1gLBbn+D2unH+rBUQnCEgaNgcD1O79o2PMYQhV3csaGJFZeF6duxN9Gw5mUodXy4E6NRWJJwLcED4ry6mJhMOVF+sTHv1lnVnUlYeByfMpa2YHn+j2XNu7wHBRItj3U08I8Uy8FYJFTpxlvkamS1R0vL6ZbnnEnYHaodz6igNfXMrck30Ka9JreFnZdQvws5wssuHZv/cDohoJpIhN3g22AJv+B29+YOZAm+mbkeVcCLNyhxE1hRSWgLlYt3EGbhADyY93mndvJMn5uw6wLiG1+ehJF+RhcgSlCSNyltA6lFM97+kRwJ6fdVnJZoqwcf1U/mh2Kna1aOOce5eKSGoVklJ/pKMifLwfoXE4zdFHgfY+ZjHrk270ebKJoxnDRSa2U6bS+DybDP5ka8q7QbvpZeogyirioTv6EW7bU+MyYD4w9nqIPpbygUHsv32VSXAFpp1ZMM3kPAnTnrf+GHfQz1tIEvoglfN+O4WWCsFYtZByHsutZ6nT+p7r5/jJVF+M/DPE20PYbubeTQxQ2u5oRficVE6xSROtyGLf0H4uLaY3lQczEK5Sf0wzMRO73otTNgyRNXQIENJeiI2E3GeJvQmw9qi8SFb3y3me4yiDAyd/LW3/ANJPVlmusICWxc+fq5XZXmJV4YrneeWCEeTSdp0pUOiXuEAqo4yqkHFGeq1SCoPTFIEpP+nPDQxymTZRMeYQYFvCbpeHj6tDMCNntgAmDeYJyoBcrT7F21e2hG3UbHvLMBZ0QlGZ86ygvlDOtHyD0MBTrmCwuShVbltqOxCbBBrOm0Y1KDljTiKrljKNUiEA6+rzSux/NagjQgEiQWxRxH2TupcC8lNP61+IcjmVX8fj6dH2rEaCNZOcnblDTH966YiUspIH+qfqhTU2DwWlCp8xUW4i+cvnNSjIwpnjlM1lMvesnIbFR8toZ7AwLs/380d/SGXbi2tbDO7bpTN6owukcmhv7qQXWk5xbfpVYJ3ZRpnkKyOPs9WuWQ7krdmypuXVkTG9BJPlRQLwUyz+UY2k9dhihDzie5v07sN8X6CfMMH+04u1cSJOvoYmBwXvgthpRbyC0X3UVNIuUugY4Ppnkd67rcrf7ps98lOGyKK68kEsO61+mA1ds59b73rN46XEw2jZekGUqOISU3o94fbyKMvW03CVmpM/+75kWU4Sx1a+o7p1SSUgST3TlmWjwe4TDX7ArNVn/2zMBOcU4pudm3BJHqVkncY49NQpt2SIjKfTlOXKlCAa8MFGAE="
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":3,\"reason\":\"The provider_issue classification for PRV_A is supported, and the 15/61, 3.89% baseline and z = 8.36 figures match the tools, but the summary does not name the affected merchants (M-13, M-12, M-01, M-04), cites no evidence IDs, and omits the caveat that the data is as of 2026-10-15, four days before a question about 'right now'.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 3960,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 453,
+   "output_tokens_details": {
+    "thinking_tokens": 302
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

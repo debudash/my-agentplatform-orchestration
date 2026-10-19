@@ -1,0 +1,47 @@
+{
+ "key": "3f8111295cb456103332d13f92877a85b5133ecda59e5207ea3eb9c2934eb79c",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-19T22:44:46.357413+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCQWR4ivxhnFfgKubWPe\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"CAQS0AkKEAgSGAI4AUIIdGhpbmtpbmcSDOgnkAIR3afnyEhU6RoMQQE/rQyQpbPVwciiIjBBEp9bczUOP/xdfHPYQXI5ks7QEuHBqD1cYSu34dDb3jdkcnTvyZXV2qYRHraotvUq7QgY9a7tFhiuKi6+djswTi89nhw9l/6CwHoHRxjOjJy8wPtnbu0/J83PwR3xG4mXKMVkbsC2amdMfdMQr2Tzc4GMBzzwCkRkfgh+vYdLxdaR4g2rWjooVDfrRXkhUleheIKN+in+0P5Q8CXyHC+mDJhu4+EX2kTIuV/UdizzaarLR+4AGtX+r/uXpo4OJvtw+LtVbE8ATsey7ZpoKalIdSuoRoIOnNXkaDCjTemWDSmkOeCON6FNoL5S19KKNKRsgv1hUBUCzhlZ/ojOk3ctIriomwcCKZsiIztgYhhAJKcy5cU0PF3SjRogfPQcQayYRs3INrk6vGjHsq4Ly9eGfSLjrXC8boQ5HmMIcXeDZ4zTTM1jAT5kduCTYuUALLLTDONqKR6AvuNEt9qCNtML/c5MAhBNftf0CvqYTUjkGsZdFq0mWDxV5X1rbovnSOopTIKY5wrHlXQhssmcwXBpntw8/x64m+V6FtHk5bAkfThs8aLpZzoMX6nqcUnohW0U1voqtW9kHh9s0IQoR2sIIk0EYqhXdTu3NaEQhezjRPYNLRRlzab0sX83pr6L3PlyMyfF0HpgG5SSsT/oq+piHX15w2ws4nwlmWBMBLlgNf862bZVmHIjXDNNDfxtXNMyEI6ycu7MIvCJPOScUOg8B18f2SRB0GSoaGk3/BI84cNbLN3CVUK72Lgr93NnwTmBgiA+ZS/VDCtgOT0+OHatLQLInyXJwntNxMpUdHkdC3cHpkjSKnu6Dl0V5dDKxP+GA54sSsQp17bJGO/MkjKpYoPw/KgJ07HowpOzAmic25Zw0ydgmJ8tMDIfiWWFnSI0msAa/PmPP0RyRDJ0xohNEoxbPxAoT937saqEv+0AscN+MCPqXdlI0OH/y5LMj5bZvlqIFSj/kQRtI72nfvC6IDXZ4lm+MToxaxdhToV24ZtbcEi/7JJdb262vXoDIvjYRigkSTh6M/VlH00B/uVmr2tfqWDm2Ds6kHVe3Ua4AhT3akJLnoJuO+yDRWcUQPx1SyKyrsew7K2dZD0YHA0NrLvRE/BXexGIvznFLj9QaWWEWnfRJdUNvmqAm0yXpRfE7KQ/zymNNryMLS0Zva9hKsdKOT6oxbQmMbdGi3YaakPR/90jhSvtcO+i3iYCH9ptpr4MobA/bGQwinu8A3D+ykBY+fj02Inuj8CO8rwLIGuYoNJbt9qSOHY3RrOGAwlFYVgpH/WFkkPRfEBH5SBQlT+TzVcZMFMQQfQZbn6eRUd6zcmvgXcJrcnDfq1irpA6+WjJHTbU7HQR3ZNch4o3M2JlHJuTL1vxGucCC/269o3dC6M3o+xKCE81l0Dn/FPQF5BWuFCr/eRYWkf9G8Q92YuNNHyFJhf7G/FpW4Ru5EqbQmQY8+31ftfUuKWkESwezprV8sK/jNLIFSCXnVZRkLhOH1SsFC7KCJIWjvzjRrwJjwdzWFLaMNvT+pJgDeX6wGgY9Pld2lIqykOkLTEi7iLslTipAH5JNdmb+GC45xgB\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":4,\\\"reason\\\":\\\"The summary's inconclusive classification is defensible (9 of 13 is 69.2%, just under the 70% merchant threshold), it names PRV_A and M-04, and it quotes 20.97% vs 3.54%, z=7.43 and M-04 at 60% vs 3.19% exactly as the tools returned them, but it cites none of the evidence IDs (q-8906e10d, c-337174f8, q-7e4466e1).\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":3991,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":454,\"output_tokens_details\":{\"thinking_tokens\":280},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCQWR4ivxhnFfgKubWPe",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQS0AkKEAgSGAI4AUIIdGhpbmtpbmcSDOgnkAIR3afnyEhU6RoMQQE/rQyQpbPVwciiIjBBEp9bczUOP/xdfHPYQXI5ks7QEuHBqD1cYSu34dDb3jdkcnTvyZXV2qYRHraotvUq7QgY9a7tFhiuKi6+djswTi89nhw9l/6CwHoHRxjOjJy8wPtnbu0/J83PwR3xG4mXKMVkbsC2amdMfdMQr2Tzc4GMBzzwCkRkfgh+vYdLxdaR4g2rWjooVDfrRXkhUleheIKN+in+0P5Q8CXyHC+mDJhu4+EX2kTIuV/UdizzaarLR+4AGtX+r/uXpo4OJvtw+LtVbE8ATsey7ZpoKalIdSuoRoIOnNXkaDCjTemWDSmkOeCON6FNoL5S19KKNKRsgv1hUBUCzhlZ/ojOk3ctIriomwcCKZsiIztgYhhAJKcy5cU0PF3SjRogfPQcQayYRs3INrk6vGjHsq4Ly9eGfSLjrXC8boQ5HmMIcXeDZ4zTTM1jAT5kduCTYuUALLLTDONqKR6AvuNEt9qCNtML/c5MAhBNftf0CvqYTUjkGsZdFq0mWDxV5X1rbovnSOopTIKY5wrHlXQhssmcwXBpntw8/x64m+V6FtHk5bAkfThs8aLpZzoMX6nqcUnohW0U1voqtW9kHh9s0IQoR2sIIk0EYqhXdTu3NaEQhezjRPYNLRRlzab0sX83pr6L3PlyMyfF0HpgG5SSsT/oq+piHX15w2ws4nwlmWBMBLlgNf862bZVmHIjXDNNDfxtXNMyEI6ycu7MIvCJPOScUOg8B18f2SRB0GSoaGk3/BI84cNbLN3CVUK72Lgr93NnwTmBgiA+ZS/VDCtgOT0+OHatLQLInyXJwntNxMpUdHkdC3cHpkjSKnu6Dl0V5dDKxP+GA54sSsQp17bJGO/MkjKpYoPw/KgJ07HowpOzAmic25Zw0ydgmJ8tMDIfiWWFnSI0msAa/PmPP0RyRDJ0xohNEoxbPxAoT937saqEv+0AscN+MCPqXdlI0OH/y5LMj5bZvlqIFSj/kQRtI72nfvC6IDXZ4lm+MToxaxdhToV24ZtbcEi/7JJdb262vXoDIvjYRigkSTh6M/VlH00B/uVmr2tfqWDm2Ds6kHVe3Ua4AhT3akJLnoJuO+yDRWcUQPx1SyKyrsew7K2dZD0YHA0NrLvRE/BXexGIvznFLj9QaWWEWnfRJdUNvmqAm0yXpRfE7KQ/zymNNryMLS0Zva9hKsdKOT6oxbQmMbdGi3YaakPR/90jhSvtcO+i3iYCH9ptpr4MobA/bGQwinu8A3D+ykBY+fj02Inuj8CO8rwLIGuYoNJbt9qSOHY3RrOGAwlFYVgpH/WFkkPRfEBH5SBQlT+TzVcZMFMQQfQZbn6eRUd6zcmvgXcJrcnDfq1irpA6+WjJHTbU7HQR3ZNch4o3M2JlHJuTL1vxGucCC/269o3dC6M3o+xKCE81l0Dn/FPQF5BWuFCr/eRYWkf9G8Q92YuNNHyFJhf7G/FpW4Ru5EqbQmQY8+31ftfUuKWkESwezprV8sK/jNLIFSCXnVZRkLhOH1SsFC7KCJIWjvzjRrwJjwdzWFLaMNvT+pJgDeX6wGgY9Pld2lIqykOkLTEi7iLslTipAH5JNdmb+GC45xgB"
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":4,\"reason\":\"The summary's inconclusive classification is defensible (9 of 13 is 69.2%, just under the 70% merchant threshold), it names PRV_A and M-04, and it quotes 20.97% vs 3.54%, z=7.43 and M-04 at 60% vs 3.19% exactly as the tools returned them, but it cites none of the evidence IDs (q-8906e10d, c-337174f8, q-7e4466e1).\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 3991,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 454,
+   "output_tokens_details": {
+    "thinking_tokens": 280
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

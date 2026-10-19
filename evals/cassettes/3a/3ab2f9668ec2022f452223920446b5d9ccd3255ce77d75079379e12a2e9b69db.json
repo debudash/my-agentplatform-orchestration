@@ -1,0 +1,47 @@
+{
+ "key": "3ab2f9668ec2022f452223920446b5d9ccd3255ce77d75079379e12a2e9b69db",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-19T23:01:25.124715+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCRmtQon5Xc1ha5Y5N3S\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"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\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":3,\\\"reason\\\":\\\"The summary supports the data-backed no_issue reading (z=2.97, not significant), names M-07 and the 5.84% baseline, but it misses the 4 bar on several counts: it cites no evidence IDs, rounds 0.1358 to 13.6% instead of quoting it, and says 'nearly all' where 9 of 11 was available.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":3895,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":655,\"output_tokens_details\":{\"thinking_tokens\":513},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCRmtQon5Xc1ha5Y5N3S",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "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"
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":3,\"reason\":\"The summary supports the data-backed no_issue reading (z=2.97, not significant), names M-07 and the 5.84% baseline, but it misses the 4 bar on several counts: it cites no evidence IDs, rounds 0.1358 to 13.6% instead of quoting it, and says 'nearly all' where 9 of 11 was available.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 3895,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 655,
+   "output_tokens_details": {
+    "thinking_tokens": 513
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

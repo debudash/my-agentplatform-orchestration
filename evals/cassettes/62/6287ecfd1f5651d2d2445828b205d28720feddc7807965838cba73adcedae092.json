@@ -1,0 +1,47 @@
+{
+ "key": "6287ecfd1f5651d2d2445828b205d28720feddc7807965838cba73adcedae092",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-19T22:50:24.202497+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCQwNe4v4WhgRrGydFQg\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"CAQSiAkKEAgSGAI4AUIIdGhpbmtpbmcSDNeJXRithZ8vbCk+DxoMDEVk+2ejAcTQB9YlIjCKTQfz+4ncmHkHCm825/vRHakd4zFvKuZgZCxe08NrCYFhMOx+N1lHQmRAxGfdaykqpQgGTOuCYszf7QW3FJajn7O1+5ikAAkGJ/G/iptzOIZjV5qJvExkIkf1C0aVhbKNVCbr2kmaMgA9iycEK+fBpwOXoXAWFSLTKetScV6Qc5aH4Qi0VUM304BCTsSZuqfX6r3P6YcJILwtBenpiAdZrRugJATI8tTxQhfQTEduYlQwK+6MbTuy0JNZH2tlKKhYvg4LJP+OnkNNlSzwDOdXYgj5OG+kws2IhPNarYzXknlVtTkm06tofiXWJ9aFS6Z+wcJ8anZGWXepxv7iRkO4GPA9LytynzFu4YkwS2fb+3G0dB9k8te2LczvV7krL0y6hCgC6B5faouJUbDKO/Q0M3ajdOHtNWlAO9mWa0nA7L136eMq9QHglmkjwQJx3zTVpkCe/yOhCYXlvYnp5w0fmfGoGr4hxxug7VgbqDYNWcMzN5q4mQwYqBSNsGYu05fIROkqDyXCAO3/hqJa64RGc5EB8E1dIg9/OdSY3n5uuO3GV51xtHyrnioN7PGWR0zAEaPX9QYqMhi4yQAl+3/asLrhq4EFPZQ1W7ap3MKuShCTiMgfpF8UpHATdYMMGwYtMfH6SuvBLxZu2w3XX/ucV1lFHaHhy5YRiSRvfbYOeABFSY1azlMIUdYLKi6MLohe1WattojUMeWbCYw/vVMtFBhfL/g4zsRdgXbS75RaSPHS8WlJkgqmL0+tZ0gVmyUDnbRkyYraGs7pow77oTKHyt+uEMbn6mrOBjdQc8cspDtpaUDzDjzle/hJVev/o0byjDoWd3XTHMQMjQmcw7rPstRvm/0MROIJo45Yk0E09FPDS4ZEISOQtLtePjA1L+n8+PYIYnisL5fdH0TY8Bs/pbMdZbUl3XhP1ttfVECIwnw9BbHRT3b9lTL2AIcEOlBKwzQQcMUi4o2P/aPb5czjFGZkzLxq4mTkD//MuawJA2nHL3qftx30f/Qq/G3w3JvmWw4af43RmOPNsKSnHWa3J8IhQP2dgDvBRuvFGFQo1lxT6/J2OYMwTWiYwIgSPXoRhkbbWjNEyXPkKfOhn8F4n07JxObu9ZilNkQcBDeww1XbTrWBgUPkYpk3B9btu37O7ZxQ7x6PoOr7bUWhKoYWgZeq3DpgB+Imac++stCCDroEESqp0nUDa37LpMJ+P90aQL47VwJYEm5lGH7bHGjIbNdf2SO0YwRJqVIF2J9842DfNKmVyC0r7cN2KkJAxXSQGipGiF+z/FFsIPymB2Z/wZYrHroabXsdzDC2PKwO7N+msF5Ono4/RjhieeKetJ+xyrZDGCmKS58smy4TZA3HmtNku4JhYc/7N0xCD1zzHvB2vbAHGBafB9RGew6soBHcqS3STx0P+Vgi/AqXPkXY157BIu7IGncG7cKCNdR/dp1WWGgrAdaJtYbe1WHJFLy9wWefr0teehgB\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":5,\\\"reason\\\":\\\"The reply answers the health question directly and names PRV_C, with the operational status and no incidents, 2/56 (3.57%) against the 5.88% baseline, and z = -0.73 not significant, all exactly as the tools returned them; it also flags the stale as_of timestamp and points to /triage rather than claiming to start an investigation.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":1918,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":363,\"output_tokens_details\":{\"thinking_tokens\":225},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCQwNe4v4WhgRrGydFQg",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSiAkKEAgSGAI4AUIIdGhpbmtpbmcSDNeJXRithZ8vbCk+DxoMDEVk+2ejAcTQB9YlIjCKTQfz+4ncmHkHCm825/vRHakd4zFvKuZgZCxe08NrCYFhMOx+N1lHQmRAxGfdaykqpQgGTOuCYszf7QW3FJajn7O1+5ikAAkGJ/G/iptzOIZjV5qJvExkIkf1C0aVhbKNVCbr2kmaMgA9iycEK+fBpwOXoXAWFSLTKetScV6Qc5aH4Qi0VUM304BCTsSZuqfX6r3P6YcJILwtBenpiAdZrRugJATI8tTxQhfQTEduYlQwK+6MbTuy0JNZH2tlKKhYvg4LJP+OnkNNlSzwDOdXYgj5OG+kws2IhPNarYzXknlVtTkm06tofiXWJ9aFS6Z+wcJ8anZGWXepxv7iRkO4GPA9LytynzFu4YkwS2fb+3G0dB9k8te2LczvV7krL0y6hCgC6B5faouJUbDKO/Q0M3ajdOHtNWlAO9mWa0nA7L136eMq9QHglmkjwQJx3zTVpkCe/yOhCYXlvYnp5w0fmfGoGr4hxxug7VgbqDYNWcMzN5q4mQwYqBSNsGYu05fIROkqDyXCAO3/hqJa64RGc5EB8E1dIg9/OdSY3n5uuO3GV51xtHyrnioN7PGWR0zAEaPX9QYqMhi4yQAl+3/asLrhq4EFPZQ1W7ap3MKuShCTiMgfpF8UpHATdYMMGwYtMfH6SuvBLxZu2w3XX/ucV1lFHaHhy5YRiSRvfbYOeABFSY1azlMIUdYLKi6MLohe1WattojUMeWbCYw/vVMtFBhfL/g4zsRdgXbS75RaSPHS8WlJkgqmL0+tZ0gVmyUDnbRkyYraGs7pow77oTKHyt+uEMbn6mrOBjdQc8cspDtpaUDzDjzle/hJVev/o0byjDoWd3XTHMQMjQmcw7rPstRvm/0MROIJo45Yk0E09FPDS4ZEISOQtLtePjA1L+n8+PYIYnisL5fdH0TY8Bs/pbMdZbUl3XhP1ttfVECIwnw9BbHRT3b9lTL2AIcEOlBKwzQQcMUi4o2P/aPb5czjFGZkzLxq4mTkD//MuawJA2nHL3qftx30f/Qq/G3w3JvmWw4af43RmOPNsKSnHWa3J8IhQP2dgDvBRuvFGFQo1lxT6/J2OYMwTWiYwIgSPXoRhkbbWjNEyXPkKfOhn8F4n07JxObu9ZilNkQcBDeww1XbTrWBgUPkYpk3B9btu37O7ZxQ7x6PoOr7bUWhKoYWgZeq3DpgB+Imac++stCCDroEESqp0nUDa37LpMJ+P90aQL47VwJYEm5lGH7bHGjIbNdf2SO0YwRJqVIF2J9842DfNKmVyC0r7cN2KkJAxXSQGipGiF+z/FFsIPymB2Z/wZYrHroabXsdzDC2PKwO7N+msF5Ono4/RjhieeKetJ+xyrZDGCmKS58smy4TZA3HmtNku4JhYc/7N0xCD1zzHvB2vbAHGBafB9RGew6soBHcqS3STx0P+Vgi/AqXPkXY157BIu7IGncG7cKCNdR/dp1WWGgrAdaJtYbe1WHJFLy9wWefr0teehgB"
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":5,\"reason\":\"The reply answers the health question directly and names PRV_C, with the operational status and no incidents, 2/56 (3.57%) against the 5.88% baseline, and z = -0.73 not significant, all exactly as the tools returned them; it also flags the stale as_of timestamp and points to /triage rather than claiming to start an investigation.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 1918,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 363,
+   "output_tokens_details": {
+    "thinking_tokens": 225
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

@@ -1,0 +1,47 @@
+{
+ "key": "9cb4dca28cb7cf23db2e20474be01612b39e690d8f27af19c668b611846f7110",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-19T23:03:26.560223+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCRvtSYXAEeFevzpj9C3\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"CAQSiwwKEAgSGAI4AUIIdGhpbmtpbmcSDMMAXUVEe9tNVsUsJRoMB7TAHR0JaIo7D/tNIjBOPAvnlAtMm0zZS99oA9L+ev3jjYABLzqzoyCk/zrsLUumHlxsOVtZAobnrxK4elcqqAum63fdevP7JypAPlxuQ8rH9id3tVmoKVKjj2qe4Eir1uHm1BUQ1TebH+CDlvnj6sUeyZp15TgaqitE+jmau1KJxsP4Yk8C/TjtvxH3Y5JZylv8dVElVBmqqYOtQjmg2WXwjAU56qtSgNtMZJNRaGkZPxxxCWw3/1N3R9S3tDnRvfK9AHOpbiKr+jLAfIAMmuDbS36+4a0y6LnUySoLOMEQY76AeePAv/dRqe6luLQniN5J0MDlQnbxqX1gYqr0d5S0BmvB9xLYSH8OgUlbPdAKHNt6y7MP+9uCeBxP/NLLH0l4FeJeTNmOp93FjUC0oRZmd8Ita5BY/MjIuIQhT0W4EdJhwXI8HDqk0wzSdRJ2JsJf0+2akgAYm2LXkQ3UjPBBQrWDWjV+sAa6th/JObJdXO8QKt1Bm5x5xcCvYu8Huh7DG4gKWocxKczkfsl/VIoMwF2p5axoqdUr2POEFonAXNf3e4QKyzRFhB4pFMYweLZsQM0lFIs4NYJfglk/2V7pOr3NSVFjJ2a+W+yITzfOhsuu8caeQ7tCUxZTPZ4kWr/ItFP6XtF9yhiuxpo/O3xTybYHSOuZ1XuuQJPQuw6kW2JQSehblyQ+NgtW5k82r3w6O6McGxPirGDcSnLvb5t2GdeQVbAIJL9vYVI0m8FG31FAW88XbiWOItWL7siSl8Vg6bRQF6MdAOuuybz/kTMgcbt5hil7GRqkLlvVc463WVuIGoPgN9xbFYEb4hdpYWlgLI2QbnZY7PYpArGYkV60T9X0rIxPNT78lr+N3PlbB9omuU1ew7ubow1kSGbwR/aee/+wd4GMpspHnHiejqozQJR5g8WCIRPgsvL0XAhRRrXtGO0/MUVkWiXnRN9yMVvEKXwua6H6yP610sQEn8wx0NzRj9NN6psdTfoBxLJ9PwtA3dny5SWOG/6RjNhl8hClC/iDrNJKQ0lnjP4HbAZsRvG/8ttRRWdJoA0SahajJIu5+OdfvBa4wzaQX2z7cfWxT3uscHjDfX6sCtT4Yi/GZfCUMm3v47iUqF8+cIAfuXSdNCPP2kE7p5cRxohiVhA/LisF4LU3S/6SFzhdi5/+9hJBCMCRwd2WZEGN2Bn7Q0PZJx48T2wUEoVa7hi1ELF7GqxTueP94NkjLlz6qC/L17NgwN0doX+ysX4SL+EdJVmRhF5gArJOfUnA2MAsG3/6LmBvIF1XROqmb5c4z8sg1nOdDbJ9SA8OraNP9Eut/JWc47K8zRoMdDPjDjaagVmrGNj/CpyjO69zbtwIb2xeQnsgajf151621jj1YuayFvXkNA+ZTWxUuZSQzsdOqJPkiVDRaUCdVWrmlJncVxzCQ0bX+d0TneaUdvUcjCW7FQLhpkxmw6TS5s+aoTggCxM9H9yqMqa1XiMjZrlm//Ygn3N9asfa3X5IfV2xOY3g0hzmOussTBcVL/2aUA4wKsT2IE5KtJAGTC4Zr7Vr7MI5hn5mghfbMjCwxqTCOpN4f1yIZAZEqfas+oGcubEIENjZUEH9S0uGuXcmPvb+mViUo/cxwRXRAxEtHIIE0UabBw4wP8n1YkJ4+ppwzVGI/un0s9rRz7rQTEOSgwz5LMl34MbBIEwslB5fWquUmudcEV96tknplsU/5YTLc2FtUkNjGt8TkdD2szN6DhuopO6B3m8lnLSjjdw3fLL8shOYeVrrNdQFoalbSdRaxTLCn3nw30P/cDlFIYf99uO8DV8+5G7yMRo5Xh/gOcf10TgqLmSVPFP2PN89WPwMz45W24KqAzaZDZLYmdQeNOi9+6ISxU5wLRo37eXgh2VU9dD0K9v3CFUQd59IoiqxTjDQAsE6QPFeAlut6mv8Oc/NnFn/79S85Ehr9S9J9J2puRBcwUAhvWKUVNzyYmLePd7a7h3phVOvqEGQ4tjX6vy6cWPSvc7fdh6KLhgB\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":3,\\\"reason\\\":\\\"The no_issue classification fits c-323ef686 (z = 2.72, significant = false), and the PRV_A figures (10.53% vs 3.72%, 6 of 57) and M-03 (2 of 6) are quoted correctly, but the summary cites no evidence IDs and wrongly says PRV_D is at or below baseline when q-7b8d83b9 shows it above (0.0806 vs 0.0733).\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":3751,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":569,\"output_tokens_details\":{\"thinking_tokens\":400},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCRvtSYXAEeFevzpj9C3",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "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"
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":3,\"reason\":\"The no_issue classification fits c-323ef686 (z = 2.72, significant = false), and the PRV_A figures (10.53% vs 3.72%, 6 of 57) and M-03 (2 of 6) are quoted correctly, but the summary cites no evidence IDs and wrongly says PRV_D is at or below baseline when q-7b8d83b9 shows it above (0.0806 vs 0.0733).\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 3751,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 569,
+   "output_tokens_details": {
+    "thinking_tokens": 400
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

@@ -1,0 +1,47 @@
+{
+ "key": "c456731de3b8e6f67dfdbf49d145d22e3dae7f3b43f6b0d92182ec07478e277d",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-19T22:50:39.740976+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCQxV3p9dsn8DLQtYuMJ\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"CAQSgAkKEAgSGAI4AUIIdGhpbmtpbmcSDEKBbXDTPhlTu50gChoMbIaw++TKZj4km6vPIjD5ZoHEjQFCa3tLHYbOfAtfCnMUYfGSJTXh9Jn68bts3vNzFj3lApW3hKTKFmdCdV4qnQikz8aDHW487eJ3HD5lExfp3mT73jHTQSyQA4MwwUFkXjEYcePjvKUqB0wpKE3is0OHyqsTvtWaqGOsvMAtOt0iNXlMuQIPLdoDq74OpkCCumkeZG2qyTfKVB4Bb9d0sqFJPplJX2eKv4daAezXKdVk5NZfabZUwMnyn/OrFkK70Cqvgej9XzjQ7rV33O3/7XG7PTi+Py/rty0+0zIRHGlindFyDuMLyS3F5PVj7z63/Zx0tpQ7RyMOUZhbZewhUY3YjoBu2L/ecWl7FYYIj1BY1z4YrU10APdfpQOxODXv1oKRVH7yHWT4J70BzKhD9hKWof2zE8O7/sl5b7bGe2pJvaxkaYNg4t1U8VPDs9GmdljTQ4U+r3qEduRMgPdcW61a8BZxEceumFdAbprr/NDesbl23vb7PTCrv4FHNlr82ssWf48PWfamQeXp1gsyzB19zHs0J2DweQJqQlXrwzV+cW3+0tPYF8PClwB6ZJwEyOAuT3Z0Fu3l2jwQknFmDgGX+QlUJMv/7kduzrmh1pbYIq8X05bRv6ExExG56iTD6oFvL1eRr6OiTdRLTwUK1Fq0GlKhYwvlQW1DrlhSAJpHn8JaCwKUx2wWfYH4cWifAy3FxvC8lTVaUCfcNdhkZUYrvIktJGLzVD6KnANzHRNlIuDcjuZTTwejRpq77aX1ba5umGg6qOf77ihBKsjmuqWAZz/UzBMN20V9i6BN5pDQUzlx6hjrn8/xVSMvc3cqpDTcQkI3IS/zBCdZiCzwS69SWt268ihXDASjvDS54geqMSNaVEmM+yxBwG1ExI8XThQItVmemvW1jR6Ep5jlI/d5jsAyOpRlAEVtHGHq7p8N+7Sy81ciRMI+7z+8ScPY7XuosOarLJZUJSmTuIXtrsSsrrZO40HSmB5KSv1Q6rs0GYhExe9ghM9Z3OConCKvBzeCSATJFf1cQc6By82Mr4ZD3gWG+a4GJzlLtNZi9C7SeQ5gn87/j0kP5dFS991WqTydsjfdoMkOePxIUfsZaGv4QAcqFRalPa0aGpCzMmJzoCzzmI1ERmu6ZLWYSVVLq3DXxvcWfaa4awk0b6z0S/vFMVxPo5qfC3qWM9HlC6crNreA7ayx8atkQy4JBQEUwGY+QCJbX8PkXuEEiNwYjP/UiZXzsZR3xGjCwUKVB77UAgIEN2mBPr3gI2VBpAsEsAmw4FCd3fw5+vMZkAYwODo4yRN/xnRTUzA3uZdteYSuLUHAuK6KNDuiMcIqWWUFflDM2oBzc1GUebNr1EfxW9FzxUQCWOe2Ke1Qj8JkoDPoxjNXjmBGuDzm1qpY6dZseXJlfnXfOiVIFJSAta5NxE2uYsI+5eoEJ3gC8AXUjnOp+SS9SqOCqTFo8aySYuy78vWwG9pECEidMKmSRNIYAQ==\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":5,\\\"reason\\\":\\\"The reply briefly and correctly names M-11 with exactly the returned figures (4 of 9 declined, 44.4% matching 0.4444), correctly reports the null baseline instead of inventing one, flags the stale as_of date, and points to /triage rather than claiming to start an investigation.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":2442,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":353,\"output_tokens_details\":{\"thinking_tokens\":229},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCQxV3p9dsn8DLQtYuMJ",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSgAkKEAgSGAI4AUIIdGhpbmtpbmcSDEKBbXDTPhlTu50gChoMbIaw++TKZj4km6vPIjD5ZoHEjQFCa3tLHYbOfAtfCnMUYfGSJTXh9Jn68bts3vNzFj3lApW3hKTKFmdCdV4qnQikz8aDHW487eJ3HD5lExfp3mT73jHTQSyQA4MwwUFkXjEYcePjvKUqB0wpKE3is0OHyqsTvtWaqGOsvMAtOt0iNXlMuQIPLdoDq74OpkCCumkeZG2qyTfKVB4Bb9d0sqFJPplJX2eKv4daAezXKdVk5NZfabZUwMnyn/OrFkK70Cqvgej9XzjQ7rV33O3/7XG7PTi+Py/rty0+0zIRHGlindFyDuMLyS3F5PVj7z63/Zx0tpQ7RyMOUZhbZewhUY3YjoBu2L/ecWl7FYYIj1BY1z4YrU10APdfpQOxODXv1oKRVH7yHWT4J70BzKhD9hKWof2zE8O7/sl5b7bGe2pJvaxkaYNg4t1U8VPDs9GmdljTQ4U+r3qEduRMgPdcW61a8BZxEceumFdAbprr/NDesbl23vb7PTCrv4FHNlr82ssWf48PWfamQeXp1gsyzB19zHs0J2DweQJqQlXrwzV+cW3+0tPYF8PClwB6ZJwEyOAuT3Z0Fu3l2jwQknFmDgGX+QlUJMv/7kduzrmh1pbYIq8X05bRv6ExExG56iTD6oFvL1eRr6OiTdRLTwUK1Fq0GlKhYwvlQW1DrlhSAJpHn8JaCwKUx2wWfYH4cWifAy3FxvC8lTVaUCfcNdhkZUYrvIktJGLzVD6KnANzHRNlIuDcjuZTTwejRpq77aX1ba5umGg6qOf77ihBKsjmuqWAZz/UzBMN20V9i6BN5pDQUzlx6hjrn8/xVSMvc3cqpDTcQkI3IS/zBCdZiCzwS69SWt268ihXDASjvDS54geqMSNaVEmM+yxBwG1ExI8XThQItVmemvW1jR6Ep5jlI/d5jsAyOpRlAEVtHGHq7p8N+7Sy81ciRMI+7z+8ScPY7XuosOarLJZUJSmTuIXtrsSsrrZO40HSmB5KSv1Q6rs0GYhExe9ghM9Z3OConCKvBzeCSATJFf1cQc6By82Mr4ZD3gWG+a4GJzlLtNZi9C7SeQ5gn87/j0kP5dFS991WqTydsjfdoMkOePxIUfsZaGv4QAcqFRalPa0aGpCzMmJzoCzzmI1ERmu6ZLWYSVVLq3DXxvcWfaa4awk0b6z0S/vFMVxPo5qfC3qWM9HlC6crNreA7ayx8atkQy4JBQEUwGY+QCJbX8PkXuEEiNwYjP/UiZXzsZR3xGjCwUKVB77UAgIEN2mBPr3gI2VBpAsEsAmw4FCd3fw5+vMZkAYwODo4yRN/xnRTUzA3uZdteYSuLUHAuK6KNDuiMcIqWWUFflDM2oBzc1GUebNr1EfxW9FzxUQCWOe2Ke1Qj8JkoDPoxjNXjmBGuDzm1qpY6dZseXJlfnXfOiVIFJSAta5NxE2uYsI+5eoEJ3gC8AXUjnOp+SS9SqOCqTFo8aySYuy78vWwG9pECEidMKmSRNIYAQ=="
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":5,\"reason\":\"The reply briefly and correctly names M-11 with exactly the returned figures (4 of 9 declined, 44.4% matching 0.4444), correctly reports the null baseline instead of inventing one, flags the stale as_of date, and points to /triage rather than claiming to start an investigation.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 2442,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 353,
+   "output_tokens_details": {
+    "thinking_tokens": 229
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}
