@@ -14,6 +14,11 @@ _SESSION = re.compile(r"\bses_[A-Za-z0-9]+\b")
 _MODEL_LINE = re.compile(r"You are powered by the model named [^\n.]+\.?")
 _DATE_LINE = re.compile(r"Today's date: [^\n<]*")  # OpenCode's date line, should it appear outside <env>
 _TOOL_ID = re.compile(r"\btoolu_[A-Za-z0-9_]+\b")
+# ISS-133: since ISS-070, OpenCode runs in slot directories `<root>/slots/<config hash>/<n>-<token[:8]>`, not
+# /workspace/steps/<step uuid>, and their paths (e.g. a Skill's <location>) reach the prompt. The UUID scrub
+# missed them, so every recording and replay made new slots and new keys (45 misses after the live baseline).
+# The whole slot directory is scrubbed: the token is random, and sandboxed slots hash the Step ID.
+_SLOT_DIR = re.compile(r"/(?:sandbox-)?workspace/slots/[0-9a-f]+/\d+-[0-9a-f]+")
 _VOLATILE_KEYS = {"metadata", "cache_control", "stream"}
 
 
@@ -27,6 +32,7 @@ def _scrub_text(text: str) -> str:
     text = _ENV_BLOCK.sub("<env/>", text)
     text = _MODEL_LINE.sub("", text)
     text = _DATE_LINE.sub("Today's date: <date>", text)
+    text = _SLOT_DIR.sub("<slot>", text)
     text = _UUID.sub("<uuid>", text)
     text = _ISO_TS.sub("<ts>", text)
     return _SESSION.sub("<session>", text)
@@ -45,7 +51,7 @@ def _scrub(obj: Any) -> Any:
 def normalise(body: dict[str, Any]) -> dict[str, Any]:
     """Remove run-specific content (IDs, timestamps, dates, OpenCode's env block) so keys are stable.
 
-    Step workspaces are /workspace/steps/<step uuid>, so the UUID scrub also covers working-directory paths.
+    Runtime slot directories are scrubbed whole (ISS-133); other Step paths carry UUIDs, which the UUID scrub covers.
     cassette_key also numbers tool-use IDs, which the model mints afresh on every live or scripted call.
     """
     # ISS-002: volatile request keys (stream, metadata) were dropped at every depth, so a tool schema
