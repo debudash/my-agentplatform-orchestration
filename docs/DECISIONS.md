@@ -7,9 +7,8 @@ Decisions made while designing the platform, with the reason for each. Architect
 | # | Decision | Why |
 |---|---|---|
 | S1 | Build to **both** briefs: the Yuno project brief and the attached PDF. Nothing from either is dropped. | Reviewers may hold either brief. |
-| S2 | No precedence rule between the briefs. Each conflict was resolved on its own merits (C1–C8). | One brief silently overriding the other would hide trade-offs. |
-| S3 | The time box is our own, not either brief's. The Yuno brief contradicts itself ("~3 focused days" and "2 weeks"). | Assumption, recorded so the contradiction is visible. |
-| S4 | **No cloud deployment.** Everything runs locally with one command, and the cloud is a documented production path. | Both briefs make cloud optional and require local evaluation. Railway can't isolate the code-execution sandbox (no network policies, no egress control). The production path is AWS, where each guarantee has a matching control. |
+| S2 | No precedence rule between the briefs. Each conflict was resolved on its own merits (C1–C7). | One brief silently overriding the other would hide trade-offs. |
+| S3 | **No cloud deployment.** Everything runs locally with one command, and the cloud is a documented production path. | Both briefs make cloud optional and require local evaluation. Railway can't isolate the code-execution sandbox (no network policies, no egress control). The production path is AWS, where each guarantee has a matching control. |
 
 ## Conflicts between the briefs
 
@@ -22,7 +21,6 @@ Decisions made while designing the platform, with the reason for each. Architect
 | C5 | Never store or expose chain-of-thought (Yuno) vs. live logs (PDF) | A Decision Trace (tool calls, evidence-cited rationale, routing decisions) instead of reasoning. The model gateway forces thinking display to `omitted` and rejects summaries. Narration is never stored. |
 | C6 | No mocked calls vs. deterministic local fallback (both in the Yuno brief) | Live model for demos. Recorded real-model Cassettes for offline evals. A scripted model for tests. Tools are always real. |
 | C7 | Memory with expiry (Yuno) vs. persistent memory (PDF) | Three scopes (Run, Conversation, Agent), each with its own retention. Agent Memory never expires by default. |
-| C8 | Contradictory time box in the Yuno brief | See S3. |
 
 ## Stack
 

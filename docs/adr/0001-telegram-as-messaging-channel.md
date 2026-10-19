@@ -12,7 +12,7 @@ Both briefs require at least one agent to be reachable over WhatsApp, Telegram o
 | Channel | Inbound verification | Setup cost | Why not chosen |
 |---|---|---|---|
 | **Telegram** | Shared secret in a header | ~2 min | Chosen |
-| Slack (Events API) | HMAC-SHA256 over `v0:{timestamp}:{body}`, 5-minute replay window | ~30 min, needs a workspace we control | Stronger, but the extra setup did not fit the timebox |
+| Slack (Events API) | HMAC-SHA256 over `v0:{timestamp}:{body}`, 5-minute replay window | ~30 min, needs a workspace we control | Stronger, but the extra setup was not worth it for a local demo |
 | WhatsApp (Cloud API) | HMAC-SHA256 (`X-Hub-Signature-256`) plus a verify-token handshake | Hours: business account, test number, 24-hour window | Onboarding too heavy for a local demo |
 
 ## How we manage the risk

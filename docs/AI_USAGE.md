@@ -12,7 +12,7 @@ How AI was used to build this project, who made which decisions, and how the out
 
 | Activity | Human | AI |
 |---|---|---|
-| Scope and resolving conflicts between the briefs | Decided every conflict (C1–C8) and the scope rules | Found and listed the conflicts, recommended resolutions |
+| Scope and resolving conflicts between the briefs | Decided every conflict (C1–C7) and the scope rules | Found and listed the conflicts, recommended resolutions |
 | Architecture and stack | Decided every row in [DECISIONS.md](DECISIONS.md) | Researched options, laid out trade-offs, recommended an option |
 | Code, tests, docs | Reviews and approves | Drafts |
 
