@@ -310,7 +310,8 @@ async def _judge(case: EvalCase, observed: Observed, mode: str) -> dict[str, Any
         return None
     items = judge.items_to_score(case.rubric, observed)
     out: dict[str, Any] = {"rubric": case.rubric, "scores": {}, "reasons": {}, "error": None, "cost_usd": 0.0,
-                           "cassette_keys": [], "models": [], "cassette_misses": 0}
+                           "cassette_keys": [], "models": [], "cassette_misses": 0,
+                           "material": judge.material(case.input, observed, items)}
     if not items:
         out["error"] = "nothing to score: the Run produced none of the rubric's items"
         return out

@@ -129,6 +129,8 @@ def test_s13_ac2_judge_request_is_attributed_stable_and_schema_bound() -> None:
     again = judge.request_body("triage-v1", {"question": "q"}, observed.model_copy(update={"run_id": "other"}),
                                items, "claude-opus-5-5", cost_limit_usd=0.25)
     assert body == again, "the request holds no Run-specific values, so its Cassette key repeats"
+    shown = judge.material({"question": "q"}, observed, items)
+    assert json.dumps(shown, indent=1, sort_keys=True) in body["messages"][0]["content"],         "the report keeps exactly the material the judge saw, so hand labels grade the same thing"
 
 
 def test_s13_ac2_coder_cases_are_judged_on_the_code_change_and_the_review() -> None:

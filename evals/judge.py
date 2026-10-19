@@ -122,14 +122,19 @@ def _max_tokens_within(model: str, body: dict[str, Any], cost_limit_usd: float, 
     return min(MAX_TOKENS, affordable)
 
 
-def request_body(rubric_id: str, run_input: dict[str, Any], observed: Observed, items: dict[str, str],
-                 model: str, cost_limit_usd: float) -> dict[str, Any]:
+def material(run_input: dict[str, Any], observed: Observed, items: dict[str, str]) -> dict[str, Any]:
+    """What the judge sees of a Run; the report keeps it so a human can label the same material blind."""
     evidence = [{"tool": c.tool, "evidence_id": c.evidence_id, "data": c.result.get("data")}
                 for c in observed.tool_calls if c.ok and c.evidence_id]
     handoffs = [{"agent": h.agent, "contract": h.contract, "payload": h.payload} for h in observed.handoffs]
-    material = {"question": run_input, "tool_results": evidence, "handoffs": handoffs, "score_these": items}
+    return {"question": run_input, "tool_results": evidence, "handoffs": handoffs, "score_these": items}
+
+
+def request_body(rubric_id: str, run_input: dict[str, Any], observed: Observed, items: dict[str, str],
+                 model: str, cost_limit_usd: float) -> dict[str, Any]:
+    material_ = material(run_input, observed, items)
     user = (f"Rubric `{rubric_id}`:\n\n{rubric_text(rubric_id)}\n\nRun material (JSON):\n```json\n"
-            f"{json.dumps(material, indent=1, sort_keys=True, default=str)}\n```\n\n"
+            f"{json.dumps(material_, indent=1, sort_keys=True, default=str)}\n```\n\n"
             f"Score exactly these items: {', '.join(items)}.")
     body = {"model": model, "max_tokens": MAX_TOKENS, "system": SYSTEM,
             "messages": [{"role": "user", "content": user}],
