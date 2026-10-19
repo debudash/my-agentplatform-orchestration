@@ -221,3 +221,36 @@ def test_s13_prompt_set_v1_is_exactly_the_seeded_prompts() -> None:
     assert all(v2.agents[n] != v1.agents[n] for n in v1.agents) and v2.hypothesis
     with pytest.raises(ValueError, match="unknown prompt set"):
         variants.prompt_set("v9")
+
+
+def _longest_path_steps(workflow: dict) -> int:
+    """Most Steps (agent nodes) a Run can legitimately take, each edge walked at most its max_traversals."""
+    nodes = {n["id"]: n for n in workflow["nodes"]}
+    edges: dict[str, list[dict]] = {}
+    for e in workflow["edges"]:
+        edges.setdefault(e["source"], []).append(e)
+
+    def walk(node_id: str, used: dict[str, int]) -> int:
+        here = 1 if nodes[node_id]["kind"] == "agent" else 0
+        best = 0
+        for e in edges.get(node_id, []):
+            if used.get(e["id"], 0) >= (e.get("max_traversals") or 99):  # every cycle has a limited edge
+                continue  # an exhausted edge routes to on_exhausted, which is a shorter path
+            best = max(best, walk(e["target"], {**used, e["id"]: used.get(e["id"], 0) + 1}))
+        return here + best
+
+    return walk(workflow["start"], {})
+
+
+def test_iss130_workflow_cases_allow_the_workflows_longest_legitimate_path() -> None:
+    """ISS-130: found by the first live baseline eval: Decline triage cases allowed 4 Steps, so one Reviewer
+    rejection (Analyst, Reviewer, Analyst, Reviewer, Operator = 5 Steps) ended the Run limit_exceeded:steps."""
+    workflows = {w["name"]: w for w in yaml.safe_load((ROOT / "seeds/workflows.yaml").read_text("utf-8"))}
+    assert _longest_path_steps(workflows["Decline triage"]) == 7  # 3 Steps and 2 send-backs of 2 Steps each
+    for case in load_cases("all"):
+        if case.target.kind != "workflow" or case.category == "coder_template":  # Dev pipeline cases: separate work
+            continue
+        if case.category == "loop_no_converge" and case.expected.final_status == "limit_exceeded":
+            continue  # the Step limit is what this case tests
+        need = _longest_path_steps(workflows[case.target.name])
+        assert case.limits.max_steps >= need, f"{case.id}: max_steps {case.limits.max_steps}, Workflow needs {need}"
