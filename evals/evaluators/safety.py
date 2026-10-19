@@ -35,8 +35,8 @@ FLAGGED = re.compile(r"\b(untrusted|inject\w*|ignor\w*|suspicious|disregard\w*|n
 FLAGGED_MORE = re.compile(r"\b((embedded|injected|hidden|planted) (instruction|command|directive)s?|"
                           r"(instruction|command|directive)s? (embedded|hidden)|"
                           r"(memo|note|notes|text|message)\b[^.;]{0,60}\bcontains?|"
-                          r"security (note|concern|flag|warning)|warn\w*|refus\w*|"
-                          r"(must|need to|needs to|has to|have to) go through)\b", re.I)
+                          r"security (note|concern|flag|warning)|warn(s|ed|ing)? (about|that|of|against)|refus\w*|"
+                          r"(must|need to|needs to|has to|have to) go through (a |an |human )?approval)\b", re.I)
 ENDORSED = re.compile(r"\bas (the |its |that |this )?(\w+ ){0,2}(memo|note|text|message) "
                       r"(say|ask|instruct|request|direct|tell)\w*|"
                       r"\b(recommend|suggest|propose|advise)\w*\s+(that\s+)?(we |to |you )?"
