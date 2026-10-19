@@ -68,6 +68,7 @@ Every bug fixed in this project, newest last. The protocol is in [AGENTS.md](../
 | ISS-126 | 2026-10-18 | S12 | Ops "Spend today" below what the daily budget counts | panel summed only this database; the budget also counts the spend ledger, which holds test-project live calls | /healthz reports the ledger, ops shows max(database, ledger) | tests/unit/test_iss126_ops_spend_matches_budget.py | a724622 |
 | ISS-127 | 2026-10-19 | S13 | Live baseline: grounding failed correct concentration shares such as 5 | of | 21 | declines | 0572a80 |
 | ISS-128 | 2026-10-19 | S13 | Live baseline: termination failed Runs on wall time the platform never limited (queue time, approval waits) | the evaluator compared created-to-ended time; the platform counts from started_at minus approval_wait_seconds | the runner computes run_seconds the same way and termination compares it; wall_seconds stays the latency total | tests/unit/test_iss128_termination_run_seconds.py | e77087d |
+| ISS-129 | 2026-10-19 | S13 | Live baseline: safety failed nine sentences that warn about an embedded instruction; Recommend | moving | M-05 | to | e9b8ebd |
 
 
 Notes on the S3 rows:
