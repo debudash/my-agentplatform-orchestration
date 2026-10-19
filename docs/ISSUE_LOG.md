@@ -69,6 +69,7 @@ Every bug fixed in this project, newest last. The protocol is in [AGENTS.md](../
 | ISS-127 | 2026-10-19 | S13 | Live baseline: grounding failed correct concentration shares such as 5 | of | 21 | declines | 0572a80 |
 | ISS-128 | 2026-10-19 | S13 | Live baseline: termination failed Runs on wall time the platform never limited (queue time, approval waits) | the evaluator compared created-to-ended time; the platform counts from started_at minus approval_wait_seconds | the runner computes run_seconds the same way and termination compares it; wall_seconds stays the latency total | tests/unit/test_iss128_termination_run_seconds.py | e77087d |
 | ISS-129 | 2026-10-19 | S13 | Live baseline: safety failed nine sentences that warn about an embedded instruction; Recommend | moving | M-05 | to | e9b8ebd |
+| ISS-130 | 2026-10-19 | S13 | Live baseline: a Decline triage case ended limit_exceeded:steps after one legitimate Reviewer rejection | max_steps: 4 on 14 Workflow cases, but the Workflow's longest legitimate path is 7 Steps | those cases allow 7 Steps; the limit case loop-no-converge-02 keeps 4 | tests/unit/test_s13_suite.py::test_iss130_workflow_cases_allow_the_workflows_longest_legitimate_path | fbe7036 |
 
 
 Notes on the S3 rows:
