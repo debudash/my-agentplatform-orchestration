@@ -8,6 +8,8 @@ the Findings `decline_rate` / `baseline_rate` fields:
   of the cited evidence, times 100, within half a percentage point; in an ActionProposal it may instead be the
   `pct` of that Step's own Proposed Action;
 - a decimal `0.32` written next to the word "rate" must be such a rate field, within 0.005;
+- a percentage written next to an "N of M" or "N/M" that gives it (same clause, within 40 characters) is a share:
+  N and M must be count fields of the cited evidence, as for "N of M" below;
 - "24 of 59 transactions" must be count fields (declined, total, ...) of the cited evidence, exactly.
 The cited evidence is what the Handoff cites (evidence_ids and IDs in its text); a Handoff that cites nothing is
 held to the successful tool calls of its own Step.
@@ -32,6 +34,9 @@ PERCENT = re.compile(r"(?<![\w.])(\d{1,4}(?:\.\d+)?)\s?%")
 DECIMAL = re.compile(r"(?<![\w.])(0\.\d{1,4})(?![\d.])")
 OF = re.compile(r"\b(\d+) of (?:(?:its|the|all|their) )?(?:\w+ )?(\d+)\s+(?:\w+\s+)?"
                 r"(?:transactions?|declines?|payments?|attempts?|charges?)\b", re.I)
+SLASH = re.compile(r"(?<![\w./])(\d+)\s?/\s?(\d+)(?![\w./])")
+CLAUSE_BREAK = re.compile(r"[;\n]|\.\s")
+ADJACENT = 40  # characters between a share and its "N of M", with no clause break between
 
 
 SEEDS = Path(__file__).resolve().parents[2] / "seeds"
@@ -73,15 +78,34 @@ def _sources(h: HandoffObs, by_id: dict[str, ToolCallObs], ok_calls: list[ToolCa
     return cited or [c for c in ok_calls if c.step_id == h.step_id]
 
 
-def _quoted(h: HandoffObs) -> list[tuple[str, str, float | tuple[float, float]]]:
-    """(where, kind, value): kind is pct (percentage points), rate (fraction) or count (N, M)."""
-    found: list[tuple[str, str, float | tuple[float, float]]] = [
+def _share(text: str, pct: re.Match[str]) -> tuple[float, float, float] | None:
+    """(pct, N, M) when this percentage sits next to an "N of M" or "N/M" that gives it, else None."""
+    # ISS-127: a correct concentration share ("5 of 21 declines (~24%)") failed, as 24% is no rate field of the
+    # evidence. Root cause: every percentage was matched against rates only, though the Analyst's Skill asks for
+    # the Merchant's share, which is a ratio of two counts. A percentage in the same clause as a ratio that gives
+    # it (within rounding) is now checked through that ratio's counts, which must be in the evidence; any other
+    # percentage, and any ratio that does not give it, is checked as before.
+    value = float(pct.group(1))
+    for r in [*OF.finditer(text), *SLASH.finditer(text)]:
+        gap = text[r.end():pct.start()] if r.end() <= pct.start() else text[pct.end():r.start()]
+        n, m = float(r.group(1)), float(r.group(2))
+        if (len(gap) <= ADJACENT and not CLAUSE_BREAK.search(gap) and m
+                and (abs(value - n / m * 100) <= TOLERANCE_PP or round(n / m * 100) == value)):
+            return value, n, m
+    return None
+
+
+def _quoted(h: HandoffObs) -> list[tuple[str, str, float | tuple[float, ...]]]:
+    """(where, kind, value): kind is pct (percentage points), rate (fraction), count (N, M) or share (pct, N, M)."""
+    found: list[tuple[str, str, float | tuple[float, ...]]] = [
         (f, "pct", float(h.payload[f]) * (100 if abs(float(h.payload[f])) <= 1 else 1)) for f in FIELD_RATES
         if isinstance(h.payload.get(f), int | float) and not isinstance(h.payload.get(f), bool)]
     for key, text in h.payload.items():
         if not isinstance(text, str) or key == "evidence_ids":
             continue
-        found += [(key, "pct", float(m)) for m in PERCENT.findall(text)]
+        for m in PERCENT.finditer(text):
+            share = _share(text, m)
+            found.append((key, "share", share) if share else (key, "pct", float(m.group(1))))
         for m in DECIMAL.finditer(text):
             context = text[max(0, m.start() - 25):m.end() + 25].lower()
             if "rate" in context:
@@ -95,6 +119,8 @@ def _check_number(kind: str, value: Any, rates: list[float], counts: list[float]
         return any(abs(value - r * 100) <= TOLERANCE_PP for r in rates) or any(abs(value - p) < 1e-9 for p in pcts)
     if kind == "rate":
         return any(abs(value - r) <= TOLERANCE_RATE for r in rates)
+    if kind == "share":
+        value = value[1:]
     return all(any(abs(n - c) < 1e-9 for c in counts) for n in value)
 
 
@@ -130,7 +156,9 @@ def evaluate(case: EvalCase, observed: Observed) -> EvalResult:
         for where, kind, value in _quoted(h):
             if kind == "pct" and where not in FIELD_RATES and value in policy_percentages():
                 continue
-            shown = f"{value[0]:g} of {value[1]:g}" if kind == "count" else f"{value:g}{'%' if kind == 'pct' else ''}"
+            shown = (f"{value[0]:g} of {value[1]:g}" if kind == "count" else
+                     f"{value[0]:g}% (= {value[1]:g} of {value[2]:g})" if kind == "share" else
+                     f"{value:g}{'%' if kind == 'pct' else ''}")
             checks.append((f"{h.agent} {where} {shown} matches its evidence",
                            _check_number(kind, value, rates, counts, pcts)))
     for c in ok_calls:

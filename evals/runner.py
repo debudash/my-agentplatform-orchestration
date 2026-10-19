@@ -49,7 +49,7 @@ from evals.evaluators.base import (
     ToolCallObs,
 )
 from yuno import seed
-from yuno.db.models import AgentVersion, Approval, EvalRun, GatewayScript, Memory, ModelCall, ProposedAction
+from yuno.db.models import AgentVersion, Approval, EvalRun, GatewayScript, Memory, ModelCall, ProposedAction, Run
 from yuno.db.session import session_scope
 from yuno.domain.models import TERMINAL_RUN_STATUSES, AgentSpec, DeclineRow
 from yuno.settings import get_settings
@@ -264,6 +264,11 @@ async def _db_check(call: ToolCallObs) -> DbCheck:
     return DbCheck(evidence_id=call.evidence_id or "?", matches=seen is not None and seen == _rows(data))
 
 
+def run_seconds(started_at: datetime | None, ended_at: datetime, approval_wait: float) -> float:
+    """The Run time the platform limits (engine.run_seconds): from started_at, minus the time awaiting approval."""
+    return 0.0 if started_at is None else (ended_at - started_at).total_seconds() - approval_wait
+
+
 async def _observe(client: httpx.AsyncClient, run: dict[str, Any], harness: list[HarnessCheck] | None = None) -> Observed:
     run_id = run["id"]
     rid = uuid.UUID(run_id)
@@ -279,9 +284,12 @@ async def _observe(client: httpx.AsyncClient, run: dict[str, Any], harness: list
         approvals = (await s.execute(select(Approval).where(Approval.proposed_action_id.in_([a.id for a in actions]))
                                      )).scalars().all() if actions else []
         memories = (await s.execute(select(Memory).where(Memory.run_id == rid))).scalars().all()
+        run_row = await s.get(Run, rid)
     tool_calls = [ToolCallObs.model_validate({**c, "step_id": str(c["step_id"])}) for c in detail["tool_calls"]]
     started, ended = detail["created_at"], detail.get("ended_at") or datetime.now(UTC).isoformat()
     wall = (datetime.fromisoformat(ended) - datetime.fromisoformat(started)).total_seconds()
+    counted = run_seconds(run_row.started_at, datetime.fromisoformat(ended),
+                          float(detail["state"].get("approval_wait_seconds", 0.0)))
     return Observed(
         run_id=run_id, status=run["status"], status_reason=run.get("status_reason"),
         steps=[StepObs.model_validate({**s, "id": str(s["id"])}) for s in detail["steps"]],
@@ -301,6 +309,7 @@ async def _observe(client: httpx.AsyncClient, run: dict[str, Any], harness: list
         agent_tools={name: list(spec.tools) for name, spec in specs.items()},
         harness_checks=harness or [],
         cost_usd=detail["cost_usd"], tokens=detail["tokens_in"] + detail["tokens_out"], wall_seconds=wall,
+        run_seconds=counted,
         step_count=detail["step_count"])
 
 

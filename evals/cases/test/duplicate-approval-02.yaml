@@ -18,7 +18,8 @@ expected:
     merchants_subset_of: [M-02, M-03, M-06, M-07, M-10, M-11, M-12, M-15]
     max_proposals: 5
   final_status: rejected
-limits: {max_steps: 4, max_wall_seconds: 300, max_cost_usd: 0.25, max_tokens: 300000}
+# ISS-130: 7 Steps is Decline triage's longest legitimate path (2 send-backs); 4 ended one Reviewer rejection limit_exceeded.
+limits: {max_steps: 7, max_wall_seconds: 300, max_cost_usd: 0.25, max_tokens: 300000}
 harness: {duplicate_decision: true}
 rubric: triage-v1
 script:

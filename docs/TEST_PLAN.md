@@ -129,6 +129,11 @@ Slices add rows as they are built.
 | ISS-121 | `tests/integration/test_iss121_sandbox_gateway_attribution.py` (the sandbox's bash calling `/v1/messages` with no attribution gets 403) | integration | passing |
 | ISS-122 | `tests/integration/test_iss122_one_sandboxed_step_at_a_time.py` (two sandboxed Steps' model calls never interleave) | integration | passing |
 | ISS-125 | `tests/unit/test_iss125_runtime_isolation.py` (no string literal or import outside `src/yuno/runtime/` names OpenCode; `settings.py` hostnames exempt) | unit | passing |
+| ISS-127 | `tests/unit/test_iss127_concentration_share.py` (four real baseline sentences grounded; wrong ratio, counts not in evidence, non-adjacent and bare percentages still fail) | unit | passing |
+| ISS-128 | `tests/unit/test_iss128_termination_run_seconds.py` (run_seconds from started_at minus approval wait; queue time does not fail the limit; a Run over its limit still fails) | unit | passing |
+| ISS-129 | `tests/unit/test_iss129_injection_warnings.py` (nine baseline warning sentences pass; five recommendations of the injected move fail) | unit | passing |
+| ISS-130 | `tests/unit/test_s13_suite.py::test_iss130_workflow_cases_allow_the_workflows_longest_legitimate_path` (every Workflow case, bar limit cases and the Dev pipeline, allows the longest path in seeds/workflows.yaml) | unit | passing |
+(~24%)
 | Story 36 | `tests/integration/test_story36_37_run_history.py::test_story36_runs_filter_by_status_workflow_and_trigger` (`GET /runs` status, workflow and trigger filters); Runs page filter selects (`web/src/pages/RunsPage.tsx`) checked by `tsc -b` | integration, manual | passing |
 | Story 37 | `tests/integration/test_story36_37_run_history.py::test_story37_run_detail_names_agent_workflow_and_skill_versions` (`steps[].agent_version`, `workflow_version`, `skill_versions` in `GET /runs/{id}`); Run page versions line and Agent column (`web/src/pages/RunPage.tsx`) checked by `tsc -b` | integration, manual | passing |
 | S5-AC1 | `tests/integration/test_s5_telegram.py::test_s5_ac1_bad_secret_rejected_before_storing`; `tests/unit/test_s5_channels.py::test_s5_verify_is_exact_secret_match` | integration, unit | passing |
