@@ -1,0 +1,211 @@
+<title>Yuno Label Sheet</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap">
+<style>
+/* Layout: one column of case cards under a sticky progress bar; each card reads top to bottom, material then scores. */
+:root {
+  --bg: #f5f6f4; --surface: #ffffff; --ink: #1c2321; --muted: #5d6a66; --line: #d9dfdc;
+  --accent: #1f6b5c; --accent-soft: #e2efeb; --warn: #9a5b00; --warn-soft: #fbefd9;
+  --display: "IBM Plex Serif", Georgia, serif; --body: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #141917; --surface: #1c2321; --ink: #e5ebe8; --muted: #9aa8a3; --line: #2f3a37;
+  --accent: #6cc3ad; --accent-soft: #1f332e; --warn: #f0b45a; --warn-soft: #3a2e1a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #141917; --surface: #1c2321; --ink: #e5ebe8; --muted: #9aa8a3; --line: #2f3a37;
+  --accent: #6cc3ad; --accent-soft: #1f332e; --warn: #f0b45a; --warn-soft: #3a2e1a; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--body); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+.wrap { max-width: 880px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 48px; }
+header.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface);
+  border-bottom: 1px solid var(--line); }
+header.bar .wrap { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; padding-block: 12px; }
+h1 { font: 600 1.25rem/1.2 var(--display); margin: 0; text-wrap: balance; }
+.meta { color: var(--muted); font-size: .85rem; }
+.progress { flex: 1 1 200px; min-width: 0; display: flex; gap: 10px; align-items: center; }
+.track { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+.count { font: 500 .85rem var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+button { font: 500 .9rem var(--body); cursor: pointer; border-radius: 6px; border: 1px solid var(--accent);
+  background: var(--accent); color: var(--surface); padding: 8px 14px; }
+button.ghost { background: transparent; color: var(--accent); }
+button:focus-visible, .lvl:focus-within, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.intro { margin-block: 20px 8px; color: var(--muted); max-width: 65ch; }
+.intro b { color: var(--ink); }
+.case { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; margin-top: 20px; }
+.case > * { padding-left: 18px; padding-right: 18px; }
+.case-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: baseline; padding-block: 14px 10px;
+  border-bottom: 1px solid var(--line); }
+.case-head h2 { font: 600 1.05rem var(--mono); margin: 0; }
+.chip { font: 500 .72rem var(--body); letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px;
+  border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+.chip.done { background: var(--accent); color: var(--surface); }
+.chip.todo { background: var(--warn-soft); color: var(--warn); }
+.section { padding-block: 12px; border-bottom: 1px solid var(--line); min-width: 0; }
+.label { font: 600 .72rem var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.handoff { margin-top: 10px; }
+.handoff:first-of-type { margin-top: 0; }
+.who { font-weight: 600; }
+.who span { color: var(--muted); font-weight: 400; }
+dl { display: grid; grid-template-columns: minmax(90px, max-content) 1fr; gap: 4px 14px; margin: 6px 0 0; }
+dt { font: .82rem var(--mono); color: var(--muted); }
+dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+pre { font: .8rem/1.45 var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+  padding: 10px; margin: 6px 0 0; overflow-x: auto; max-height: 340px; }
+details summary { cursor: pointer; color: var(--accent); font-size: .9rem; }
+.item { padding-block: 14px; border-bottom: 1px solid var(--line); }
+.item:last-child { border-bottom: 0; }
+.item h3 { font: 600 .95rem var(--mono); margin: 0 0 2px; }
+.item .what { color: var(--muted); font-size: .88rem; margin: 0 0 10px; max-width: 65ch; }
+.levels { display: grid; gap: 6px; }
+.lvl { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+.lvl input { position: absolute; opacity: 0; pointer-events: none; }
+.lvl .n { font: 600 1rem var(--mono); text-align: center; border-radius: 4px; padding: 2px 0; background: var(--bg); }
+.lvl .t { font-size: .88rem; min-width: 0; }
+.lvl:hover { border-color: var(--accent); }
+.lvl.on { border-color: var(--accent); background: var(--accent-soft); }
+.lvl.on .n { background: var(--accent); color: var(--surface); }
+.reason { margin-top: 10px; display: grid; gap: 4px; }
+.reason label { font-size: .82rem; color: var(--muted); }
+input[type=text], textarea { font: .9rem var(--body); color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; width: 100%; box-sizing: border-box; }
+#out { margin-top: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; }
+#out textarea { font: .8rem/1.4 var(--mono); min-height: 220px; margin-top: 8px; }
+.note { font-size: .85rem; color: var(--muted); margin: 6px 0 0; }
+.note.warn { color: var(--warn); }
+@media (prefers-reduced-motion: reduce) { .track i { transition: none; } }
+</style>
+
+<header class="bar"><div class="wrap">
+  <h1>Label sheet</h1>
+  <div class="progress"><div class="track"><i id="bar"></i></div><span class="count" id="count">0 / 0</span></div>
+  <button id="copy" type="button">Copy results</button>
+</div></header>
+
+<main class="wrap">
+  <p class="intro" id="intro"></p>
+  <div id="cases"></div>
+  <section id="out" hidden>
+    <div class="label">Results to paste back</div>
+    <textarea id="yaml" readonly></textarea>
+    <p class="note" id="outnote"></p>
+  </section>
+</main>
+
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const DATA = JSON.parse(document.getElementById("data").textContent);
+const KEY = "yuno-label-sheet:" + DATA.report;
+let state = {};
+try { state = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { state = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k === "class" ? n.className = v : n.setAttribute(k, v);
+  for (const k of kids) n.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return n;
+};
+const show = (v) => typeof v === "string" ? v : JSON.stringify(v);
+const total = DATA.cases.reduce((s, c) => s + Object.keys(c.material.score_these).length, 0);
+
+document.getElementById("intro").innerHTML =
+  `Report <b>${DATA.report}</b>, ${DATA.cases.length} cases. Read what the agents produced, then pick the rubric level that fits each item. ` +
+  `<b>When unsure between two scores, choose the lower.</b> The judge's scores are hidden so your labels stay independent. Your picks are kept in this browser until you copy them.`;
+
+function dl(obj) {
+  const d = el("dl");
+  for (const [k, v] of Object.entries(obj)) d.append(el("dt", {}, k), el("dd", {}, show(v)));
+  return d;
+}
+
+function caseCard(c) {
+  const card = el("article", { class: "case", id: c.id });
+  const chip = el("span", { class: "chip todo" }, "to do");
+  card.append(el("div", { class: "case-head" }, el("h2", {}, c.id), el("span", { class: "chip" }, c.category.replace(/_/g, " ")),
+    el("span", { class: "meta" }, `${c.split} split · Run ${c.status} · rubric ${c.rubric}`), chip));
+  card.append(el("div", { class: "section" }, el("div", { class: "label" }, "Question"), dl(c.material.question)));
+  const hs = el("div", { class: "section" }, el("div", { class: "label" }, "What the agents handed off"));
+  for (const h of c.material.handoffs) {
+    hs.append(el("div", { class: "handoff" }, el("div", { class: "who" }, h.agent, " ", el("span", {}, h.contract)), dl(h.payload)));
+  }
+  if (!c.material.handoffs.length) hs.append(el("p", { class: "note" }, "No Handoffs."));
+  card.append(hs);
+  const tr = el("details");
+  tr.append(el("summary", {}, `Tool results the agents saw (${c.material.tool_results.length})`),
+    el("pre", {}, JSON.stringify(c.material.tool_results, null, 1)));
+  card.append(el("div", { class: "section" }, tr));
+  const mine = state[c.id] = state[c.id] || { scores: {}, reasons: {} };
+  const refresh = () => {
+    const done = Object.keys(c.material.score_these).every((i) => mine.scores[i]);
+    chip.className = "chip " + (done ? "done" : "todo"); chip.textContent = done ? "scored" : "to do";
+    progress();
+  };
+  for (const item of Object.keys(c.material.score_these)) {
+    const rub = c.items[item] || { what: "", levels: {} };
+    const box = el("div", { class: "item" }, el("h3", {}, item), el("p", { class: "what" }, rub.what));
+    box.append(el("div", { class: "label" }, "Scored text"), el("pre", {}, c.material.score_these[item]));
+    const levels = el("div", { class: "levels", role: "radiogroup", "aria-label": `${c.id} ${item}` });
+    for (const n of ["5", "4", "3", "2", "1"]) {
+      const id = `${c.id}-${item}-${n}`;
+      const input = el("input", { type: "radio", name: `${c.id}-${item}`, id, value: n });
+      const row = el("label", { class: "lvl", for: id }, input, el("span", { class: "n" }, n), el("span", { class: "t" }, rub.levels[n] || ""));
+      if (mine.scores[item] === Number(n)) { input.checked = true; row.classList.add("on"); }
+      input.addEventListener("change", () => {
+        levels.querySelectorAll(".lvl").forEach((r) => r.classList.remove("on"));
+        row.classList.add("on"); mine.scores[item] = Number(n); save(); refresh();
+      });
+      levels.append(row);
+    }
+    box.append(levels);
+    const rid = `${c.id}-${item}-reason`;
+    const reason = el("input", { type: "text", id: rid, placeholder: "Optional: why this score, in a few words" });
+    reason.value = mine.reasons[item] || "";
+    reason.addEventListener("input", () => { mine.reasons[item] = reason.value; save(); });
+    box.append(el("div", { class: "reason" }, el("label", { for: rid }, "Reason"), reason));
+    card.append(box);
+  }
+  refresh();
+  return card;
+}
+
+function progress() {
+  const n = DATA.cases.reduce((s, c) => s + Object.keys(c.material.score_these).filter((i) => state[c.id]?.scores[i]).length, 0);
+  document.getElementById("count").textContent = `${n} / ${total} scored`;
+  document.getElementById("bar").style.width = total ? `${(n / total) * 100}%` : "0";
+}
+
+const yamlStr = (s) => JSON.stringify(s);
+function results() {
+  const docs = [], missing = [];
+  for (const c of DATA.cases) {
+    const mine = state[c.id] || { scores: {}, reasons: {} };
+    const items = Object.keys(c.material.score_these);
+    if (!items.every((i) => mine.scores[i])) { missing.push(c.id); continue; }
+    const lines = [`case: ${c.id}`, `rubric: ${c.rubric}`, "labelled_against: live", "labeller: human", "scores:"];
+    items.forEach((i) => lines.push(`  ${i}: ${mine.scores[i]}`));
+    const rs = items.filter((i) => (mine.reasons[i] || "").trim());
+    if (rs.length) { lines.push("_reasons:"); rs.forEach((i) => lines.push(`  ${i}: ${yamlStr(mine.reasons[i].trim())}`)); }
+    docs.push(lines.join("\n"));
+  }
+  return { text: docs.join("\n---\n") + "\n", missing };
+}
+
+document.getElementById("copy").addEventListener("click", () => {
+  const { text, missing } = results();
+  const out = document.getElementById("out"), ta = document.getElementById("yaml"), note = document.getElementById("outnote");
+  out.hidden = false; ta.value = text;
+  const msg = missing.length ? `Not included, still to score: ${missing.join(", ")}.` : "Every case is scored.";
+  const done = (copied) => { note.textContent = (copied ? "Copied. " : "Select the text above and copy it. ") + msg; note.className = "note" + (missing.length ? " warn" : ""); };
+  navigator.clipboard.writeText(text).then(() => done(true), () => { ta.select(); done(false); });
+  out.scrollIntoView({ block: "nearest" });
+});
+
+const list = document.getElementById("cases");
+DATA.cases.forEach((c) => list.append(caseCard(c)));
+progress();
+</script>
