@@ -66,6 +66,7 @@ Every bug fixed in this project, newest last. The protocol is in [AGENTS.md](../
 | ISS-124 | 2026-10-18 | S13 | Evals page in make run always empty | eval_runs written only to the throwaway platform_test database; no path from committed reports to the platform database | yuno seed loads committed model-result reports into eval_runs, replacing by label | tests/unit/test_iss124_committed_eval_reports.py | 2d3fb5b |
 | ISS-125 | 2026-10-18 | story 106 | Code outside runtime/ named OpenCode: the gateway read x-opencode-session-id and skills and the orchestrator imported yuno.runtime.opencode | session header name and runtime types had no neutral home in the runtime package | yuno.runtime exports the types and session_id_from(); callers use them | tests/unit/test_iss125_runtime_isolation.py | 32eb930 |
 | ISS-126 | 2026-10-18 | S12 | Ops "Spend today" below what the daily budget counts | panel summed only this database; the budget also counts the spend ledger, which holds test-project live calls | /healthz reports the ledger, ops shows max(database, ledger) | tests/unit/test_iss126_ops_spend_matches_budget.py | a724622 |
+| ISS-127 | 2026-10-19 | S13 | Live baseline: grounding failed correct concentration shares such as 5 | of | 21 | declines | 0572a80 |
 
 
 Notes on the S3 rows:
