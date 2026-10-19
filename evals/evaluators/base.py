@@ -106,7 +106,8 @@ class Observed(BaseModel):
     harness_checks: list[HarnessCheck] = Field(default_factory=list)  # checks the runner made itself
     cost_usd: float = 0.0
     tokens: int = 0
-    wall_seconds: float = 0.0
+    wall_seconds: float = 0.0  # created to ended, including queue time and approval waits (latency stats)
+    run_seconds: float | None = None  # what the platform's Run limit counts: started_at on, minus approval waits
     step_count: int = 0
 
     def step_agent(self, step_id: str) -> str:
