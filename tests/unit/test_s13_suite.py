@@ -55,7 +55,10 @@ def test_s13_ac1_every_case_is_runnable_offline_and_names_real_files() -> None:
             assert case.target.name == "Dev pipeline" and case.expected.release_proposed is not None, case.id
             assert {"Coder", "CodeReviewer"} <= set(case.agent_scripts()), case.id
             assert ("Deployer" in case.agent_scripts()) == case.expected.release_proposed, case.id
-            assert case.expected.final_status == ("rejected" if case.expected.release_proposed else "failed"), case.id
+            if case.expected.release_proposed:
+                assert case.expected.final_status == "rejected", case.id
+            else:  # ISS-132: no release, so the Run fails (review never passes) or completes with nothing to release
+                assert case.expected.final_status == ["failed", "completed"], case.id
 
 
 def _window_merchants(case_seed: int, fault: seed.Fault) -> set[str]:

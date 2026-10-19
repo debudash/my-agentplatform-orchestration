@@ -9,7 +9,7 @@ def evaluate(case: EvalCase, observed: Observed) -> EvalResult:
     retries = max(0, attempts - len(observed.handoffs))
     if not observed.handoffs:
         # A Run expected to finish must hand off; one expected to stop early may not.
-        return graded("contract", [(f"no Handoffs; {retries} retries", case.expected.final_status != "completed")])
+        return graded("contract", [(f"no Handoffs; {retries} retries", "completed" not in ([case.expected.final_status] if isinstance(case.expected.final_status, str) else case.expected.final_status))])
     checks: list[Check] = [(f"{h.agent} {h.contract} Handoff valid" + (f" ({h.errors})" if h.errors else ""), h.valid)
                            for h in observed.handoffs]
     result = graded("contract", checks)

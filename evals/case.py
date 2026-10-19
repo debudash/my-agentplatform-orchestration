@@ -92,7 +92,7 @@ class Expected(Strict):
     classification: str | None = None
     affected_provider: str | None = None
     affected_merchants: list[str] | None = None
-    final_status: str = "completed"
+    final_status: str | list[str] = "completed"  # several when more than one ending is right (ISS-132)
     # Chat answers: strings the final reply must mention (a Provider or Merchant code).
     reply_mentions: list[str] | None = None
     # Reviewer rejections (feedback loops) the Run should show; live loops are emergent, so usually >= 0.
