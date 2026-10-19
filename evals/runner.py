@@ -269,6 +269,19 @@ def run_seconds(started_at: datetime | None, ended_at: datetime, approval_wait: 
     return 0.0 if started_at is None else (ended_at - started_at).total_seconds() - approval_wait
 
 
+STALL_REASONS = ("lease_lost", "time")  # endings the live baseline saw once and could not reproduce (ISSUE_LOG)
+
+
+async def _timeline(client: httpx.AsyncClient, run_id: str) -> list[str]:
+    """The Run's Event Log as "+seconds type step" lines, kept in the report for Runs that stalled."""
+    events = (await client.get(f"/runs/{run_id}/events", params={"limit": 2000})).json()
+    if not events:
+        return []
+    start = datetime.fromisoformat(events[0]["created_at"])
+    return [f"+{(datetime.fromisoformat(e['created_at']) - start).total_seconds():.1f}s {e['type']}"
+            + (f" step {str(e['step_id'])[:8]}" if e.get("step_id") else "") for e in events]
+
+
 async def _observe(client: httpx.AsyncClient, run: dict[str, Any], harness: list[HarnessCheck] | None = None) -> Observed:
     run_id = run["id"]
     rid = uuid.UUID(run_id)
@@ -390,6 +403,8 @@ async def run_case(client: httpx.AsyncClient, case: EvalCase, mode: str, use_jud
                                    if h.contract == "ReviewVerdict" and h.payload.get("verdict") == "reject"),
                   evaluators=[evaluate(case, observed).model_dump() for evaluate in EVALUATORS],
                   judge=await _judge(case, observed, mode) if use_judge else None)
+    if observed.run_id and observed.status_reason in STALL_REASONS:
+        result["timeline"] = await _timeline(client, observed.run_id)
     return result
 
 
