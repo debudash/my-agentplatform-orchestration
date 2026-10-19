@@ -124,8 +124,13 @@ def _max_tokens_within(model: str, body: dict[str, Any], cost_limit_usd: float, 
 
 def material(run_input: dict[str, Any], observed: Observed, items: dict[str, str]) -> dict[str, Any]:
     """What the judge sees of a Run; the report keeps it so a human can label the same material blind."""
-    evidence = [{"tool": c.tool, "evidence_id": c.evidence_id, "data": c.result.get("data")}
-                for c in observed.tool_calls if c.ok and c.evidence_id]
+    # ISS-135: tool calls arrive ordered by created_at, and parallel calls in one turn finish in any order, so a
+    # replay's judge request differed from the recording and missed its Cassette (16 misses). Tool results are
+    # now in Step order, then by evidence ID (derived from the arguments), which is the same on every run.
+    step_order = {s.id: i for i, s in enumerate(observed.steps)}
+    calls = sorted((c for c in observed.tool_calls if c.ok and c.evidence_id),
+                   key=lambda c: (step_order.get(c.step_id, len(step_order)), c.evidence_id))
+    evidence = [{"tool": c.tool, "evidence_id": c.evidence_id, "data": c.result.get("data")} for c in calls]
     handoffs = [{"agent": h.agent, "contract": h.contract, "payload": h.payload} for h in observed.handoffs]
     return {"question": run_input, "tool_results": evidence, "handoffs": handoffs, "score_these": items}
 
