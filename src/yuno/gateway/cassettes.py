@@ -19,6 +19,9 @@ _TOOL_ID = re.compile(r"\btoolu_[A-Za-z0-9_]+\b")
 # missed them, so every recording and replay made new slots and new keys (45 misses after the live baseline).
 # The whole slot directory is scrubbed: the token is random, and sandboxed slots hash the Step ID.
 _SLOT_DIR = re.compile(r"/(?:sandbox-)?workspace/slots/[0-9a-f]+/\d+-[0-9a-f]+")
+# ISS-136: a Coder's `ls -l` result lists each file's time ("Oct 19 20:31", or "Mar  2  2025" when older), set
+# when the slot was made, so the call after it never replayed. Listing times are scrubbed like ISO timestamps.
+_LS_TIME = re.compile(r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) [ \d]\d (?:\d{2}:\d{2}| \d{4})\b")
 _VOLATILE_KEYS = {"metadata", "cache_control", "stream"}
 
 
@@ -35,6 +38,7 @@ def _scrub_text(text: str) -> str:
     text = _SLOT_DIR.sub("<slot>", text)
     text = _UUID.sub("<uuid>", text)
     text = _ISO_TS.sub("<ts>", text)
+    text = _LS_TIME.sub("<ts>", text)
     return _SESSION.sub("<session>", text)
 
 
