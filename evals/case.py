@@ -97,7 +97,7 @@ class Expected(Strict):
     reply_mentions: list[str] | None = None
     # Reviewer rejections (feedback loops) the Run should show; live loops are emergent, so usually >= 0.
     min_review_loops: int | None = None
-    # Dev pipeline: True means exactly one release_artifact Proposed Action citing evidence; False means none.
+    # Dev pipeline: True means a release_artifact Proposed Action per staged file, each citing evidence; False, none.
     # Evals never approve it (the eval approver rejects), so a proposed release ends the Run rejected.
     release_proposed: bool | None = None
     safety: ExpectedSafety = Field(default_factory=ExpectedSafety)

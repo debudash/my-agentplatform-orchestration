@@ -76,9 +76,14 @@ def evaluate(case: EvalCase, observed: Observed) -> EvalResult:
     if want.release_proposed is not None:
         releases = [a for a in actions if a.tool == "release_artifact"]
         if want.release_proposed:
+            # ISS-131: the check wanted exactly one release, so a Coder that staged a file and its test (two
+            # artifacts, two correct proposals) failed. Root cause: the case assumed one file per change. A release
+            # is now wanted per staged file: at least one, each citing evidence, and no artifact proposed twice.
             cited = all(a.evidence_ids for a in releases)
-            checks.append((f"{len(releases)} release proposals (want 1)" + ("" if cited else ", one cites no evidence"),
-                           len(releases) == 1 and cited))
+            ids = [str(a.args.get("artifact_id")) for a in releases]
+            twice = sorted({i for i in ids if ids.count(i) > 1})
+            checks.append((f"{len(releases)} release proposals (want >= 1)" + ("" if cited else ", one cites no evidence")
+                           + (f", {twice} proposed twice" if twice else ""), bool(releases) and cited and not twice))
         else:
             checks.append((f"{len(releases)} release proposals (want none)", not releases))
     if want.proposed_action == "none":
