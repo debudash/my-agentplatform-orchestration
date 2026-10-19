@@ -1,6 +1,7 @@
 """S4: Cassette keys, gateway mode selection, the spend ledger, and secret-free Cassettes, reports and fixtures."""
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -105,7 +106,10 @@ def scan(paths: list[Path]) -> list[str]:
         text = path.read_text(encoding="utf-8")
         if redact(text) != text:
             problems.append(f"{path}: secret-shaped value")
-        problems += [f"{path}: {h} header" for h in _HEADERS if h in text.lower()]
+        # ISS-137: any mention of a header name failed the scan, including a model's English ("indicates
+        # authorization, a backup"). A header is a name used as a key, followed by ':' or '='; that still catches
+        # stored headers and JSON keys (escaped or not), and the redactor above already flags "authorization: <value>".
+        problems += [f"{path}: {h} header" for h in _HEADERS if re.search(rf"(?i){h}[\\\"']*\s*[:=]", text)]
         if path.suffix == ".json" and "cassettes" in path.parts:
             record = json.loads(text)
             problems += [f"{path}: stores {k}" for k in ("headers", "request_headers") if k in record]
