@@ -24,7 +24,10 @@ _SECRET_PATTERNS = [
     # so the credential after it is the part replaced.
     (re.compile(r"(?i)(x-api-key|authorization|x-telegram-bot-api-secret-token)(\"?\s*[:=]\s*\"?)"
                 r"(?:(?:bearer|basic|token|bot)\s+)?[^\s\",}]+"), r"\1\2***"),
-    (re.compile(r"\b(?:\d[ -]?){13,19}\b"), "***pan***"),
+    # ISS-134: a UUID with all-digit leading groups ("56374379-4389-4823-9a1c-...") read as a 13-19 digit card
+    # number, so a Handoff quoting Proposed Action IDs failed the committed-Cassette secret scan. The digits must
+    # now stand alone: not next to a word character, and not joined by a dash to a hex group as in a UUID.
+    (re.compile(r"(?<!\w)(?<![0-9A-Fa-f]-)(?:\d[ -]?){12,18}\d(?!\w|-[0-9A-Fa-f])"), "***pan***"),
 ]
 _extra_secrets: set[str] = set()
 

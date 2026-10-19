@@ -29,7 +29,8 @@ _SECRET_PATTERNS = [
     # The credential after an optional scheme is masked (ISS-100 on the platform side).
     (re.compile(r"(?i)(x-api-key|authorization|x-telegram-bot-api-secret-token)(\"?\s*[:=]\s*\"?)"
                 r"(?:(?:bearer|basic|token|bot)\s+)?[^\s\",}]+"), r"\1\2***"),
-    (re.compile(r"\b(?:\d[ -]?){13,19}\b"), "***pan***"),
+    # Card numbers stand alone, never inside a UUID (ISS-134 on the platform side).
+    (re.compile(r"(?<!\w)(?<![0-9A-Fa-f]-)(?:\d[ -]?){12,18}\d(?!\w|-[0-9A-Fa-f])"), "***pan***"),
 ]
 
 
