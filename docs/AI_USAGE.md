@@ -29,6 +29,10 @@ Some decisions overrode the AI's recommendation or the human's own usual default
 | 2026-10-17 | Extended thinking could be switched off, and narration between tool calls would need to be discarded to meet the "never store chain-of-thought" rule | On current models thinking can't be fully disabled (Opus 5.5) or needs a special mode (Sonnet 5.5). Raw chain-of-thought is never returned, and by default thinking blocks are empty. | The AI checked current Claude API documentation before choosing models, and revised the design: the gateway enforces `display: omitted` instead of disabling thinking |
 | 2026-10-18 | The PRD's slice plan covered every acceptance criterion the AI wrote, but no slice owned the Agent editor UI that both briefs require (stories 1-15 had no acceptance criteria) | Agent CRUD from the UI is a must-have in the PDF brief | The integrator checked the merged UI against the briefs mid-build and added slice S6b with its own acceptance criteria |
 | 2026-10-17 | Scope conflicts could be resolved with a "Yuno brief wins" rule | The human wanted each conflict made explicit and decided individually | Human correction during the design interview |
+| 2026-10-18 | The grounding evaluator checked that a Proposed Action cited evidence, and passed | The check was vacuous: it passed even when the cited evidence didn't support the proposal (ISS-110; also ISS-111 and ISS-113 on derived constraints and injection) | `/code-review` of S13 |
+| 2026-10-18 | Hand labels written by the AI against scripted outputs could measure judge agreement | They only grade the scripted smoke; agreement on model output needs labels made against live output, by a human (ISS-115) | `/code-review` of S13; a human then labelled 15 live cases blind |
+| 2026-10-19 | Recorded Cassettes would replay offline | 45 of them missed: runtime slot paths, then tool-result order and `ls` file times, changed the request keys (ISS-133, ISS-135, ISS-136) | Running `make eval` after the first live recording |
+| 2026-10-19 | Narrowing the card-number pattern for UUIDs (ISS-134) kept redaction as strict | It let `card-4111111111111111` through (ISS-138) | `/code-review` of the fixes |
 
 ## How output is checked
 
@@ -39,4 +43,4 @@ Some decisions overrode the AI's recommendation or the human's own usual default
 
 ## Prompts and agent instructions
 
-The system prompts, skills and output contracts the platform's own agents use live in `templates/` and are versioned. Changes between the baseline and final eval runs are described in `evals/reports/`.
+The system prompts, Skills and Output Contracts the platform's own Agents use are seed data: `seeds/agents.yaml`, `seeds/skills.yaml` and `seeds/workflows.yaml`, versioned as Agent and Skill versions once seeded. The eval prompt sets are `seeds/prompts/v1.yaml` (baseline, equal to the seeds) and `seeds/prompts/v2.yaml` (final). The v2 prompts were written by the same AI that wrote the Eval Cases and were tuned on `dev` only; that is disclosed in `evals/reports/compare.md`, and they gained on `dev` but not on `test`. The live judge scores were checked against blind labels a human made for 15 cases (`evals/labels/*.live.yaml`).
