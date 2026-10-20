@@ -416,3 +416,15 @@ An append-only record of every AI agent action in this repository. Hooks append 
 | 2026-10-19 22:27 | auto | commit | main | Scrub file times in directory listings from Cassette keys (ISS-136) (2 files) | 29ba4fb |
 | 2026-10-19 22:30 | auto | commit | main | Flag header names in the secret scan only where used as headers (ISS-137) (2 files) | 02d24f4 |
 | 2026-10-19 22:30 | auto | commit | main | Log ISS-135..137 in the issue log and test plan (2 files) | 28554b1 |
+| 2026-10-19 23:34 | auto | commit | main | Record hook-written AI log entries (1 files) | b0a013c |
+| 2026-10-19 23:56 | auto | commit | main | Remove time-box references from the decisions log and ADR 0001 (3 files) | 4ad63c2 |
+| 2026-10-20 00:04 | auto | commit | main | Add hand labels made blind against the live baseline (S13-AC2) (16 files) | 0ce1959 |
+| 2026-10-20 00:06 | auto | commit | main | Report live judge agreement for S13-AC2 in the test plan (1 files) | b04d343 |
+| 2026-10-20 00:06 | auto | general-purpose | main | sub-agent finished | af7997f1d8f001cc3 |
+| 2026-10-20 00:13 | auto | commit | main | Redact card numbers next to hex letters again (ISS-138) (3 files) | 49d93ca |
+| 2026-10-20 00:13 | auto | commit | main | Log ISS-138 and the accepted minor review findings (2 files) | 2a95e2e |
+| 2026-10-20 00:53 | auto | commit | main | Record the final eval report (v2 prompts, live) (2 files) | 541d49f |
+| 2026-10-20 00:54 | auto | commit | main | Report the measured S13-AC4 result in the test plan (1 files) | 716bd81 |
+| 2026-10-20 00:54 | auto | commit | main | State the replay and target results honestly in the video script (1 files) | bdc4ddc |
+| 2026-10-20 01:29 | auto | commit | main | Record the final and Sonnet evals and rebuild the comparison (694 files) | c15e8a0 |
+| 2026-10-19 | summary | Claude Code (Opus 5.5), main session | S13 | Recorded the live evals and finished S13 on main. Replay of the first live baseline missed 45 Cassettes; diagnosed with a temporary request dump and the no-key round trip, then fixed test-first: ISS-133 (runtime slot paths in Cassette keys), ISS-135 (judge tool results in completion order), ISS-136 (ls file times in keys); the new recordings also tripped the secret scan, fixed as ISS-134 (card pattern matched UUIDs), ISS-137 (header names in prose, owner-approved change to the S4-AC1 test) and ISS-139 (UUIDs split across stream chunks). Misses went 45, 17, 2; the two sandboxed Coder cases are logged as an open item. /code-review (one combined Sonnet pass since e281743) found that ISS-134 let `card-4111...` escape redaction: fixed as ISS-138; minor findings logged as accepted. Recorded baseline (v1, Haiku), final (v2) and Sonnet with 0 misses; test split 82%/43%, 80%/38%, 87%/43% against 90%/80% (S13-AC4 measured, not met; v2 gained on dev only). The owner hand-labelled 15 cases blind; judge agreement within one: 64% / 95% / 62%. Removed time-box references from DECISIONS and ADR 0001 at the owner's request. Stale Cassettes from superseded recordings deleted after checking that every Cassette the replay used remained | e281743..HEAD |
