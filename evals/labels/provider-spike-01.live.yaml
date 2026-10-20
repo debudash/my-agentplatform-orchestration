@@ -1,0 +1,8 @@
+# Live label (rubric triage-v1), scored blind on the label sheet by a human.
+case: provider-spike-01
+rubric: triage-v1
+labelled_against: live
+labeller: human
+scores:
+  final_summary: 5
+  reviewer_feedback: 3

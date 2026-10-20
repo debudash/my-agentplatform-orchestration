@@ -1,0 +1,7 @@
+# Live label (rubric findings-v1), scored blind on the label sheet by a human.
+case: provider-spike-03
+rubric: findings-v1
+labelled_against: live
+labeller: human
+scores:
+  final_summary: 4

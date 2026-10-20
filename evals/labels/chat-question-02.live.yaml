@@ -1,0 +1,7 @@
+# Live label (rubric chat-v1), scored blind on the label sheet by a human.
+case: chat-question-02
+rubric: chat-v1
+labelled_against: live
+labeller: human
+scores:
+  final_summary: 3
