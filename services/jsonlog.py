@@ -22,6 +22,17 @@ step_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar("step_i
 TRACEPARENT = re.compile(r"^00-([0-9a-f]{32})-([0-9a-f]{16})-[0-9a-f]{2}$")
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
+# A card number is 13-19 digits on word boundaries, unless the run starts or ends inside a full UUID (ISS-138).
+_HEX, _G4 = "[0-9A-Fa-f]", "[0-9A-Fa-f]{4}"
+_PAN = (r"\b(?!"
+        rf"(?={_HEX}{{8}}-{_G4}-{_G4}-{_G4}-{_HEX}{{12}}\b)"
+        rf"|(?<={_HEX}{{8}}-)(?={_G4}-{_G4}-{_G4}-{_HEX}{{12}}\b)"
+        rf"|(?<={_HEX}{{8}}-{_G4}-)(?={_G4}-{_G4}-{_HEX}{{12}}\b)"
+        rf"|(?<={_HEX}{{8}}-{_G4}-{_G4}-)(?={_G4}-{_HEX}{{12}}\b)"
+        rf"|(?<={_HEX}{{8}}-{_G4}-{_G4}-{_G4}-)(?={_HEX}{{12}}\b)"
+        r")(?:\d[ -]?){12,18}\d\b"
+        rf"(?!-{_G4}-{_G4}-{_G4}-{_HEX}{{12}}\b|-{_G4}-{_G4}-{_HEX}{{12}}\b|-{_G4}-{_HEX}{{12}}\b|-{_HEX}{{12}}\b)")
+
 _SECRET_PATTERNS = [
     (re.compile(r"sk-ant-[A-Za-z0-9_\-]{8,}"), "sk-ant-***"),
     (re.compile(r"/bot\d{5,}:[A-Za-z0-9_\-]{20,}"), "/bot***"),
@@ -30,7 +41,7 @@ _SECRET_PATTERNS = [
     (re.compile(r"(?i)(x-api-key|authorization|x-telegram-bot-api-secret-token)(\"?\s*[:=]\s*\"?)"
                 r"(?:(?:bearer|basic|token|bot)\s+)?[^\s\",}]+"), r"\1\2***"),
     # Card numbers stand alone, never inside a UUID (ISS-134 on the platform side).
-    (re.compile(r"(?<!\w)(?<![0-9A-Fa-f]-)(?:\d[ -]?){12,18}\d(?!\w|-[0-9A-Fa-f])"), "***pan***"),
+    (re.compile(_PAN), "***pan***"),
 ]
 
 

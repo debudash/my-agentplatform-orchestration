@@ -14,6 +14,18 @@ run_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar("run_id"
 step_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar("step_id", default=None)
 trace_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar("trace_id", default=None)
 
+# ISS-138: ISS-134 excused any digits dash-joined to a hex letter, so "card-4111111111111111" escaped redaction.
+# A card number is again 13-19 digits on word boundaries; only a run that starts or ends inside a full
+# 8-4-4-4-12 UUID ("M-05 13801234-a5ed-...") is excused, which a card number in any other form never is.
+_HEX, _G4 = "[0-9A-Fa-f]", "[0-9A-Fa-f]{4}"
+_PAN = (r"\b(?!"
+        rf"(?={_HEX}{{8}}-{_G4}-{_G4}-{_G4}-{_HEX}{{12}}\b)"
+        rf"|(?<={_HEX}{{8}}-)(?={_G4}-{_G4}-{_G4}-{_HEX}{{12}}\b)"
+        rf"|(?<={_HEX}{{8}}-{_G4}-)(?={_G4}-{_G4}-{_HEX}{{12}}\b)"
+        rf"|(?<={_HEX}{{8}}-{_G4}-{_G4}-)(?={_G4}-{_HEX}{{12}}\b)"
+        rf"|(?<={_HEX}{{8}}-{_G4}-{_G4}-{_G4}-)(?={_HEX}{{12}}\b)"
+        r")(?:\d[ -]?){12,18}\d\b"
+        rf"(?!-{_G4}-{_G4}-{_G4}-{_HEX}{{12}}\b|-{_G4}-{_G4}-{_HEX}{{12}}\b|-{_G4}-{_HEX}{{12}}\b|-{_HEX}{{12}}\b)")
 # Patterns for secrets that must never reach logs, traces or fixtures.
 _SECRET_PATTERNS = [
     (re.compile(r"sk-ant-[A-Za-z0-9_\-]{8,}"), "sk-ant-***"),
@@ -25,9 +37,9 @@ _SECRET_PATTERNS = [
     (re.compile(r"(?i)(x-api-key|authorization|x-telegram-bot-api-secret-token)(\"?\s*[:=]\s*\"?)"
                 r"(?:(?:bearer|basic|token|bot)\s+)?[^\s\",}]+"), r"\1\2***"),
     # ISS-134: a UUID with all-digit leading groups ("56374379-4389-4823-9a1c-...") read as a 13-19 digit card
-    # number, so a Handoff quoting Proposed Action IDs failed the committed-Cassette secret scan. The digits must
-    # now stand alone: not next to a word character, and not joined by a dash to a hex group as in a UUID.
-    (re.compile(r"(?<!\w)(?<![0-9A-Fa-f]-)(?:\d[ -]?){12,18}\d(?!\w|-[0-9A-Fa-f])"), "***pan***"),
+    # number, so a Handoff quoting Proposed Action IDs failed the committed-Cassette secret scan. Positions inside
+    # a full UUID are excused (_PAN, narrowed by ISS-138).
+    (re.compile(_PAN), "***pan***"),
 ]
 _extra_secrets: set[str] = set()
 
