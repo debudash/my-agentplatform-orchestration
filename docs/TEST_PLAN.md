@@ -138,6 +138,7 @@ Slices add rows as they are built.
 | ISS-135 | `tests/unit/test_iss135_judge_material_order.py` (parallel tool calls in another order give the same judge request; tool results keep Step order) | unit | passing |
 | ISS-136 | `tests/unit/test_iss136_listing_times_in_cassette_keys.py` (listing times, recent or older, don't change the key; file names and sizes do) | unit | passing |
 | ISS-137 | `tests/unit/test_iss137_header_scan_prose.py` (header names in prose pass; quoted, unquoted and escaped header keys are still caught) | unit | passing |
+| ISS-138 | `tests/unit/test_iss138_pan_after_hex_dash.py` (card numbers after `card-`, `id-`, `acid-`, before `-ab` are redacted; full UUIDs, also after `M-05 `, pass unchanged; both redactors) | unit | passing |
 (~24%)
 | Story 36 | `tests/integration/test_story36_37_run_history.py::test_story36_runs_filter_by_status_workflow_and_trigger` (`GET /runs` status, workflow and trigger filters); Runs page filter selects (`web/src/pages/RunsPage.tsx`) checked by `tsc -b` | integration, manual | passing |
 | Story 37 | `tests/integration/test_story36_37_run_history.py::test_story37_run_detail_names_agent_workflow_and_skill_versions` (`steps[].agent_version`, `workflow_version`, `skill_versions` in `GET /runs/{id}`); Run page versions line and Agent column (`web/src/pages/RunPage.tsx`) checked by `tsc -b` | integration, manual | passing |
