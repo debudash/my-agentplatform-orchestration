@@ -13,7 +13,8 @@ code in a network-isolated sandbox.
 
 ## Setup
 
-You need Docker (with Compose v2) and `make`. Nothing else runs on the host.
+You need Docker (with Compose v2) and `make`. Nothing else runs on the host, except `cloudflared` if you connect a
+real Telegram bot with `make tunnel`.
 
 ```bash
 make run        # creates .env from .env.example, builds and starts everything, waits until ready
@@ -22,6 +23,9 @@ make run        # creates .env from .env.example, builds and starts everything, 
 - UI: http://127.0.0.1:8780 · API docs: http://127.0.0.1:8700/docs
 - `make test` runs the unit and integration tests in an isolated compose project with the scripted model;
   `make eval` scores the Agents offline from the committed Cassettes. `make help` lists every target.
+- Known gap: the offline replay reproduces 32 of the 34 Eval Cases. The two sandboxed Coder cases miss one
+  Cassette each, so `make eval` (and therefore `make clean-clone`) exits 3 today; see
+  [docs/ISSUE_LOG.md](docs/ISSUE_LOG.md), "Replay of the 2026-10-19 baseline".
 
 ## Configuration
 
@@ -34,15 +38,30 @@ passes each service only the variables it needs, so secrets reach only their own
 | `GATEWAY_MODE` | `auto` (live with a key, else replay), `live`, `replay` or `scripted` (tests). |
 | `DAILY_BUDGET_USD` | The platform's live spend per UTC day. |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_ALLOWED_CHAT_IDS`, `PUBLIC_WEBHOOK_URL` | The Telegram channel. Leave empty to use the channel simulator. |
-| `APPROVAL_TTL_HOURS`, `MAX_ROUTE_SHIFT_PCT`, `BLOCKED_PROVIDERS`, `MAX_MERCHANTS_PER_RUN` | Approval expiry and Routing Change guardrails. |
+| `APPROVAL_TTL_HOURS`, `MAX_ROUTE_SHIFT_PCT`, `BLOCKED_PROVIDERS`, `MAX_MERCHANTS_PER_RUN` | Approval expiry (24) and Routing Change guardrails (50, `PRV_X`, 5). |
+| `EXECUTOR_MAX_ATTEMPTS` | Attempts before an approved action is `failed` (5). |
+| `API_PORT`, `WEB_PORT`, `INGRESS_PORT`, `JAEGER_PORT` | Host ports (8700, 8780, 8500, 16686). |
+| `CHANNEL_AGENT`, `CHANNEL_RATE_PER_MINUTE` | The Agent that answers chats (default: the latest Agent with `telegram` in its channels) and the per-chat rate limit (10). |
+| `CONVERSATION_RETENTION_HOURS`, `CONVERSATION_MAX_EXCHANGES` | Chat history an Agent sees (168 hours, 10 exchanges). |
+
+Other limits (platform ceilings, lease and slot timings, the judge model) are code defaults in
+`src/yuno/settings.py`. Compose does not pass them through, so change them there or add them to the service's
+`environment` in `compose.yaml`.
 
 ## Demo
+
+Without `ANTHROPIC_API_KEY` the gateway replays recorded Cassettes, and only two demo targets are recorded: the
+Decline triage Workflow with its default input `{}` and the Probe Agent. The other steps below need a key; in
+replay they fail fast with `cassette_miss`.
 
 1. `make run`, open the UI, and pick the user `ana` (Operator) in the user switcher.
 2. **Workflows → New from template → Decline triage.** Run it: the Analyst finds the planted PRV_B decline spike,
    the Reviewer checks it against the evidence, and the Operator proposes a Routing Change.
 3. Switch to `ben` (Approver), open **Approvals**, read the evidence and approve. The executor carries out exactly
-   the approved arguments with an idempotency key; the Run view shows the whole Decision Trace live.
+   the approved arguments with an idempotency key; the Run view shows the whole Decision Trace live. Known
+   limitation: the routing stand-in seeds each merchant at 34/33/33%, and the Operator does not check a merchant's
+   current share, so a proposed shift larger than that share is refused by routing (422) and the action ends
+   `failed`. Approve a shift no larger than the merchant's share (about 33 points) to see it executed.
 4. **Workflows → New from template → Dev pipeline.** The Coder writes and tests code in `opencode-sandbox`, which
    can reach only the model gateway and its own tool server; it stages the file, the CodeReviewer reads and
    approves it, and the Deployer proposes its release. Only after `ben` approves does the platform write the file
@@ -70,6 +89,12 @@ judge. Reports are in `evals/reports/` (baseline, final and the model comparison
 needs a key: `make eval-record`, step by step in [docs/RUNBOOK.md](docs/RUNBOOK.md). The design and the
 requirement → test matrix are in [docs/TEST_PLAN.md](docs/TEST_PLAN.md).
 
+Measured live on the 21-case test split (deterministic pass rate / end-to-end success, targets 90% / 80%):
+baseline prompts on Haiku 5.5 **82% / 43%**, tuned prompts **80% / 38%** (they gained only on the dev split),
+Sonnet 5.5 **87% / 43%** at about ten times the cost per completed task. The targets are not met.
+Judge agreement with blind human labels, within one point: 64% (baseline), 95% (final), 62% (Sonnet). Details:
+[evals/reports/compare.md](evals/reports/compare.md).
+
 ## API
 
 The OpenAPI contract is [docs/openapi.json](docs/openapi.json), browsable at http://127.0.0.1:8700/docs while the
@@ -87,6 +112,60 @@ One Python package (`src/yuno`) with a start command per service (`api`, `worker
 React UI in `web/`. Agents only propose: Handoffs are validated against Output Contracts, side effects become
 Proposed Actions, and the executor runs them after an Approval. Network zones, sequences, the data model and the
 threat model are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+```mermaid
+flowchart TB
+  subgraph host["Host (127.0.0.1 only)"]
+    web[web<br/>React + Vite]
+    api[api<br/>FastAPI · REST + SSE · OpenAPI]
+  end
+  subgraph internet_edge["Exposed through cloudflared tunnel"]
+    ingress[ingress<br/>webhook verify → inbox]
+  end
+  subgraph core["core network (internal)"]
+    worker[worker<br/>orchestrator · scheduler · watchdog · executor]
+    gateway[gateway<br/>live / replay / scripted]
+    tools[tools<br/>MCP server]
+    opencode[opencode<br/>standard runtime]
+    pg[(postgres<br/>platform · platform_test · routing)]
+    routing[routing<br/>service]
+    psb[provider-sandbox]
+    migrate[migrate<br/>yuno migrate && yuno seed]
+  end
+  subgraph sandbox["sandbox network (internal; members: opencode-sandbox, gateway-sandbox, sandbox-tools, worker)"]
+    ocs[opencode-sandbox<br/>bash + edit, no secrets,<br/>read-only root, own volume]
+    gws[gateway-sandbox<br/>GATEWAY_SANDBOX_ONLY]
+    stools[sandbox-tools<br/>MCP: stage_artifact, submit_handoff]
+  end
+  web --> api
+  api --> pg
+  ingress --> pg
+  migrate --> pg
+  worker --> pg
+  worker --> opencode
+  worker --> ocs
+  opencode --> gateway
+  opencode --> tools
+  ocs --> gws
+  ocs --> stools
+  stools --> pg
+  tools --> pg
+  tools --> psb
+  worker -->|approved actions only| routing
+  worker -->|approved releases only| released[(data/released)]
+  routing --> pg
+  gateway -->|live mode| anthropic[(Anthropic API)]
+  gws -->|live mode| anthropic
+```
+
+- **Why OpenCode** ([ADR 0002](docs/adr/0002-opencode-runtime-with-platform-owned-orchestration.md)): its HTTP
+  server takes a per-call system prompt, model and tools, has native MCP and per-agent permissions, and supports
+  `SKILL.md` Skills and a custom provider URL (our gateway). Goose has no external approval hook in headless runs;
+  OpenClaw has no per-run system prompt. The platform owns orchestration; only `src/yuno/runtime/` knows OpenCode.
+- **Why Python 3.13 + FastAPI** ([ADR 0003](docs/adr/0003-python-fastapi-backend.md)): most of the work is
+  orchestration, validation and evaluation, where Pydantic and FastAPI give typed boundaries and an OpenAPI
+  contract for free. Go or Kotlin (suggested by the brief) would have meant hand-writing more of that; the
+  orchestrator is stateless over Postgres, so it can be ported behind the same contract.
 
 ## Adding a Workflow Template
 
