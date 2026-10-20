@@ -6,7 +6,7 @@ date: 2026-10-17
 # Agents propose side effects; the platform carries them out after human approval
 
 The brief requires that 100% of approval-gated actions are blocked until explicitly approved, and that repeated side-effect requests produce at most one effect. We don't use the runtime's own "ask" permission. Instead:
-1. A Side-effecting Tool only records a **Proposed Action**: the exact arguments, a content hash, and an idempotency key derived from the Run and that hash.
+1. A Side-effecting Tool only records a **Proposed Action**: the exact arguments, a content hash, and an idempotency key derived from the Run, the Step and that hash (`sha256(run_id:step_id:args_hash)`, ISS-034).
 2. The Run is saved in `awaiting_approval` and no session is held open.
 3. A human with the approver role approves it in the UI. They may not approve a Run they started.
 4. The platform's **executor** then calls the target system with the stored arguments and the idempotency key. The model is not involved. The target system enforces the key itself.

@@ -9,7 +9,7 @@ git clone <repo> && cd yuno-agentplatform
 make run          # creates .env from .env.example if missing, builds, migrates, seeds, starts
 # UI:  http://127.0.0.1:8780      API docs: http://127.0.0.1:8700/docs
 make test         # unit + integration, in containers
-make eval         # offline eval from committed cassettes
+make eval         # offline eval from committed cassettes (today 32 of 34 cases reproduce; see ISSUE_LOG)
 make eval-scripted  # offline smoke of the eval runner (no key, no cassettes)
 make down         # stop everything
 ```
@@ -56,13 +56,13 @@ Locally one long-lived `opencode-sandbox` container serves sandboxed Steps one a
 
 | Guarantee | Local | AWS |
 |---|---|---|
-| Reaches only the gateway and sandbox-tools | `sandbox` network, `internal: true`, three members | Its own private subnet with no NAT or internet gateway; a security group whose only egress rules are to the gateway's and sandbox-tools' security groups; VPC endpoints only for ECR and CloudWatch Logs |
+| Reaches only the gateway and sandbox-tools | `sandbox` network, `internal: true`, four members (`opencode-sandbox`, `gateway-sandbox`, `sandbox-tools`, `worker`) | Its own private subnet with no NAT or internet gateway; a security group whose only egress rules are to the gateway's and sandbox-tools' security groups; VPC endpoints only for ECR and CloudWatch Logs |
 | Throwaway workspace | One directory per Step on the `sandbox-workspace` volume, removed after the Step; one Step at a time | One Fargate task per sandboxed Step (Firecracker micro-VM), started by the worker through `ecs:RunTask` and stopped after the Step, with ephemeral storage only, so no state (workspace or OpenCode's own session history) outlives a Step |
 | Hardening | Non-root, read-only root, tmpfs homes, no capabilities, `no-new-privileges`, pid/memory/CPU limits | Same task-definition settings (`readonlyRootFilesystem`, `user`, Linux parameters with no added capabilities), CPU/memory limits per task, no task role permissions |
 | No secrets | No environment at all | No task role, no Secrets Manager access, nothing in the task definition but the image |
 | Narrow write path | `sandbox-tools` with the `yuno_sandbox_tools` database role | The same service on ECS with its own IAM-authenticated RDS user holding the same grants |
 | Approved releases only | The executor writes `data/released/<run id>/<name>` + `.sha256` | The executor writes to an S3 bucket only it can write to (bucket policy), with Object Lock, the SHA-256 as the object checksum, and the Approval ID as object metadata; delivery pipelines read from there |
-| Model calls metered | The gateway refuses unattributed calls from the sandbox's address | Same rule keyed on the sandbox subnet's CIDR instead of one container's address |
+| Model calls metered | `gateway-sandbox` (`GATEWAY_SANDBOX_ONLY=true`) ignores `x-yuno-*` headers and serves a call only when OpenCode's session header names a running sandboxed Step, failing closed with 403 (ISS-123) | A separate gateway task in the sandbox subnet with the same rule; the main gateway has no route from that subnet |
 
 ### Why not Railway
 We checked Railway for a hosted demo (2026-10-17). Every service could run there **except the code-execution sandbox**:
