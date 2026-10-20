@@ -104,7 +104,12 @@ def scan(paths: list[Path]) -> list[str]:
     problems = []
     for path in paths:
         text = path.read_text(encoding="utf-8")
-        if redact(text) != text:
+        # ISS-139: streamed chunks split a UUID ("02 91474817-9387" | "-4a1c-...") into a card-number shape. A
+        # Cassette's assembled `message` holds the same output whole, so secret shapes are checked there instead
+        # of in the raw stream, which also catches a secret split across chunks.
+        record = json.loads(text) if path.suffix == ".json" and "cassettes" in path.parts else {}
+        checked = json.dumps({k: v for k, v in record.items() if k != "response"}) if "message" in record else text
+        if redact(checked) != checked:
             problems.append(f"{path}: secret-shaped value")
         # ISS-137: any mention of a header name failed the scan, including a model's English ("indicates
         # authorization, a backup"). A header is a name used as a key, followed by ':' or '='; that still catches
