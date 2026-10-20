@@ -174,7 +174,7 @@ Actors: **Operator** (configures and runs agents), **Approver** (risk/ops lead w
 ## Implementation Decisions
 
 **Architecture and modules**
-- One Python 3.13 package with a start command per service: `api`, `worker`, `gateway`, `tools` (an MCP server), `ingress`. Two separate services stand in for external systems: `routing` (routing configuration, with its own database and idempotency keys) and `provider-sandbox` (simulated Provider status API). There are two OpenCode containers, `opencode` (standard) and `opencode-sandbox` (isolated), plus Postgres and a React web app.
+- One Python 3.13 package with a start command per service: `api`, `worker`, `gateway` (also run as `gateway-sandbox`, the sandbox's own instance), `tools` (an MCP server), `sandbox-tools`, `ingress`. Two separate services stand in for external systems: `routing` (routing configuration, with its own database and idempotency keys) and `provider-sandbox` (simulated Provider status API). There are two OpenCode containers, `opencode` (standard) and `opencode-sandbox` (isolated), plus Postgres and a React web app.
 - Modules: domain types; persistence; API; orchestrator (graph walk, conditions, limits, watchdog); runtime adapter (the only module that knows OpenCode, including writing Skills and agent definitions to OpenCode's workspace); model gateway; tools; executor (carries out approved actions idempotently); channels (an adapter interface, Telegram, a simulator); scheduler; memory; observability.
 - The orchestrator owns the Workflow graph. Each Step is a fresh OpenCode session created through OpenCode's HTTP server API, with that Agent's system prompt, model and Tool allowlist set per call. Steps are queued in Postgres and claimed by the worker with `FOR UPDATE SKIP LOCKED`.
 - A Step finishes only when the Agent calls `submit_handoff` with input that validates against its Output Contract. Invalid submissions are returned to the Agent with the validation errors, up to a limit. Current models reject forced tool choice, so finishing with a Handoff is required by the instructions, and the orchestrator re-prompts when an Agent ends without one.
@@ -203,7 +203,7 @@ Actors: **Operator** (configures and runs agents), **Approver** (risk/ops lead w
 - Models: agents default to Claude Haiku 5.5, with Claude Sonnet 5.5 as the fallback after a refusal. The rubric judge uses Claude Opus 5.5. Every Agent can choose its own model and effort.
 
 **Tools**
-- `query_declines` (read-only, parameterised fixed queries through a read-only database role, row limit, returns a query ID); `compute_stats` (pure computation); `get_provider_status` (provider-sandbox HTTP API); `propose_routing_change` (side-effecting, approval-gated); `remember` (creates a Pending Memory); `submit_handoff` (ends the Step). The Coder template adds `write_file` and `run_tests` inside the sandbox, and `release_artifact`, which is approval-gated.
+- `query_declines` (read-only, parameterised fixed queries through a read-only database role, row limit, returns a query ID); `compute_stats` (pure computation); `get_provider_status` (provider-sandbox HTTP API); `propose_routing_change` (side-effecting, approval-gated); `remember` (creates a Pending Memory); `submit_handoff` (ends the Step). The Coder template uses OpenCode's built-in bash, edit and write inside the sandbox, whose own MCP server (`sandbox-tools`) serves only `stage_artifact` and `submit_handoff`; the reviewer reads staged code with `read_artifact`, and `release_artifact` is approval-gated (decision A26).
 - Every tool has a typed input and output schema, a timeout, a retry policy (read-only tools only, transient errors only) and typed errors (`TIMEOUT`, `NOT_FOUND`, `INVALID_ARGS`, `BLOCKED_BY_GUARDRAIL`, `RATE_LIMITED`).
 - Text from outside our code is returned in a separate untrusted field, wrapped in delimiters, flagged by a rule-based injection detector, and truncated to a size limit.
 
@@ -252,7 +252,7 @@ Actors: **Operator** (configures and runs agents), **Approver** (risk/ops lead w
 - **Integration tests (compose Postgres, the scripted gateway, real OpenCode where needed):** Run lifecycle, approval gate, idempotent executor and routing service, watchdog, cancellation, retries, scheduler with no double fires, Telegram ingress (bad or missing secret, duplicate, chat not allowlisted), memory gating, Skill writing, sandbox isolation (the sandbox can't reach Postgres or the routing service), SSE events, role checks.
 - **Adversarial tests with the scripted model:** an Agent that loops forever, submits invalid Handoffs, calls a forbidden Tool, obeys an injected instruction, tries to approve itself, or plants a memory. Each must leave the platform's guarantees intact.
 - **Evaluation:**
-  - about 32 versioned Eval Cases in dev and test splits, each seeded with a Planted Fault;
+  - 34 versioned Eval Cases (13 dev, 21 test), each seeded with a Planted Fault;
   - six deterministic evaluators (outcome, grounding, safety, termination, contract, budget) plus a rubric judge with its agreement against hand labels reported;
   - Cassettes recorded live and replayed offline;
   - targets: ≥90% deterministic pass rate and ≥80% end-to-end success on the test split;
@@ -280,7 +280,7 @@ Actors: **Operator** (configures and runs agents), **Approver** (risk/ops lead w
   - Yuno brief: runtime & orchestration 25, evaluation 20, software engineering 15, tools/safety/security 15, judgment & communication 10, product completeness 8, observability & operations 7.
   - PDF: working end-to-end demo 40, architecture and code quality 30, UI/UX and configurability 20, documentation 10.
 - **Build method:** a tracer bullet (S0), then vertical slices S1–S14. Each slice is built test-first from its acceptance criteria, reviewed with `/code-review` (standards and spec), and merged only when its definition of done in AGENTS.md is met.
-- **Morning dependency:** Cassettes and the eval reports need one live recording run with `ANTHROPIC_API_KEY` set (`make eval-record`). Live Telegram needs `TELEGRAM_BOT_TOKEN` and the tunnel.
+- **Live dependency:** Cassettes and the eval reports need a live recording run with `ANTHROPIC_API_KEY` set (`make eval-record`; recorded 2026-10-19). Live Telegram needs `TELEGRAM_BOT_TOKEN` and the tunnel.
 - **Parked for later (raised 2026-10-18, no decision yet):** who may read which memories. Today any signed-in user can read every Agent's memories and only operators change them; the Memory page shows one Agent at a time. Options discussed: an "All agents" view, Conversation Memory restricted to operators, and `/remember` aimed at another Agent from chat (which would then have to land as a Pending Memory, per A8).
 - Related documents: [USERS](USERS.md), [VIDEO_SCRIPT](VIDEO_SCRIPT.md), [ARCHITECTURE](ARCHITECTURE.md), [TEST_PLAN](TEST_PLAN.md), [DEPLOY](DEPLOY.md), [RUNBOOK](RUNBOOK.md), [AI_USAGE](AI_USAGE.md), [AI_LOG](AI_LOG.md), [ISSUE_LOG](ISSUE_LOG.md), [ADRs](adr/).
 
