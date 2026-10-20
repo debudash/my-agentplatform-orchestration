@@ -1,0 +1,47 @@
+{
+ "key": "aa991e5fbd9fb1f46bb559910c4b45398a7e3e31f3f27e8241bb4af491b5e1dd",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-20T01:01:59.749639+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCayN4ZfZHswb8HLFNyv\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"CAQSiQsKEAgTGAI4AUIIdGhpbmtpbmcSDCrzHNJOFWiqplVSMhoMzEKM8NfcJoJ4Hkw5IjA1hb7DT1FQlfFd/s1ljkcBF4jYqpVr6IKSEPvX0zjiXvbqpM8q0d0m2FsTQe+0cAcqpgqGM9e1TO8gydUmnV2Z2yEnOgfGOuebIeMNqJdk8H5S7oFPYjSj+2nvEPTiKHXYWGvVnqru50uErR1oQQb9l+cPNdc9rJ8l4PK0Lgy3XQm/GOaWRWDaplQVZj4ULnThagkPKpSnguvnPQfJO6tI+Q6BIOYVEIPWyma67kNBOxltZajtlraFgzW7kotTRzf/z3M0CzrzY62UJUIqVt7rN2lzP9/Lie6BSLteECb4GpWnbXYKJJjR3ctYL9hx6AMiWhmPqtO9A0fcKn71NNolJ4z8Jjor5jJ9NILS2VT/bfwuuMJM1NuTGqcKXFCvY/FVaqrEPoCOG9vOcWuyFLOuXWbkl2qFe5DwpnmhuDnF2nf66Dsne/Gaue5r0IiQ6aH2st0FTdHcpiTi+lIdmhMOY8I6uzVhK8azq8iypstsCm5UGl95yIvn1kLdn99ZO4+k74zBAlbrK+qGJHNEwcHKfntVfvO6UfVjc0O3xp3ztoM0vyqVfxtHD2sruMV/nUUaUyUKwR9RJ+IXy+d6ebpgfNBsiAq5R5ubNk7fgjbZ46qAMYtLUck6fhEXmqZZOzbijF/kmAOGySKpUm6aFdMDuC1318gSeriOh6TLjZ1XIUF1PLtRO8drdlx0s9bjWyHcEE77032RmpqGYaiaNlqMdK47jXthDo7dKSiV7uj1+IQP6rYbVp5fAenpzMZpBWdatmI2COCimK8NbZPGo9Na//PU72Ki+Q4SENZr1rXJlpaJhBXQ3ErQSqnG4+kPtaUiEYYmg+rUyvDxPCK1KuRmM4147pvcOglBt2NT0gLt7QsAjxPM3PmHIfZqKxs052UhTjl3bd3Bxdp0azfpidjPx0ZUHf/wufb/v6fgx5a5acnig/C3ysFQzrUiVsyjBTpitc59htPpUCahbebAEAFsCavvzOdr6aYF/Y99StcY3LdMNuIVsiiLtVEOxB0YILPAl191yZdPbAPsrSWLZDEsgDCCOOznIkVKnMAJ/9xUjP1O/K5aeJ6jq6OXI4GhQVZ3FWb6j9AAw8fL5EyYvG4wyUT3ttLmli2hgO18VjBTgfogSiALaGE68EBqJgg1jLxVGimNuCvUZS6oNF1i1W+45jcZJt32WNyRtL1HWNLpgMi46nIiXBdBYA5NAaveLJDRUIuOR5JwzWYki4geaq+zVENg56/7I6r7CEK5tQmv4cu9mS3uX9c0Y23XClCaw6ljNwSMWbfi31EvHegmJed2ytpM/MKxby8AAgp6sFM1ca7LYriIDXWOpb8hjfUoLWUFRe6/fe1L47vg+xAeNcceYkqMppVozSjdU/7HudgKvdG+14qbRUwfkvq9rLtGUHK2mmDd9lgZULpqClUB/cx0FNZ4E8s30AN45pd2bbVy+tqvjTYuDwkqpgTmR7MC+BslGDFNVaHrFFxe3P3fnT8XtVdlNoqTi8f07wvV0Ib8J9Z41f/rdziv9nHeQhSoZEhF6cxWJej5zl4pTE6VonyFUQbkA+dDvd3WyswyRrz/G7JDknUcyPjX6RqvJdvdd0xiJ9mPQJ42IyzNHUHluiFKZQq4JNgTC94EGNrA2fOjmV+0M9Qa2xMMOXl1Q90XIiG0/PB0A/bH4pxqMyfdQi7qyrzriQ85zZnFzYGhd9atU+Llp8j+zsHZ6pkrBLoMfzPELglmcPxtw/bEIEKhqhuoQmsNo5BZh/DZn2dXrzDhbgT7DkXzGi/f6/Btbl60gPvfRlhJJgVMOId5PjnA2ee5WX+Q1c8wkT7kGAE=\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":3,\\\"reason\\\":\\\"The provider_issue classification for PRV_A is correct, and 24.59% vs 3.89% with z=8.36 matches q-299f34df and c-6d10676d, but the summary never names the affected merchants (only 'many merchants' where M-13, M-12 and the rest were available) and cites no evidence IDs, so with more than one shortfall it falls to the lower score.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":3908,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":459,\"output_tokens_details\":{\"thinking_tokens\":308},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCayN4ZfZHswb8HLFNyv",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSiQsKEAgTGAI4AUIIdGhpbmtpbmcSDCrzHNJOFWiqplVSMhoMzEKM8NfcJoJ4Hkw5IjA1hb7DT1FQlfFd/s1ljkcBF4jYqpVr6IKSEPvX0zjiXvbqpM8q0d0m2FsTQe+0cAcqpgqGM9e1TO8gydUmnV2Z2yEnOgfGOuebIeMNqJdk8H5S7oFPYjSj+2nvEPTiKHXYWGvVnqru50uErR1oQQb9l+cPNdc9rJ8l4PK0Lgy3XQm/GOaWRWDaplQVZj4ULnThagkPKpSnguvnPQfJO6tI+Q6BIOYVEIPWyma67kNBOxltZajtlraFgzW7kotTRzf/z3M0CzrzY62UJUIqVt7rN2lzP9/Lie6BSLteECb4GpWnbXYKJJjR3ctYL9hx6AMiWhmPqtO9A0fcKn71NNolJ4z8Jjor5jJ9NILS2VT/bfwuuMJM1NuTGqcKXFCvY/FVaqrEPoCOG9vOcWuyFLOuXWbkl2qFe5DwpnmhuDnF2nf66Dsne/Gaue5r0IiQ6aH2st0FTdHcpiTi+lIdmhMOY8I6uzVhK8azq8iypstsCm5UGl95yIvn1kLdn99ZO4+k74zBAlbrK+qGJHNEwcHKfntVfvO6UfVjc0O3xp3ztoM0vyqVfxtHD2sruMV/nUUaUyUKwR9RJ+IXy+d6ebpgfNBsiAq5R5ubNk7fgjbZ46qAMYtLUck6fhEXmqZZOzbijF/kmAOGySKpUm6aFdMDuC1318gSeriOh6TLjZ1XIUF1PLtRO8drdlx0s9bjWyHcEE77032RmpqGYaiaNlqMdK47jXthDo7dKSiV7uj1+IQP6rYbVp5fAenpzMZpBWdatmI2COCimK8NbZPGo9Na//PU72Ki+Q4SENZr1rXJlpaJhBXQ3ErQSqnG4+kPtaUiEYYmg+rUyvDxPCK1KuRmM4147pvcOglBt2NT0gLt7QsAjxPM3PmHIfZqKxs052UhTjl3bd3Bxdp0azfpidjPx0ZUHf/wufb/v6fgx5a5acnig/C3ysFQzrUiVsyjBTpitc59htPpUCahbebAEAFsCavvzOdr6aYF/Y99StcY3LdMNuIVsiiLtVEOxB0YILPAl191yZdPbAPsrSWLZDEsgDCCOOznIkVKnMAJ/9xUjP1O/K5aeJ6jq6OXI4GhQVZ3FWb6j9AAw8fL5EyYvG4wyUT3ttLmli2hgO18VjBTgfogSiALaGE68EBqJgg1jLxVGimNuCvUZS6oNF1i1W+45jcZJt32WNyRtL1HWNLpgMi46nIiXBdBYA5NAaveLJDRUIuOR5JwzWYki4geaq+zVENg56/7I6r7CEK5tQmv4cu9mS3uX9c0Y23XClCaw6ljNwSMWbfi31EvHegmJed2ytpM/MKxby8AAgp6sFM1ca7LYriIDXWOpb8hjfUoLWUFRe6/fe1L47vg+xAeNcceYkqMppVozSjdU/7HudgKvdG+14qbRUwfkvq9rLtGUHK2mmDd9lgZULpqClUB/cx0FNZ4E8s30AN45pd2bbVy+tqvjTYuDwkqpgTmR7MC+BslGDFNVaHrFFxe3P3fnT8XtVdlNoqTi8f07wvV0Ib8J9Z41f/rdziv9nHeQhSoZEhF6cxWJej5zl4pTE6VonyFUQbkA+dDvd3WyswyRrz/G7JDknUcyPjX6RqvJdvdd0xiJ9mPQJ42IyzNHUHluiFKZQq4JNgTC94EGNrA2fOjmV+0M9Qa2xMMOXl1Q90XIiG0/PB0A/bH4pxqMyfdQi7qyrzriQ85zZnFzYGhd9atU+Llp8j+zsHZ6pkrBLoMfzPELglmcPxtw/bEIEKhqhuoQmsNo5BZh/DZn2dXrzDhbgT7DkXzGi/f6/Btbl60gPvfRlhJJgVMOId5PjnA2ee5WX+Q1c8wkT7kGAE="
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":3,\"reason\":\"The provider_issue classification for PRV_A is correct, and 24.59% vs 3.89% with z=8.36 matches q-299f34df and c-6d10676d, but the summary never names the affected merchants (only 'many merchants' where M-13, M-12 and the rest were available) and cites no evidence IDs, so with more than one shortfall it falls to the lower score.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 3908,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 459,
+   "output_tokens_details": {
+    "thinking_tokens": 308
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

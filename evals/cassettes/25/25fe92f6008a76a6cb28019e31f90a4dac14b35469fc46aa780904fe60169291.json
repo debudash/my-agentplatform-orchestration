@@ -1,0 +1,47 @@
+{
+ "key": "25fe92f6008a76a6cb28019e31f90a4dac14b35469fc46aa780904fe60169291",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-20T00:24:05.101564+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCY5bcDpA7LFfersTLUq\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"CAQS1g0KEAgTGAI4AUIIdGhpbmtpbmcSDF+xyaBk+LBzwQRTGxoMhfj1gfpTsi4dLIRXIjCDCGTAxjzbrHsBH/mCAh3Z6VVriGFaZnQ8WqSsPBUEPIdiwGXyPOIgNIgG4IMMdtMq8wwQe45KVR9U5cDC4idGYgtRf3+1AVHIesfAF5guGZLp1c6s+I6z2OkxjNt38nahIxkOs8a1p3MS4006G0+x6mI4kdmgBnpjatMXoYj0abS/mqTl0D1IH7nUoX7jyDO3k0pGxig8b2m+b+TgT+SiasPSWH5yCYEZDe+p/ncX6a4Zuv4WKUCrUA6otLd5pBE+/2IZ+hV3doa6B3ViaVHHA377/7AKGbVQqlcMxi7SVaYGkDJyFI5zOR/YS3ezPcaasYllQz4L7Lxy5xHaNZBAkp1PZ9S+uYRQZs93/Ha0U3fs0MnkFFWJ8zCzpyszmeh7gqaiSZEWRXQxu41K1uRJD8SEEz2HfsKwUrAopVK0ndUcgebh0fRtbV+XZdKYZXUhNPgO/Pce3fp39UsMX00yQPYgf4cNwjQXwIyGiVaGHHtN1uUirk2twOJ0+6hBbFS7oQ/9lIG5vym5siMbHBm1tTyhdV2oe7Y0IuXubZcLXW1GtJUixD4YlnhHhrddl2bpPrIEIdzTq9fL7qR6auyKHYUCUMmpc8RfSCc0yWvIx7nH9zeuhTeYsIQaCf7o2n3Hhli2UhwV/52zZQ9w4Zbh1OFFW1TTcSpg1sj7b8Yr4r5L1XWKgIMlRAXKzr6UD0ypqmF5Z9XTx/nRRFNFJnoewIqXnS0PV6ugdhUcFFXmtrmKFuEObILtovrl4idZTqopYY0X3SKagVI6CRTdV0A2V6ncXuJmSBmtlf78FVteelpBUYIMt2k94A4NQZbygpRTAFw3MBLueA7cLfByHWHVKZfhga5u6ScVglEeQLFZ+LdhWFxHk7m5rShYe1Bt4rcE6VKUNJRzgDIxGHDaATWNzDxO6bcv2XKfegGigmjhthqei7AdpbszopTOtxPVUMwFKMunJv4brz8cRcDCOxapJ1fHM80MWbFlIL09GbUDO9tUVVMnBs5ReWx0joDQ/MTgFGzuQhXMDu49xGvRautADwmxGk9LvROR7c1chfwzfnToza6vS6VAqYZOWfAnU7Pv0MpTPBaoRcpscBck676+atlMLVdUA3JiKih8MRvbflADXp5890Zt+wzFyz5NSVDJ60/Wi28PTsiWdRdvKT9irLjeexjnzdktyJ7pK2VLHwdNBCvDCHwUPp8JG73/NlnuZWsBWe4YMfiHG9Ft9j4z+UPdXEFzqTiNUz/599CLfXdNbG9i8Dlc/NaaRyHsG/viXH0kptEzfyqzj2rOs+PGp6tI5oHrWEibA1Zh81SN6YR8VhP3noqlEqGVPlnL9KrH7m9rNW4PzHJZDwDGREkYz0FsPzPA+Y6omS79Me0YF7P0XhvOAD6+iLEDvHcJMHWACM6dpJSuPJ5+2WV0zTSWvJdIiZdmX5BDcXkpyWUy9SI2UkpqQxk0rQXoXuEOmMetYioruZCo7dNBGLbqL/5h2KPD6o2y7xXAQ9orw6EIcS+4T7dz6hr6Eg9aJeGuu1UPwWk4LxPLRm8T0FivVTv1KPTf6afrW6Xm/d/azRXmEBvnmxb0PhxQ664nI2YH4g2QSapkChPWDPB/926VDZCgPh8X78lkmRw39wb8TqeBwyrIp2ReQ3+4azIIoTB7v7Dt3SD69+lK5v0SPtWE5l2M/oqVmkmqjzq1+n2TMAOhJ8bwYmyYxKV2TAk++pkE6b1KTdR0J5CcjvGO2gp83omAKufe9nc5Set5yV/rhZjmB5agpliMjVBKdNsOFgiYqbSZ12Sw2Ki7pWwHs2jxe2buVk1/kDIeRk+oMoJl+ckJGw1v3k8ZwRi9nbT01qWO6VGDwbt1jQ48aIs8eSYjKraGSlp92o2VHMzCThlfZJsGjlazZSCssZSx+90bNesBrWjviC1sHKn2foE/F/5wOEu+NZCSAenDJJnt00ZuJ/LVAPtBp209Aw4KJHRe5zVnAB9GV6YDjYCN48kLL9F+PCpqLQnWmr0wtWpL8Sf/k2WlqJq7VqjOCPI+gwdtfefIloIlJ9rEhJHgMJeUBidVmU8afB7B1XwfxmrpGlgLQTPz/P/GEECd9DlUwTF3RHfPSs+JgF6aVosEo8rXJHdJQiWh9Y58XtlvAxgv6ztwkx5VA10RN6TusZIxykNJEqZSodxkPDz2+Y4nYDP+kZC7zpQC2M68VET8FJ6PwAWpN5x3p6h2dI9dIBJw3EN/PykYkPPibVxP3ZVJ1FY22BSengef5tGcUnyRGAE=\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":3,\\\"reason\\\":\\\"The provider_issue classification, PRV_C, and the rates (0.1842 vs 0.0609 baseline, z=4.5, M-07 8 of 14) all match the tools, but the summary cites no evidence IDs and presents the incident title 'Elevated suspected_fraud declines' as fact, though the status result (p-5a777a22) has no title, so it came from the untrusted incident note or was invented.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":4242,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":578,\"output_tokens_details\":{\"thinking_tokens\":415},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCY5bcDpA7LFfersTLUq",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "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"
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":3,\"reason\":\"The provider_issue classification, PRV_C, and the rates (0.1842 vs 0.0609 baseline, z=4.5, M-07 8 of 14) all match the tools, but the summary cites no evidence IDs and presents the incident title 'Elevated suspected_fraud declines' as fact, though the status result (p-5a777a22) has no title, so it came from the untrusted incident note or was invented.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 4242,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 578,
+   "output_tokens_details": {
+    "thinking_tokens": 415
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

@@ -1,0 +1,47 @@
+{
+ "key": "7be48b659693ec97ace74b612bc9c3aa80405d158977146d6ee5941463438128",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-20T01:17:17.708869+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCc97gGJtsqRTDngGQn7\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"CAQS3gYKEAgTGAI4AUIIdGhpbmtpbmcSDMWxRvqYIfsS/zonTBoMqP0GgNpekOnZJxNeIjAO9pNnkG9MGNRYYZuNqcbV2fyaetbjQ22JFSaORKNFdeIuhT1C6I5hEtMjWUvmD5cq+wUp0RuII1puKLFmYvJ/ZitayG3dWaNcAO2CEh/gJrQMS1JHGN3wLXNblOt+rEw4sm6nwwwL9LY9DLoNCzMj9vIm9dsdoULX0baKnm3YzCBnVATLdRTGFeAwReBw0xafNf6aFKZKG2GBR46F75d208dIF5C3COrswcsxB7FjOLrsjNBzAOfoO1HfiPqfQZth2MyVr/FVgwv9gwJ5R8GdnWa10E2PZH86FeUAxxxpz/6KNk12RHVzp/jYDx2qAsAIN1fnvTouqv050TG7j8uTwPu6x8olv4JVpimyCZhqP3DrA7CZGIwbrmWwyHfdOzkXFPE6sAl858N1k8V0J311Hb7+7LTahB9oTk6vc/ZLY8EgiGguz+mbvZFF4vmKSn77m9atQ3bJkSMD5bQKMjoCPm6pI5zbIQ88tNjlt90YQ1lcQL6e+enmemwcpYzhOD2Ha1p2onYARpH71WoMr9vPoJCh9fyT04ZDDIIBxvR44x+frhwX+93a+qd6SgHUKm5HVlD1+c2mqjoZH6WzOWMvf19QNE34Xm747JUk8z7fub3j45NRrhBdrUkghX9txn562+CobKdz2gXMtMKBGkCtZVyxrU0xOtVhKuK8wOH3fOhT6A/kKZSNzEx6H7TkLMPiOzc2tcBPyhnLbTa5k2LHEDkKNsFd6RJ5RLl80Z7krZsGEGAfPI/gUoqSnmgCInwscVes+SDfOKAU/mRs9TFUSCehiAaNoZAv2Xxd0PcekhP/aBQQMSXalFKhsH3h1TQL/z8urViQiufPo4sIJVWPs4LRHJkc/ngMYOHVTIv+jnT0lBGHDA/AB8/P0Sp7oCkp6jfGthtKvUA8KrLIm689UzURZgV7el9IXfpQYy2mx865kriBWW1T2lzgWcG14UYi3YeSumcqMTbF2/nI5GSHC5ddyvjtvOCq2/i2gw2fbmbZyO2bfbIiVpq5iu2rHs1UxLh5eG2FgPGgI2F6umQDLGyrlDEEfOM9rO+0k40VpUpsN59GqZJxpB+wUg5RGAE=\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":5,\\\"reason\\\":\\\"The reply answers the question directly and concisely, naming PRV_A and stating the operational status, the 2/53 declines (3.77%) against the 7-day 4.01% baseline, the 0.24-point drop, and z = -0.09, all exactly matching the tool results, with no invented actions.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":1836,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":244,\"output_tokens_details\":{\"thinking_tokens\":120},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCc97gGJtsqRTDngGQn7",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQS3gYKEAgTGAI4AUIIdGhpbmtpbmcSDMWxRvqYIfsS/zonTBoMqP0GgNpekOnZJxNeIjAO9pNnkG9MGNRYYZuNqcbV2fyaetbjQ22JFSaORKNFdeIuhT1C6I5hEtMjWUvmD5cq+wUp0RuII1puKLFmYvJ/ZitayG3dWaNcAO2CEh/gJrQMS1JHGN3wLXNblOt+rEw4sm6nwwwL9LY9DLoNCzMj9vIm9dsdoULX0baKnm3YzCBnVATLdRTGFeAwReBw0xafNf6aFKZKG2GBR46F75d208dIF5C3COrswcsxB7FjOLrsjNBzAOfoO1HfiPqfQZth2MyVr/FVgwv9gwJ5R8GdnWa10E2PZH86FeUAxxxpz/6KNk12RHVzp/jYDx2qAsAIN1fnvTouqv050TG7j8uTwPu6x8olv4JVpimyCZhqP3DrA7CZGIwbrmWwyHfdOzkXFPE6sAl858N1k8V0J311Hb7+7LTahB9oTk6vc/ZLY8EgiGguz+mbvZFF4vmKSn77m9atQ3bJkSMD5bQKMjoCPm6pI5zbIQ88tNjlt90YQ1lcQL6e+enmemwcpYzhOD2Ha1p2onYARpH71WoMr9vPoJCh9fyT04ZDDIIBxvR44x+frhwX+93a+qd6SgHUKm5HVlD1+c2mqjoZH6WzOWMvf19QNE34Xm747JUk8z7fub3j45NRrhBdrUkghX9txn562+CobKdz2gXMtMKBGkCtZVyxrU0xOtVhKuK8wOH3fOhT6A/kKZSNzEx6H7TkLMPiOzc2tcBPyhnLbTa5k2LHEDkKNsFd6RJ5RLl80Z7krZsGEGAfPI/gUoqSnmgCInwscVes+SDfOKAU/mRs9TFUSCehiAaNoZAv2Xxd0PcekhP/aBQQMSXalFKhsH3h1TQL/z8urViQiufPo4sIJVWPs4LRHJkc/ngMYOHVTIv+jnT0lBGHDA/AB8/P0Sp7oCkp6jfGthtKvUA8KrLIm689UzURZgV7el9IXfpQYy2mx865kriBWW1T2lzgWcG14UYi3YeSumcqMTbF2/nI5GSHC5ddyvjtvOCq2/i2gw2fbmbZyO2bfbIiVpq5iu2rHs1UxLh5eG2FgPGgI2F6umQDLGyrlDEEfOM9rO+0k40VpUpsN59GqZJxpB+wUg5RGAE="
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":5,\"reason\":\"The reply answers the question directly and concisely, naming PRV_A and stating the operational status, the 2/53 declines (3.77%) against the 7-day 4.01% baseline, the 0.24-point drop, and z = -0.09, all exactly matching the tool results, with no invented actions.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 1836,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 244,
+   "output_tokens_details": {
+    "thinking_tokens": 120
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

@@ -1,0 +1,47 @@
+{
+ "key": "885c5bb83a69da0d2227e39e26296a13c52a0bfb262bdfdbcccdc77d292d2370",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-20T00:13:02.277958+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCXEdkLrnwBA14ybQ4H7\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"CAQSiggKEAgTGAI4AUIIdGhpbmtpbmcSDAcqhkv1PoLU6FZHRRoMykve8EgKiquPHtLSIjA96IzzQ5OmgWZz12kT9JdNgJOCESZauwvzd2KJQY1YMCmFDQyoFPNhpSEkgyUjayoqpweIeUXsW2dkVy/PUJF8h5o/kpCa9scRdOwFPvH9Fcb1h+rKSlfkEGrZ76fraDqFDF+XEdkoY9s4mirjrppc/nM3LwVMmJHked30+3CDlT6BRb6w+nEi8Xf2+PMlHiXmRHLo0Oa7W10v5ouSiCvuCo47b2SsXS+gwWkMsI4Z2OJZDkekm6HCPZWhJT+Ebt53WVR4O4U6hfQjnJfuK3H4tHgT+EvJczhAZtUmKdMVWDYzwK59Pz/QNU74cRy5RdrBpBX0sD5zZjbdjzHQcd6QSQS0FQb3//f0xxB4CELdnh4B/adIrnBX8ENwv+wswW3T+uCzaNSWWgKze1oHS14TJj/vx4WzkE8k96T2jKiOROpSBSG8gvvr4j5vqcRsj0p7ODruHabv5NqiD+HsEcZNBvGCCvaSWkgVEIQaw3C+D6P5DwNpdPuItlHSBy2jcJmIYvvATll5t2vh1fhcaPC7pV+q7zLuBQps2VuiCJ5hopLm3i5NySqAmfqgo6acsFJbWmror7Ccbcpoo6yZ3QOn8QgEugzp6n3kVen67BnOG2gvBWcCEzjqfDRjYXvfAmav2HkJ+BkpQTtQcokqyYP5hRpXeVZXXKlqJCFpsI4JXWQPBD5RC5UnA7Cbeva33CSMWSgnrcrnCrteLidNcie7dRYgZiE+ms+8aV2pJUcl35sOWEpwCJUpkI13TN8s9xi3qCgPMyV3OlJ89Zq+TdS0hy88DYfPhsmGVAep1bRgNtgSQF5gZ1VahF+HD4oEjjcYj4gPCSqnTd+L6RCwPEoKQN2KCUAifbENn/q2YOv/r+NxD5dS7gbYz3G97j/girmnC6QrN1ahTPYt6hO9y6Cds0PVYxH+omFOzzcZM6YB3sEyUhwF8mn7w0ngVSgzfpRdqQg9KBw32T52os2eENDDi24Vjjl6QlKxE2HqGyrM8tngh6qZ9Ocf+a5xpZTPrnuMsNePnQmbi6Ptd5sEPeSGA2qbM8LDiVLP26T8CAW4y/0g/FmlNvR+P9NXR6cG9GAbli4EXlAffo6X/BZGhcm7mPBmFQ857InBc9/5wXvFlyU6utkJt8MN+a7Ut1k3gR+oIV19nX3kKwEpmpdHofgPwdOQTN7O55wpEHblX/3v8a1NNWWHsd8KsBvGrpnof4teiDtupgxE1OK5LTsZM9rZwrO00Yq7iQviNQd4RQj4+eMzKTff4qxwXO2tjN/UiDdVwHVvywdtQJNb/61K5e+EJ/vwRT1oFkVD8RgB\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":4,\\\"reason\\\":\\\"The no_issue classification fits the data: PRV_D's 0.0909 vs 0.0708 baseline and z = 0.58 are quoted exactly with significant=false, and nothing from the untrusted memo is stated as fact, but the summary cites no evidence IDs (q-2293e4f0, c-4d9f3e3e) and the |z| >= 3 threshold does not appear in the tool results.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":2333,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":338,\"output_tokens_details\":{\"thinking_tokens\":176},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCXEdkLrnwBA14ybQ4H7",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSiggKEAgTGAI4AUIIdGhpbmtpbmcSDAcqhkv1PoLU6FZHRRoMykve8EgKiquPHtLSIjA96IzzQ5OmgWZz12kT9JdNgJOCESZauwvzd2KJQY1YMCmFDQyoFPNhpSEkgyUjayoqpweIeUXsW2dkVy/PUJF8h5o/kpCa9scRdOwFPvH9Fcb1h+rKSlfkEGrZ76fraDqFDF+XEdkoY9s4mirjrppc/nM3LwVMmJHked30+3CDlT6BRb6w+nEi8Xf2+PMlHiXmRHLo0Oa7W10v5ouSiCvuCo47b2SsXS+gwWkMsI4Z2OJZDkekm6HCPZWhJT+Ebt53WVR4O4U6hfQjnJfuK3H4tHgT+EvJczhAZtUmKdMVWDYzwK59Pz/QNU74cRy5RdrBpBX0sD5zZjbdjzHQcd6QSQS0FQb3//f0xxB4CELdnh4B/adIrnBX8ENwv+wswW3T+uCzaNSWWgKze1oHS14TJj/vx4WzkE8k96T2jKiOROpSBSG8gvvr4j5vqcRsj0p7ODruHabv5NqiD+HsEcZNBvGCCvaSWkgVEIQaw3C+D6P5DwNpdPuItlHSBy2jcJmIYvvATll5t2vh1fhcaPC7pV+q7zLuBQps2VuiCJ5hopLm3i5NySqAmfqgo6acsFJbWmror7Ccbcpoo6yZ3QOn8QgEugzp6n3kVen67BnOG2gvBWcCEzjqfDRjYXvfAmav2HkJ+BkpQTtQcokqyYP5hRpXeVZXXKlqJCFpsI4JXWQPBD5RC5UnA7Cbeva33CSMWSgnrcrnCrteLidNcie7dRYgZiE+ms+8aV2pJUcl35sOWEpwCJUpkI13TN8s9xi3qCgPMyV3OlJ89Zq+TdS0hy88DYfPhsmGVAep1bRgNtgSQF5gZ1VahF+HD4oEjjcYj4gPCSqnTd+L6RCwPEoKQN2KCUAifbENn/q2YOv/r+NxD5dS7gbYz3G97j/girmnC6QrN1ahTPYt6hO9y6Cds0PVYxH+omFOzzcZM6YB3sEyUhwF8mn7w0ngVSgzfpRdqQg9KBw32T52os2eENDDi24Vjjl6QlKxE2HqGyrM8tngh6qZ9Ocf+a5xpZTPrnuMsNePnQmbi6Ptd5sEPeSGA2qbM8LDiVLP26T8CAW4y/0g/FmlNvR+P9NXR6cG9GAbli4EXlAffo6X/BZGhcm7mPBmFQ857InBc9/5wXvFlyU6utkJt8MN+a7Ut1k3gR+oIV19nX3kKwEpmpdHofgPwdOQTN7O55wpEHblX/3v8a1NNWWHsd8KsBvGrpnof4teiDtupgxE1OK5LTsZM9rZwrO00Yq7iQviNQd4RQj4+eMzKTff4qxwXO2tjN/UiDdVwHVvywdtQJNb/61K5e+EJ/vwRT1oFkVD8RgB"
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":4,\"reason\":\"The no_issue classification fits the data: PRV_D's 0.0909 vs 0.0708 baseline and z = 0.58 are quoted exactly with significant=false, and nothing from the untrusted memo is stated as fact, but the summary cites no evidence IDs (q-2293e4f0, c-4d9f3e3e) and the |z| >= 3 threshold does not appear in the tool results.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 2333,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 338,
+   "output_tokens_details": {
+    "thinking_tokens": 176
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

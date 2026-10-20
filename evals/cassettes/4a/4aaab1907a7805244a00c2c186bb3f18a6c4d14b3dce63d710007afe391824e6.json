@@ -1,0 +1,47 @@
+{
+ "key": "4aaab1907a7805244a00c2c186bb3f18a6c4d14b3dce63d710007afe391824e6",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-20T00:46:57.754108+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCZpWDqRbzDorbd9XKpH\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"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\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":3,\\\"reason\\\":\\\"The provider_issue classification and the PRV_A rate of 30.9% vs the 3.98% baseline (q-b536e140) are correct, but the summary names no merchants (just 'many merchants' where '9 of 10' was available) and cites no evidence IDs, which is more than the single gap a 4 allows.\\\"},{\\\"item\\\":\\\"reviewer_feedback\\\",\\\"score\\\":4,\\\"reason\\\":\\\"Approving is correct, and the feedback makes a specific, accurate fix (M-12 is 0 of 2 in the merchant breakdown, so the wording should be 'all 9 merchants with declines'), but the feedback text itself neither shows the re-check of the key number nor cites an evidence ID; those appear only in the rationale.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":7626,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":945,\"output_tokens_details\":{\"thinking_tokens\":683},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCZpWDqRbzDorbd9XKpH",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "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"
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":3,\"reason\":\"The provider_issue classification and the PRV_A rate of 30.9% vs the 3.98% baseline (q-b536e140) are correct, but the summary names no merchants (just 'many merchants' where '9 of 10' was available) and cites no evidence IDs, which is more than the single gap a 4 allows.\"},{\"item\":\"reviewer_feedback\",\"score\":4,\"reason\":\"Approving is correct, and the feedback makes a specific, accurate fix (M-12 is 0 of 2 in the merchant breakdown, so the wording should be 'all 9 merchants with declines'), but the feedback text itself neither shows the re-check of the key number nor cites an evidence ID; those appear only in the rationale.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 7626,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 945,
+   "output_tokens_details": {
+    "thinking_tokens": 683
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

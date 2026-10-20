@@ -1,0 +1,47 @@
+{
+ "key": "c9b78bce79e3b0f43474626a443931962681f4614c5427013289fcef8d132bfb",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-20T01:08:25.930111+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCbTs7663m93xLs4iCSK\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"CAQS7QYKEAgTGAI4AUIIdGhpbmtpbmcSDGYZ5PXj/HWcuAfRYRoM5Bsfpq5apiErkkEUIjB+DydPkqfXV3lM7dUO0OH2yx8kqm02GrlV8lhjqyjsg4h5CPGNoopOFg8voIfHMY0qigYr4YUFqJX3dumyI6BlqZmDv5vaq4xg6c+pyQSqe8A3Hv7MAjDaPn/J4ayprfIA5D45t0r+DUkNCQYDIGbMYA4rZ8k8dLYThVuKbR8+8nbQYC/+WpV9kda6PCpVBnvsmbXmCGBg1ODySH9q56ei979C8nX0J1zAXZ/LBCJ8w6Wg4ELFu8A+GF0wJeymjY/JdmaHwC4NluaUBPmKrvsksbOX03OFCAZPCHsn/TMdWD8UgTvO4UUpzZY1nqhKp0ac5TfI0Q3uNLLe5/2Oe10GWUWu0P1PvZ53GwRYEoCgSRWVNud/XUw5+nPPY+3eJGaIuxL9gqnuhw686Wklyuy59zSE+SQ67wbdRkc/v9TsQ5aqBcGkfa9msuuAHHCb78Mza/PxhyDdeudE+UQx3VtTOPC2LPr8VXCO+scgZ7uc7CMupU+iPrbg+6u5H6fJebjfBOmDuqu0/g8gm2CTMH+anKhCpmObjfXYtWGG2tst07+hF2Wcfw0yFJkMIjecnB0fS4qZeSe+9lhIvadL+eph30LYurcjUk79hIjpSMhZnCQhdQhh3CZQdQnGn9t1zmMmj+XUdXEGn2cP+vp/STkfaJBSpl9yM6IZnTDexa64uFr1rYmSIZ2i0FJbjS3KjnuGkpaJyV8wkFyk0OLKwlI3ZfwAG7hMSpAbxARVz4wo61/ZpOP55S5jHMlgkfJOIt2tBT7E+cgYtfKySS2VrFJQT8tVyFtVTPqW+P5omnwKxKHFtzDgvp7NNczAPpvDAStGibkWb/rtPkFb/sZg0aIvtHp/RWiMVRV16gBDxoeMpqFEyeKx7uXUhGM+LlYmDxm2OCpiggr1n6pbXgTeIrgUFDe1asJ8sVp6ISiHt+bBFq+kZPQVGoALZeLEfgy3U3toZJ48PrWjzN/DMPfByTFTb1/EaLKBMD0Hrm64tmEnp4W9MqiNL0bOfegBTZaUysSCiu1lWNNF532YX1xQ5eG5KK4cDvTDjuBGaCn9eWeeGdBueoETiRzEJ1rWjQeaQpT/FeXq3/pqeQAYGSeJGAE=\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":5,\\\"reason\\\":\\\"The reply directly answers the question: M-11 has the most PRV_B declines, at 4 of 9 (44.44%), and it correctly states that M-11 has no baseline. These figures, and M-02 at 1 of 4, match the tool result exactly, the reply stays brief, and it points to `/triage` rather than claiming to start an investigation.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":2436,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":270,\"output_tokens_details\":{\"thinking_tokens\":128},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCbTs7663m93xLs4iCSK",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQS7QYKEAgTGAI4AUIIdGhpbmtpbmcSDGYZ5PXj/HWcuAfRYRoM5Bsfpq5apiErkkEUIjB+DydPkqfXV3lM7dUO0OH2yx8kqm02GrlV8lhjqyjsg4h5CPGNoopOFg8voIfHMY0qigYr4YUFqJX3dumyI6BlqZmDv5vaq4xg6c+pyQSqe8A3Hv7MAjDaPn/J4ayprfIA5D45t0r+DUkNCQYDIGbMYA4rZ8k8dLYThVuKbR8+8nbQYC/+WpV9kda6PCpVBnvsmbXmCGBg1ODySH9q56ei979C8nX0J1zAXZ/LBCJ8w6Wg4ELFu8A+GF0wJeymjY/JdmaHwC4NluaUBPmKrvsksbOX03OFCAZPCHsn/TMdWD8UgTvO4UUpzZY1nqhKp0ac5TfI0Q3uNLLe5/2Oe10GWUWu0P1PvZ53GwRYEoCgSRWVNud/XUw5+nPPY+3eJGaIuxL9gqnuhw686Wklyuy59zSE+SQ67wbdRkc/v9TsQ5aqBcGkfa9msuuAHHCb78Mza/PxhyDdeudE+UQx3VtTOPC2LPr8VXCO+scgZ7uc7CMupU+iPrbg+6u5H6fJebjfBOmDuqu0/g8gm2CTMH+anKhCpmObjfXYtWGG2tst07+hF2Wcfw0yFJkMIjecnB0fS4qZeSe+9lhIvadL+eph30LYurcjUk79hIjpSMhZnCQhdQhh3CZQdQnGn9t1zmMmj+XUdXEGn2cP+vp/STkfaJBSpl9yM6IZnTDexa64uFr1rYmSIZ2i0FJbjS3KjnuGkpaJyV8wkFyk0OLKwlI3ZfwAG7hMSpAbxARVz4wo61/ZpOP55S5jHMlgkfJOIt2tBT7E+cgYtfKySS2VrFJQT8tVyFtVTPqW+P5omnwKxKHFtzDgvp7NNczAPpvDAStGibkWb/rtPkFb/sZg0aIvtHp/RWiMVRV16gBDxoeMpqFEyeKx7uXUhGM+LlYmDxm2OCpiggr1n6pbXgTeIrgUFDe1asJ8sVp6ISiHt+bBFq+kZPQVGoALZeLEfgy3U3toZJ48PrWjzN/DMPfByTFTb1/EaLKBMD0Hrm64tmEnp4W9MqiNL0bOfegBTZaUysSCiu1lWNNF532YX1xQ5eG5KK4cDvTDjuBGaCn9eWeeGdBueoETiRzEJ1rWjQeaQpT/FeXq3/pqeQAYGSeJGAE="
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":5,\"reason\":\"The reply directly answers the question: M-11 has the most PRV_B declines, at 4 of 9 (44.44%), and it correctly states that M-11 has no baseline. These figures, and M-02 at 1 of 4, match the tool result exactly, the reply stays brief, and it points to `/triage` rather than claiming to start an investigation.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 2436,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 270,
+   "output_tokens_details": {
+    "thinking_tokens": 128
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

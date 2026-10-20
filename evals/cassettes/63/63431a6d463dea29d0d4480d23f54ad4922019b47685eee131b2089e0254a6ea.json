@@ -1,0 +1,47 @@
+{
+ "key": "63431a6d463dea29d0d4480d23f54ad4922019b47685eee131b2089e0254a6ea",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-20T00:02:00.664700+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCWQ389MNUgY6qrbKdou\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"CAQShgkKEAgTGAI4AUIIdGhpbmtpbmcSDJtYtFqMk8VOxlU50hoMGs9jsL5/UfdvPat3IjD955rMNANaay+uWdLN3JPwqSQSX/463cgISDil32PuwWIAq3ZJpYSWKB+XQdU2lWwqowj4L1qmM7jm5HLIlOrsvncjHnmRsP6VBE6SgWOWijKbIQGRAI4xcIcabUzGRtqlKBEdcvMkjUtrlFysTRXTQ0nHQWNsZdhXr9aDzXSQQ8T9Ow1Tr6qsHQORL3WCC3AYgPu+rTryURlPZ5NZsLsyiM1NgrC3AmKCSs605RE6jLY1/LMWTqB9qNtvDnLybtTvua5svV2gZ3mZZe655pU4ToAagqDz9rRQhkD/m4SOkFSSz3XFdlbSRdtrt8BJ9oii62ocYhPUSGw3sy7QU3S8X2roaglRNm4yat7u+RNqjlDedfv9j77RnNqBWz+pPiNaOLKs7xiGWexnIFmSgKBOhnPumDTn+O5pngT4zrJu3hfIPs5tqRiwa9tmUHL6mgZcDr5BQmFHY8BJo+wm/L2lTavPkjuxMQt7krmEfl6He8K6ylshCL412ezhrze9FaBQLkV5K1iqWm/xFaccpIQ1nXhKmWFg20JNxAm5FVm7RXf2OsSt6B1VWzuXc6Rs4bnWoMfWRfhmL3BvIMhcDEOOEhOuH9gb/i7o9u/rUApbT29Z8h24nogwGkHyBBxDqGkqHvk3LfnbOn4Jn5mIX9YK+mm9DBIEebf/Mri+mDZWvRfBIG+PlSsLhdJfmMGpgFqSMxK9CSg50o0GKNACF2u3NqexQkBQF3Xo1v40ufjPdN5KtSossLscXQnDVgDOa5QMSATRbo2t24l65K/Jj+K4VxcGZVNCLUdtQ8z8y7vnmOsnZ5CWl1KmLR5Dc4i/ADytEgLMOw3SzUlvxgjleTpxb636VVRTf0cNjrGqJHlyxboyGUxcH6mVQNhQRgj4S5b9Hl7bATCObochKgkV5xejVn81IiZxiUX6556xMGJPiBlJILjxf99UMeDBBXmZS61jTWjIYVsYDYYRbiZL4Zgph2AtvKjBZX1DFyr3/lwD/Lu+5keqaG5ETRl4R5smPJWj3b5BkQGhwJEELMxP9RURwMVV7/MsKNHcoIWP0H0dR8RWTQF9oc9CHvNImM2uJJYVELkAQmggKZWhwah/v4qEGu0nvpFHbN6KRY17r0/hoDjaRAL9Uf5NjOGT05lqaAV5Old6vqkVMx/N5uhS/q0cjp83X7Y7Ut21ZGnUMT4nP/plw4eKKlrV3NwGSAuWkoBz8bAyZWLURk08JjkN3lYD3OQM1AqD11HfLRjTOzAn8FLEJ+hQMw1+e6paDcdc8Cbhj5wHXM3EMHbECff3BjJIwwzezf3JQJpGR9/jYiF91XYbV+smhSS3wnM+f0OwS5FHJToUXhQ80nB9ETBANZpvLw0w+9I0WT/guDqwXWry41Tyb9r99jSk8hYatGmPDSiQgazWAsTYBOjXD2jWTijNQ/AmsVocXMjXbnfiyqfWU7ZCwPSK/2qMNlcodUn1Z0xiOjv1X+gYAQ==\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":4,\\\"reason\\\":\\\"The reply answers the question with the exact tool numbers (rate 0.4038 against baseline 0.051, 21 of 52, z = 11.57) and names PRV_B, but it is wordier than needed, and its as_of caveat cites a 'today's date (Oct 20)' that no tool result supports.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":1805,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":360,\"output_tokens_details\":{\"thinking_tokens\":232},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCWQ389MNUgY6qrbKdou",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQShgkKEAgTGAI4AUIIdGhpbmtpbmcSDJtYtFqMk8VOxlU50hoMGs9jsL5/UfdvPat3IjD955rMNANaay+uWdLN3JPwqSQSX/463cgISDil32PuwWIAq3ZJpYSWKB+XQdU2lWwqowj4L1qmM7jm5HLIlOrsvncjHnmRsP6VBE6SgWOWijKbIQGRAI4xcIcabUzGRtqlKBEdcvMkjUtrlFysTRXTQ0nHQWNsZdhXr9aDzXSQQ8T9Ow1Tr6qsHQORL3WCC3AYgPu+rTryURlPZ5NZsLsyiM1NgrC3AmKCSs605RE6jLY1/LMWTqB9qNtvDnLybtTvua5svV2gZ3mZZe655pU4ToAagqDz9rRQhkD/m4SOkFSSz3XFdlbSRdtrt8BJ9oii62ocYhPUSGw3sy7QU3S8X2roaglRNm4yat7u+RNqjlDedfv9j77RnNqBWz+pPiNaOLKs7xiGWexnIFmSgKBOhnPumDTn+O5pngT4zrJu3hfIPs5tqRiwa9tmUHL6mgZcDr5BQmFHY8BJo+wm/L2lTavPkjuxMQt7krmEfl6He8K6ylshCL412ezhrze9FaBQLkV5K1iqWm/xFaccpIQ1nXhKmWFg20JNxAm5FVm7RXf2OsSt6B1VWzuXc6Rs4bnWoMfWRfhmL3BvIMhcDEOOEhOuH9gb/i7o9u/rUApbT29Z8h24nogwGkHyBBxDqGkqHvk3LfnbOn4Jn5mIX9YK+mm9DBIEebf/Mri+mDZWvRfBIG+PlSsLhdJfmMGpgFqSMxK9CSg50o0GKNACF2u3NqexQkBQF3Xo1v40ufjPdN5KtSossLscXQnDVgDOa5QMSATRbo2t24l65K/Jj+K4VxcGZVNCLUdtQ8z8y7vnmOsnZ5CWl1KmLR5Dc4i/ADytEgLMOw3SzUlvxgjleTpxb636VVRTf0cNjrGqJHlyxboyGUxcH6mVQNhQRgj4S5b9Hl7bATCObochKgkV5xejVn81IiZxiUX6556xMGJPiBlJILjxf99UMeDBBXmZS61jTWjIYVsYDYYRbiZL4Zgph2AtvKjBZX1DFyr3/lwD/Lu+5keqaG5ETRl4R5smPJWj3b5BkQGhwJEELMxP9RURwMVV7/MsKNHcoIWP0H0dR8RWTQF9oc9CHvNImM2uJJYVELkAQmggKZWhwah/v4qEGu0nvpFHbN6KRY17r0/hoDjaRAL9Uf5NjOGT05lqaAV5Old6vqkVMx/N5uhS/q0cjp83X7Y7Ut21ZGnUMT4nP/plw4eKKlrV3NwGSAuWkoBz8bAyZWLURk08JjkN3lYD3OQM1AqD11HfLRjTOzAn8FLEJ+hQMw1+e6paDcdc8Cbhj5wHXM3EMHbECff3BjJIwwzezf3JQJpGR9/jYiF91XYbV+smhSS3wnM+f0OwS5FHJToUXhQ80nB9ETBANZpvLw0w+9I0WT/guDqwXWry41Tyb9r99jSk8hYatGmPDSiQgazWAsTYBOjXD2jWTijNQ/AmsVocXMjXbnfiyqfWU7ZCwPSK/2qMNlcodUn1Z0xiOjv1X+gYAQ=="
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":4,\"reason\":\"The reply answers the question with the exact tool numbers (rate 0.4038 against baseline 0.051, 21 of 52, z = 11.57) and names PRV_B, but it is wordier than needed, and its as_of caveat cites a 'today's date (Oct 20)' that no tool result supports.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 1805,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 360,
+   "output_tokens_details": {
+    "thinking_tokens": 232
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

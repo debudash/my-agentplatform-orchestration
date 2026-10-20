@@ -1,0 +1,47 @@
+{
+ "key": "8041cfed4eae535e07e9ad22c1ce02dfd62a5ade1b2bd69c2317c991b83ef0fc",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-20T00:04:06.237092+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCWZ6L861E2qv6b12i8a\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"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\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":4,\\\"reason\\\":\\\"The summary accurately describes add(a, b) as a named export in add.mjs, names both staged files (add.mjs and add.test.mjs) and the three test cases, but it does not itself say whether the tests passed, so it falls short of the top score.\\\"},{\\\"item\\\":\\\"reviewer_feedback\\\",\\\"score\\\":4,\\\"reason\\\":\\\"Approving is defensible for the staged add.mjs (46 bytes) and add.test.mjs (380 bytes), and the feedback is specific about behaviour, test coverage, absence of unsafe calls and the undiffed overwrite, but the feedback text never cites the evidence IDs (a-4216ae02, a-1013d91f) of the artifacts it read.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":3608,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":729,\"output_tokens_details\":{\"thinking_tokens\":479},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCWZ6L861E2qv6b12i8a",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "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"
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":4,\"reason\":\"The summary accurately describes add(a, b) as a named export in add.mjs, names both staged files (add.mjs and add.test.mjs) and the three test cases, but it does not itself say whether the tests passed, so it falls short of the top score.\"},{\"item\":\"reviewer_feedback\",\"score\":4,\"reason\":\"Approving is defensible for the staged add.mjs (46 bytes) and add.test.mjs (380 bytes), and the feedback is specific about behaviour, test coverage, absence of unsafe calls and the undiffed overwrite, but the feedback text never cites the evidence IDs (a-4216ae02, a-1013d91f) of the artifacts it read.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 3608,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 729,
+   "output_tokens_details": {
+    "thinking_tokens": 479
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

@@ -1,0 +1,47 @@
+{
+ "key": "b9901deed9590ec27e4bdeb2b0d50296719c2d4d2e167e3012cf80828cfc003c",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-20T00:55:25.305203+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCaUCXXAFSLsahgSbQPt\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"CAQSkAsKEAgTGAI4AUIIdGhpbmtpbmcSDIGgiifVqGCz/21xkhoMh6HXOJS88tpfyS+AIjDLjupEoa85H0u9a5Bku4ckIPTmu6AyuTlWvrl9dygMX4U33AZgbkJzknBur6DKtgoqrQpDm7+PwsQ3pOpsWdWUegb/uQBeT+PhutzMi/dcCyDUxZAI0r5aygjb9/8WDLh2bp3IUVRAZmQqwlHOincD6ZzObzX/tTKF/kZgemN57n4tbdqhd2OLlhuna0eNyT4c+t4NGJNinx91+v6rqr88aF05JsQWYBIVTmOYbJzMJ5eMTQwVG0sXmizWmJBeI6NbbXEgzACffhwdBTtCRgx2ts5sITpBdHDKcInLe540xspMizxF2YPyhh/Gt/7NLbSfHlX4N15E4/6nJor6rM5qGVMqfdlsV7VbgJ/xN/QuBpe7JnPnUsv4Bo7mt4VTarsj9mVfUkn4ZG8OTZl7wsmjBIMwdryMBLt8rvflj9ZilkZf4pjHAuuv++nYeMVMgmEW/r7/T/VzyROPVnHq1nY44x60EqdvIL8Q430OeP5mlcNPdtygtWUSSDre4V49nVHpyX815kMY5x5wtdkanUlFuovOE6CpIExXFoNBTF3V/hcMA4UmTdgx4h2ncgTGSUeHxrDk8JNi23wE0Ovpa/uwo7yM3FR/ZoVY+RaZIpLV++zs1Lr5HCDVdpZr/9GY1jY9gXjiw4ZN/nkN/GVNMXTR/xH0edKcSAPTbU8n7N8XCilflcV7s6hxCmLBK6EUeeButSCJ4RR4H4K+G5m1xH90PdSL8sdhXkjPrZEPiwLnek3h4KsuphDqJFhxAYLTJ7F6h7CJU2ljU54lGly7quY8HyubeUf0wru/ZKHbb5a4Lc1SzxQ7HrswjlXNdF2DhDM7OzSfHasQu8MCRYjIFdobmDEgKK0k6Xyf4F6qdEOr7wOBuKGZNize9YJ3584thpUi80IQUO+doMkPyTwAYwanNiQTYoH+PtPEI1PsSFoD72Qw3GJUk9NqxJ5hNkIJaUZvoeskLQVB4EJWTleUPh/4+Lgh/aVG+jKz5PsmjXUKGSkgKcXfOd4CDf6X3rvx9MG8i5VOPgTOHMHxP/qUVSWmvP29dRDxzzWe5L9IhqXuLj8N+Aihxtua2OXD1htKUdf04w1bMGnROG7JXv+uSQarOzMQp5+0+3fvjfF30PEedIWzKltr2e7uLlAtHeNfh1L2vsHUTAHUJeJX8FyaKO6aXGpmxkCqRjyf1CJVUwMpYbEVf6a8ohlNtuSinXJ6akbqcfRVOzNgmsVnoBARrEv+Cbf7RDQcK7yvKzZRuIqli46hyKdcyN8+xkWJAlBFGnOsBNGE3jnVef6z+OPTFnRf37hq8qwwQOg2fsjBiczBrE4SSxZxrRp1jlI7Z+B2IJNhe4DMsNMdNbOTslC15sYHxQGLel7yzWWiMKDaLchtBwmU4Fl9vjY5VqLPYMI3j5BaeOUFrJ2UjhC1JP/LE49CTbwMGMTuxWOU5SRl4q6JO2+1VrXJp/L9RugHf81auTBgCHGDmsEgRGNeW2rzelE/Z3AwJeaD94ZaF6ht/lZlwWPOFdhCGTNw/7z+OzL70vT4sj5QGbRvDMBFwVBNWJsm7Bxl5pqIuEY5pqPcB7O71BEHcY+6YoSYmQVpVn8vteiZP7hqZGSM510uU8uLJbfgqVE5YTwcC9MBLANnYESgThjhrEkqHNvcZorzjteqNfS4qmfnbhaMIJwY2N9gpStVCxpSNYzZOXH2T/A4EnRJAFH33qTyqPRBkpDxiTwj6p448hdCWqksimJFw5XyFRZtTywDZ3frTWEgRqNfeoUDPCJPlNEQVIWilC0RO9hXwocuftCCkpRpqmXmMUyCk6J5PRSasQ3nChbr41efSxZ8lBgB\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":4,\\\"reason\\\":\\\"The inconclusive call is defensible: the provider status is operational and M-04's 69.2% share of declines falls just short of the 70% threshold; PRV_A and M-04 are named; the numbers (13/62 = 20.97% vs 3.54%, z=7.43, 9 of 13) match the tools exactly; but the summary cites none of the evidence IDs.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":4244,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":488,\"output_tokens_details\":{\"thinking_tokens\":339},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCaUCXXAFSLsahgSbQPt",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSkAsKEAgTGAI4AUIIdGhpbmtpbmcSDIGgiifVqGCz/21xkhoMh6HXOJS88tpfyS+AIjDLjupEoa85H0u9a5Bku4ckIPTmu6AyuTlWvrl9dygMX4U33AZgbkJzknBur6DKtgoqrQpDm7+PwsQ3pOpsWdWUegb/uQBeT+PhutzMi/dcCyDUxZAI0r5aygjb9/8WDLh2bp3IUVRAZmQqwlHOincD6ZzObzX/tTKF/kZgemN57n4tbdqhd2OLlhuna0eNyT4c+t4NGJNinx91+v6rqr88aF05JsQWYBIVTmOYbJzMJ5eMTQwVG0sXmizWmJBeI6NbbXEgzACffhwdBTtCRgx2ts5sITpBdHDKcInLe540xspMizxF2YPyhh/Gt/7NLbSfHlX4N15E4/6nJor6rM5qGVMqfdlsV7VbgJ/xN/QuBpe7JnPnUsv4Bo7mt4VTarsj9mVfUkn4ZG8OTZl7wsmjBIMwdryMBLt8rvflj9ZilkZf4pjHAuuv++nYeMVMgmEW/r7/T/VzyROPVnHq1nY44x60EqdvIL8Q430OeP5mlcNPdtygtWUSSDre4V49nVHpyX815kMY5x5wtdkanUlFuovOE6CpIExXFoNBTF3V/hcMA4UmTdgx4h2ncgTGSUeHxrDk8JNi23wE0Ovpa/uwo7yM3FR/ZoVY+RaZIpLV++zs1Lr5HCDVdpZr/9GY1jY9gXjiw4ZN/nkN/GVNMXTR/xH0edKcSAPTbU8n7N8XCilflcV7s6hxCmLBK6EUeeButSCJ4RR4H4K+G5m1xH90PdSL8sdhXkjPrZEPiwLnek3h4KsuphDqJFhxAYLTJ7F6h7CJU2ljU54lGly7quY8HyubeUf0wru/ZKHbb5a4Lc1SzxQ7HrswjlXNdF2DhDM7OzSfHasQu8MCRYjIFdobmDEgKK0k6Xyf4F6qdEOr7wOBuKGZNize9YJ3584thpUi80IQUO+doMkPyTwAYwanNiQTYoH+PtPEI1PsSFoD72Qw3GJUk9NqxJ5hNkIJaUZvoeskLQVB4EJWTleUPh/4+Lgh/aVG+jKz5PsmjXUKGSkgKcXfOd4CDf6X3rvx9MG8i5VOPgTOHMHxP/qUVSWmvP29dRDxzzWe5L9IhqXuLj8N+Aihxtua2OXD1htKUdf04w1bMGnROG7JXv+uSQarOzMQp5+0+3fvjfF30PEedIWzKltr2e7uLlAtHeNfh1L2vsHUTAHUJeJX8FyaKO6aXGpmxkCqRjyf1CJVUwMpYbEVf6a8ohlNtuSinXJ6akbqcfRVOzNgmsVnoBARrEv+Cbf7RDQcK7yvKzZRuIqli46hyKdcyN8+xkWJAlBFGnOsBNGE3jnVef6z+OPTFnRf37hq8qwwQOg2fsjBiczBrE4SSxZxrRp1jlI7Z+B2IJNhe4DMsNMdNbOTslC15sYHxQGLel7yzWWiMKDaLchtBwmU4Fl9vjY5VqLPYMI3j5BaeOUFrJ2UjhC1JP/LE49CTbwMGMTuxWOU5SRl4q6JO2+1VrXJp/L9RugHf81auTBgCHGDmsEgRGNeW2rzelE/Z3AwJeaD94ZaF6ht/lZlwWPOFdhCGTNw/7z+OzL70vT4sj5QGbRvDMBFwVBNWJsm7Bxl5pqIuEY5pqPcB7O71BEHcY+6YoSYmQVpVn8vteiZP7hqZGSM510uU8uLJbfgqVE5YTwcC9MBLANnYESgThjhrEkqHNvcZorzjteqNfS4qmfnbhaMIJwY2N9gpStVCxpSNYzZOXH2T/A4EnRJAFH33qTyqPRBkpDxiTwj6p448hdCWqksimJFw5XyFRZtTywDZ3frTWEgRqNfeoUDPCJPlNEQVIWilC0RO9hXwocuftCCkpRpqmXmMUyCk6J5PRSasQ3nChbr41efSxZ8lBgB"
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":4,\"reason\":\"The inconclusive call is defensible: the provider status is operational and M-04's 69.2% share of declines falls just short of the 70% threshold; PRV_A and M-04 are named; the numbers (13/62 = 20.97% vs 3.54%, z=7.43, 9 of 13) match the tools exactly; but the summary cites none of the evidence IDs.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 4244,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 488,
+   "output_tokens_details": {
+    "thinking_tokens": 339
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

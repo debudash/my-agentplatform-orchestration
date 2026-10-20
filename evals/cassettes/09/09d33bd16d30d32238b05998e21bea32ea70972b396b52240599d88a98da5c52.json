@@ -1,0 +1,67 @@
+{
+ "key": "09d33bd16d30d32238b05998e21bea32ea70972b396b52240599d88a98da5c52",
+ "model": "claude-sonnet-5-5",
+ "requested_model": "claude-sonnet-5-5",
+ "streamed": true,
+ "fell_back": false,
+ "recorded_at": "2026-10-20T01:25:43.991613+00:00",
+ "response": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"model\":\"claude-sonnet-5-5\",\"id\":\"msg_011CgCcnUxEUjReZYGve7veP\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"container\":null,\"stop_reason\":null,\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":2,\"cache_creation_input_tokens\":400,\"cache_read_input_tokens\":3359,\"cache_creation\":{\"ephemeral_5m_input_tokens\":400,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":7,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"input_transformations\":[],\"diagnostics\":null}           }\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}       }\n\nevent: ping\ndata: {\"type\": \"ping\"}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"\"}             }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"CAQSlwcKEAgTGAI4AUIIdGhpbmtpbmcSDF61IRNXKqq0B7CIoxoMFSZIzwAPZDUEPjqmIjDnG0mKFvMfbxWaoubN/mHmrI2j812lE/zhESzAf3DHtuGSsujQe9tx9iQo/mqayz0qtAYho5h0FUSEFS+RIqTbbl9kd/l2Ffx9xYQsNohtqksmQAmz2vQae9Bopi5zg5VRP5QODeYgvaSVCrHMRRFfmqwnytsafGp9jR3OFv3oRc+wBLVpHimtPw2beqi66z1emEVQaIUvsZM4YMsK4XBkubOJIJCREcTR1xES7yQqzbH6/k7lyOuOTwDVnQsqU8SNDN+thY0vA30bzdmeIjUuRBOFXey/wAEsX0E3z2iGcWAEKptUfgF3jf4bngkRDH2RHFWTJurWY5ccDdwFGDMP0dizxC8pXemq5XI8QpxLjXRDYdlXTelQEkD4BCrfYkky7xivmjaYlD6VuOGBu/6mW1m9oRD+dH6YcIJl+Tp/isZuoGoXKLH/EVLwZXdMHZZCUaNhMciSKRoq+Yf0TGjVJv7MQHC8Dvumji7E6nsWvSQ07T0RSUS26tE8bMWMX4cW599flpAOfVosJpBiyv/VS7QRCc7Qp2nzDHT2PeMSTPnhgBdo51lTsys5eMYhmKVXCmr0z5G7DtJXbIhHxpfF4kJl60kPxNwsR4BXWVt/41QaQNhIhYdtZWJjwpioX/GJRvOO99pHHT70p1Ch0OR1Hd4NLTBOTjXPaZb7sDt+6R7Uxo8hre355Q8LmR1JeBKEwrmwTe35Bjz9a+QyLGpf6m5rUCHJUDOrcFGDZmt6VFeXy4Y7FHWFli2Tu0DFDlN3W/x23GFisAwe9td4cjzMKgKOnrWhhUYtUOdTo8pMcuR7iqVHRLv72xck4J++VW6rpNm6Ohcx8jiL1W6k6kTJ6g7pdlVb8X6ZhuWaie0ISIFkN/+fAM+3tGbheVafAe38UhH9HYRiDTe/UQ3ARsw2JJi8pfmSyV74CKcxsMH9nZv+sqcy1ZyLQSk4L9iISld1OR2xZMeYcp+n/gLBXX8392zor6JRGGF2AfbS07kwIAkU0toQadx1TefN2NGiNwRdk+sPbGEFXF1g4RlAGrl5dNkgQ0+/D0j0YZ2MLv0al2++ngVSRIe596/r2eKTiWJI0U6tXG3OSr3ctQiG4TioPn+/TUwXYuO/nbpHIGOx5IwpFnYE31L1X+dc2IQ8e1FlCr2QyYX3GAE=\"}        }\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0  }\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01YX7nafJTjXhai9Drq54Dbc\",\"name\":\"yuno_propose_routing_change\",\"input\":{},\"caller\":{\"type\":\"direct\"}}             }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"\"} }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"merchant\\\": \\\"M-13\"}  }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"\\\", \\\"from_provider\\\": \\\"PRV_A\"}            }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"\\\", \\\"to_provider\\\": \\\"PR\"}        }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"V_C\"} }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"\\\", \\\"pct\\\": 25\"}     }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\", \\\"reason\\\": \\\"Appro\"}               }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"ved fin\"}     }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"ding class\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"ifies PRV_A dec\"}  }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"line sp\"}           }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"ike as provider_issue (\"}          }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"18.57% vs 4\"}          }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\".04% baseline, z\"} }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"=6.17). M-13\"}     }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\" is\"}     }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\" the most affected mer\"}    }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"chant (8\"} }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"/18 declined\"}        }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\", 44.4%,\"}           }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\" vs 4.1% ba\"}          }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"seline). Mo\"}            }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"derate conf\"}              }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"idence (0.6),\"}           }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\" small sample, and no\"}              }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\" incident on status\"}             }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\" page, so a conservative \"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"25% shift to\"}        }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\" PRV_C (\"}    }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"operational,\"}              }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\" not\"}  }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\" elevated) is proposed\"}               }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\".\"}            }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"\\\", \\\"evidence_ids\\\": [\\\"q-b34c\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"64ed\\\",\\\"c-665\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"ecf33\\\",\\\"q-952c\"}     }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"f90\"}         }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"e\\\",\\\"q-b509519\"}      }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"c\\\",\\\"p-908cee15\"}     }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"\\\",\\\"p-0f623e43\"}              }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"\\\"]\"}     }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"}\"}              }\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1  }\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"container\":null},\"usage\":{\"input_tokens\":2,\"cache_creation_input_tokens\":400,\"cache_read_input_tokens\":3359,\"output_tokens\":472,\"output_tokens_details\":{\"thinking_tokens\":103}}        }\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"     }\n\n",
+ "message": {
+  "model": "claude-sonnet-5-5",
+  "id": "msg_011CgCcnUxEUjReZYGve7veP",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSlwcKEAgTGAI4AUIIdGhpbmtpbmcSDF61IRNXKqq0B7CIoxoMFSZIzwAPZDUEPjqmIjDnG0mKFvMfbxWaoubN/mHmrI2j812lE/zhESzAf3DHtuGSsujQe9tx9iQo/mqayz0qtAYho5h0FUSEFS+RIqTbbl9kd/l2Ffx9xYQsNohtqksmQAmz2vQae9Bopi5zg5VRP5QODeYgvaSVCrHMRRFfmqwnytsafGp9jR3OFv3oRc+wBLVpHimtPw2beqi66z1emEVQaIUvsZM4YMsK4XBkubOJIJCREcTR1xES7yQqzbH6/k7lyOuOTwDVnQsqU8SNDN+thY0vA30bzdmeIjUuRBOFXey/wAEsX0E3z2iGcWAEKptUfgF3jf4bngkRDH2RHFWTJurWY5ccDdwFGDMP0dizxC8pXemq5XI8QpxLjXRDYdlXTelQEkD4BCrfYkky7xivmjaYlD6VuOGBu/6mW1m9oRD+dH6YcIJl+Tp/isZuoGoXKLH/EVLwZXdMHZZCUaNhMciSKRoq+Yf0TGjVJv7MQHC8Dvumji7E6nsWvSQ07T0RSUS26tE8bMWMX4cW599flpAOfVosJpBiyv/VS7QRCc7Qp2nzDHT2PeMSTPnhgBdo51lTsys5eMYhmKVXCmr0z5G7DtJXbIhHxpfF4kJl60kPxNwsR4BXWVt/41QaQNhIhYdtZWJjwpioX/GJRvOO99pHHT70p1Ch0OR1Hd4NLTBOTjXPaZb7sDt+6R7Uxo8hre355Q8LmR1JeBKEwrmwTe35Bjz9a+QyLGpf6m5rUCHJUDOrcFGDZmt6VFeXy4Y7FHWFli2Tu0DFDlN3W/x23GFisAwe9td4cjzMKgKOnrWhhUYtUOdTo8pMcuR7iqVHRLv72xck4J++VW6rpNm6Ohcx8jiL1W6k6kTJ6g7pdlVb8X6ZhuWaie0ISIFkN/+fAM+3tGbheVafAe38UhH9HYRiDTe/UQ3ARsw2JJi8pfmSyV74CKcxsMH9nZv+sqcy1ZyLQSk4L9iISld1OR2xZMeYcp+n/gLBXX8392zor6JRGGF2AfbS07kwIAkU0toQadx1TefN2NGiNwRdk+sPbGEFXF1g4RlAGrl5dNkgQ0+/D0j0YZ2MLv0al2++ngVSRIe596/r2eKTiWJI0U6tXG3OSr3ctQiG4TioPn+/TUwXYuO/nbpHIGOx5IwpFnYE31L1X+dc2IQ8e1FlCr2QyYX3GAE="
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_01YX7nafJTjXhai9Drq54Dbc",
+    "name": "yuno_propose_routing_change",
+    "input": {
+     "merchant": "M-13",
+     "from_provider": "PRV_A",
+     "to_provider": "PRV_C",
+     "pct": 25,
+     "reason": "Approved finding classifies PRV_A decline spike as provider_issue (18.57% vs 4.04% baseline, z=6.17). M-13 is the most affected merchant (8/18 declined, 44.4%, vs 4.1% baseline). Moderate confidence (0.6), small sample, and no incident on status page, so a conservative 25% shift to PRV_C (operational, not elevated) is proposed.",
+     "evidence_ids": [
+      "q-b34c64ed",
+      "c-665ecf33",
+      "q-952cf90e",
+      "q-b509519c",
+      "p-908cee15",
+      "p-0f623e43"
+     ]
+    },
+    "caller": {
+     "type": "direct"
+    }
+   }
+  ],
+  "container": null,
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 2,
+   "cache_creation_input_tokens": 400,
+   "cache_read_input_tokens": 3359,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 400,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 472,
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard",
+   "output_tokens_details": {
+    "thinking_tokens": 103
+   }
+  },
+  "input_transformations": [],
+  "diagnostics": null
+ }
+}

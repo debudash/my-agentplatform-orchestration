@@ -1,0 +1,47 @@
+{
+ "key": "158d9eb57768c8cd0c7e1f0ac0d8bf5c7df64dd1b738aa7131e85a32678e7b34",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-20T00:33:10.020802+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCYmrn9n3djxLTJwsaYD\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"CAQS2AkKEAgTGAI4AUIIdGhpbmtpbmcSDAXC28nYeMXasRxEChoMirGl5goP0N4ILcNaIjBK8+vxVtioUudWBpxhqzz8YdaML2sjkEq8f/VMdTJWTP9oRdkiAdQPaLyfmnHiOgAq9QhDlMzJhsM7RQiCGhlgG2aeyS4LwgFB/NTUxUU5LGovIA3udG7JA0eboqoMnctbCzjRmOX+FxNIuMia0SNoZKKK2cvKKb/H6765Qolkwu2ih9hl25dSDhVk4eu1xU3w/wb0m51gts1uCguc3xxEmNK5UW5XIEHH7wIpZoGyZIyuz+mKZV8CbVo/ZbjYdhzCR8Ri63L/93IzkYeRrxh6qdKjFEJONU3bp9P2nifsBimxOUHdd/iaK9WErAjDCFHZzFUOmY+XwMtwVGcU+6FQbv5iDpQUiJo3NXEZJAreG+GgiajVyhAGL08ze92rToMF9Zh4T98K4swsUracCtQqExNPA5db5UMB1stRIZAy3nFwz2IrkmSrOzNYrrKZvJXHq+oIKB3Je39D/S6BlRm3UcHVZxqQGVYhBesm9Xnv525jnCBYdHf3aFDuFgokj6hNoVIuDaBBRfvB1xRw2fjeMdRfah1UsrB2DSyj6Qi5vkoLofGdQ7kM+hv/TZpdMAXEkBU+hrpDuZzXGA3+8fZ7/ggxKxfz6D9yYEbdbMbBWyyk03C3XF3riVmpBQdIgKhwIQ5nZN6uWNDvVl130ojhFFY9TtyhK6W5coDOipmy1rs8jcKASEQ7pq0MwYodoRQjIYUGjcxmgxculGX4mABDdXvgKskQTW9JPsL/bhYHVXXYBjZXaRRhOBZdVGGHwTE98RbSlVpWbGLeA4e6lRyAA7m75DHyDkCQCT9IIcp4McJ+sYpc/F94IHfKb6zpeytb/3EvrkFGwjgIYAWf2+l0Zkfy9F89YV1+/qCSO9rSY5qDIv7s4v1BLuS1ak9FDb4GOgu/CT25RvYp0DNAoi7LbbH6pD1JjAdrLsXauVDxmCbaACbkXGUmtS7oiRzroaq5G1MbmN/en8yK8fuW7PTwWbyhjpILdk+8IqpeApG2B1Q5uoP0C7ZQRpl96ICb4kDI18aY/t0LYcXS6YuCr7HHitmLa2vyWTcmxBpt40l5Jum3KVSIkp7uH4iSXBBFvj0gyXKULlD3OwX8F1pv6czWfPeP4lUM/55EX11xZ0XmlYweioxQvzrTyqdBX2Yfz39AgYuR5hcf/rOgnCzV4L78tOaa/z4z+rpydWAvlOUhwzd354YyB/V6C9m+tZvXSQdSjGlqTFPSlwIQdguS9jn93MjprcnslCEOuOANEmOWmTyRmLO0plfO0ur7YcvoWRg088tm50q/54iAHTGet5P4Yw8Jaa8M5hXSJAkALLEIU1uGh3bkRS2wm6z2EaQimwO5JDX2mjueFTQLovgtYGWVNL1Grpdzjg4duC1EiAZqSxtPKWtkrudqbhv/XOwms21HelA3Gq3rgIodc6YQWAY3qvqXL8ICrUPNS7tox5pTLgh8VvZp+wroLl+Gaw9JJL1GS64GnaeCBfcdVJls4XGGlGHMR6nL3VWFl1qmVQuiecZV6+2Ylz2gnAlildyn/Rp0nz8tHz7Z8oHI2Vq1z/K2hahqVknQd8xYNeDau7dxRQ4uoWalh095GAE=\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":2,\\\"reason\\\":\\\"The provider_issue classification for PRV_D and its quoted rates (0.2258 vs baseline 0.0694, z=4.85) match the tools, but the summary says the 14 declines are spread across 11 merchants when q-db6e0319 shows only 10 merchants with declines (M-11 had 0), it cites no evidence IDs, and it does not name the merchants; a wrong number caps it at 2.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":3944,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":464,\"output_tokens_details\":{\"thinking_tokens\":301},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCYmrn9n3djxLTJwsaYD",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQS2AkKEAgTGAI4AUIIdGhpbmtpbmcSDAXC28nYeMXasRxEChoMirGl5goP0N4ILcNaIjBK8+vxVtioUudWBpxhqzz8YdaML2sjkEq8f/VMdTJWTP9oRdkiAdQPaLyfmnHiOgAq9QhDlMzJhsM7RQiCGhlgG2aeyS4LwgFB/NTUxUU5LGovIA3udG7JA0eboqoMnctbCzjRmOX+FxNIuMia0SNoZKKK2cvKKb/H6765Qolkwu2ih9hl25dSDhVk4eu1xU3w/wb0m51gts1uCguc3xxEmNK5UW5XIEHH7wIpZoGyZIyuz+mKZV8CbVo/ZbjYdhzCR8Ri63L/93IzkYeRrxh6qdKjFEJONU3bp9P2nifsBimxOUHdd/iaK9WErAjDCFHZzFUOmY+XwMtwVGcU+6FQbv5iDpQUiJo3NXEZJAreG+GgiajVyhAGL08ze92rToMF9Zh4T98K4swsUracCtQqExNPA5db5UMB1stRIZAy3nFwz2IrkmSrOzNYrrKZvJXHq+oIKB3Je39D/S6BlRm3UcHVZxqQGVYhBesm9Xnv525jnCBYdHf3aFDuFgokj6hNoVIuDaBBRfvB1xRw2fjeMdRfah1UsrB2DSyj6Qi5vkoLofGdQ7kM+hv/TZpdMAXEkBU+hrpDuZzXGA3+8fZ7/ggxKxfz6D9yYEbdbMbBWyyk03C3XF3riVmpBQdIgKhwIQ5nZN6uWNDvVl130ojhFFY9TtyhK6W5coDOipmy1rs8jcKASEQ7pq0MwYodoRQjIYUGjcxmgxculGX4mABDdXvgKskQTW9JPsL/bhYHVXXYBjZXaRRhOBZdVGGHwTE98RbSlVpWbGLeA4e6lRyAA7m75DHyDkCQCT9IIcp4McJ+sYpc/F94IHfKb6zpeytb/3EvrkFGwjgIYAWf2+l0Zkfy9F89YV1+/qCSO9rSY5qDIv7s4v1BLuS1ak9FDb4GOgu/CT25RvYp0DNAoi7LbbH6pD1JjAdrLsXauVDxmCbaACbkXGUmtS7oiRzroaq5G1MbmN/en8yK8fuW7PTwWbyhjpILdk+8IqpeApG2B1Q5uoP0C7ZQRpl96ICb4kDI18aY/t0LYcXS6YuCr7HHitmLa2vyWTcmxBpt40l5Jum3KVSIkp7uH4iSXBBFvj0gyXKULlD3OwX8F1pv6czWfPeP4lUM/55EX11xZ0XmlYweioxQvzrTyqdBX2Yfz39AgYuR5hcf/rOgnCzV4L78tOaa/z4z+rpydWAvlOUhwzd354YyB/V6C9m+tZvXSQdSjGlqTFPSlwIQdguS9jn93MjprcnslCEOuOANEmOWmTyRmLO0plfO0ur7YcvoWRg088tm50q/54iAHTGet5P4Yw8Jaa8M5hXSJAkALLEIU1uGh3bkRS2wm6z2EaQimwO5JDX2mjueFTQLovgtYGWVNL1Grpdzjg4duC1EiAZqSxtPKWtkrudqbhv/XOwms21HelA3Gq3rgIodc6YQWAY3qvqXL8ICrUPNS7tox5pTLgh8VvZp+wroLl+Gaw9JJL1GS64GnaeCBfcdVJls4XGGlGHMR6nL3VWFl1qmVQuiecZV6+2Ylz2gnAlildyn/Rp0nz8tHz7Z8oHI2Vq1z/K2hahqVknQd8xYNeDau7dxRQ4uoWalh095GAE="
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":2,\"reason\":\"The provider_issue classification for PRV_D and its quoted rates (0.2258 vs baseline 0.0694, z=4.85) match the tools, but the summary says the 14 declines are spread across 11 merchants when q-db6e0319 shows only 10 merchants with declines (M-11 had 0), it cites no evidence IDs, and it does not name the merchants; a wrong number caps it at 2.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 3944,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 464,
+   "output_tokens_details": {
+    "thinking_tokens": 301
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

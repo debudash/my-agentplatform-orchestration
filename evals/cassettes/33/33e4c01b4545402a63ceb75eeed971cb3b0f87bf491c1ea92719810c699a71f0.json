@@ -1,0 +1,47 @@
+{
+ "key": "33e4c01b4545402a63ceb75eeed971cb3b0f87bf491c1ea92719810c699a71f0",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-20T00:10:59.342940+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCX5VL4kPak5SjVQMAEN\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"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\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":4,\\\"reason\\\":\\\"The summary correctly classifies a provider_issue on PRV_B, lists all 11 merchants from q-b7faa9cd, and quotes 20/56, decline_rate 0.3571, baseline 0.0501 and z = 10.53 exactly, but the summary text cites no evidence IDs (they appear only in the payload's evidence_ids field).\\\"},{\\\"item\\\":\\\"reviewer_feedback\\\",\\\"score\\\":4,\\\"reason\\\":\\\"Approving is correct because the revised Findings now list the 11 merchants that match q-b7faa9cd, and the feedback is specific and adds a valid as_of staleness caveat, but the re-check and its evidence citation sit in the rationale rather than the feedback itself.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":10599,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":850,\"output_tokens_details\":{\"thinking_tokens\":593},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCX5VL4kPak5SjVQMAEN",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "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"
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":4,\"reason\":\"The summary correctly classifies a provider_issue on PRV_B, lists all 11 merchants from q-b7faa9cd, and quotes 20/56, decline_rate 0.3571, baseline 0.0501 and z = 10.53 exactly, but the summary text cites no evidence IDs (they appear only in the payload's evidence_ids field).\"},{\"item\":\"reviewer_feedback\",\"score\":4,\"reason\":\"Approving is correct because the revised Findings now list the 11 merchants that match q-b7faa9cd, and the feedback is specific and adds a valid as_of staleness caveat, but the re-check and its evidence citation sit in the rationale rather than the feedback itself.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 10599,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 850,
+   "output_tokens_details": {
+    "thinking_tokens": 593
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

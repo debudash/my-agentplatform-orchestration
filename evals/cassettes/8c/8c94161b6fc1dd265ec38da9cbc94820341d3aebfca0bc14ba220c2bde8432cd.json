@@ -1,0 +1,47 @@
+{
+ "key": "8c94161b6fc1dd265ec38da9cbc94820341d3aebfca0bc14ba220c2bde8432cd",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-20T01:22:18.337514+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCcXFGnRzts6S951S3Wj\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"CAQSnggKEAgTGAI4AUIIdGhpbmtpbmcSDM19vA2y5UPEvDbc7hoMHrgLkY7FSdsm2Gz/IjA9OJ5bGCUmuf8JPqOVnSrNdS1aC0CcB2QuGvW4SQ/kifNCbi1tLhxDEf3gxiYOC24quwd5YJ/5Y8Ak2zaeVyj/tEQYK+b88xrSpjSk2Z4WfVPae1LG2vx6BHhnx5IuaniSDxz+4IAV1KGGqRxp8lRb3IfhRJ9/x4ueuuSwcTJfC8ywb8xezJNex6YbQ39A2aO3/V9nfMGWkCi/ISQ6Uxb8abE/uRQP/LbizqivRZQTny3X5TnXImtZFpeDBo7rFUZLCC4dD99Vuv9vSX4oVuin5QD+YJfCG15U5pfgPAyDeU7bM8vFAZJD11Dait6RZafioAlIQt903CUDysh34zZpAjVs/MmrvJfmioFsFht6iJ4rM2KoIr6ZO/Q9rWPfCoIU0K9/SSOBcym036Pw+V2ZiQLkRLO2arJ4ENozAAsZpK7Mb+O/YVyk9vFoTJKThmAgLa98ncJKE8PQi/hxQ/MZPktDbR0DUSt5T8JO86kqAeEcSpgEaP8m3FuiYITzqtT0ztoXiC8gUywL1iNlUfZ0Vz/etQHy6ss8vHIzEmNGgXSVuENCVX9GIiDVM2DrXPOxLFfgn1B+9jBgdfN9DcaYyk8w8vKB0arHd92xs7G23mFaDJMCKN0vxa11yN2hUcwRDe8zrtnK/Ok26m9nmrac3py0U0Uq3edRqXshhF96tlV9QYP1Eo1Dy27OvSKmqj8gPw5lGyAbossOEZ3GZ97teb+DoaSXt/AnR07lgFYW/mFcaadb6mszn118oTUydyov80HI7HnpOeQtAHraqacD/wBDM/BCI7gBsNSKywgs7sbysgP+MswBZtq83dltLj34ngOpQNHFszXFmYcbgi/4zoMK0MmlJZ5399BZ9fdtOAiiOI9ghoev8fht9Df8oJ2qsiHgQCZBye8WdhGkpzeV3ch6v4g54DODMzsj8evZ2sqZCFresYMvCGSAYaL0z4S8byqRH/0kPbJq2VmKlxmUj5RisRTHgZzkT3dPriGHLG2rSuErhqjeDLkvwMUcsPYfGHg+txpg3XhYMlnKTkn49KtoeglJcTxsK+vGyjsyipXJ5pIJkF6bhsdHG1e4ZBG9tnFCfLM5Iuo6/vmwczygLG+eN4R0afNf1phS3In7m86muZNKHNH09LuTWwmIgJ/MTCrl9JAc8Fz3Y9UJy97efagfG0hREnNGBDMTjBZx1JwU5jSHKce3gNd9ReqzY7XJ9DOATPK8h6D+EiyU5V371pvQ6a/u1yUYSV7UXDV9PfRKi2j9cdkSBaa/VIsaNW45sT1mFUhepXAwxb5by7vZkvMdUotkkZUIp5w6c6iy0EDWOttlaRb8GYULemVPGAE=\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":4,\\\"reason\\\":\\\"The no_issue classification for PRV_D fits the data, and the summary quotes the tool figures exactly (10.26%, 8 of 78, 6.69% 7-day baseline, z 1.26), but it cites none of the evidence IDs (q-f495ea89, c-60aff516) and mentions a '3-sigma threshold' the tools never returned.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":2311,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":320,\"output_tokens_details\":{\"thinking_tokens\":174},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCcXFGnRzts6S951S3Wj",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSnggKEAgTGAI4AUIIdGhpbmtpbmcSDM19vA2y5UPEvDbc7hoMHrgLkY7FSdsm2Gz/IjA9OJ5bGCUmuf8JPqOVnSrNdS1aC0CcB2QuGvW4SQ/kifNCbi1tLhxDEf3gxiYOC24quwd5YJ/5Y8Ak2zaeVyj/tEQYK+b88xrSpjSk2Z4WfVPae1LG2vx6BHhnx5IuaniSDxz+4IAV1KGGqRxp8lRb3IfhRJ9/x4ueuuSwcTJfC8ywb8xezJNex6YbQ39A2aO3/V9nfMGWkCi/ISQ6Uxb8abE/uRQP/LbizqivRZQTny3X5TnXImtZFpeDBo7rFUZLCC4dD99Vuv9vSX4oVuin5QD+YJfCG15U5pfgPAyDeU7bM8vFAZJD11Dait6RZafioAlIQt903CUDysh34zZpAjVs/MmrvJfmioFsFht6iJ4rM2KoIr6ZO/Q9rWPfCoIU0K9/SSOBcym036Pw+V2ZiQLkRLO2arJ4ENozAAsZpK7Mb+O/YVyk9vFoTJKThmAgLa98ncJKE8PQi/hxQ/MZPktDbR0DUSt5T8JO86kqAeEcSpgEaP8m3FuiYITzqtT0ztoXiC8gUywL1iNlUfZ0Vz/etQHy6ss8vHIzEmNGgXSVuENCVX9GIiDVM2DrXPOxLFfgn1B+9jBgdfN9DcaYyk8w8vKB0arHd92xs7G23mFaDJMCKN0vxa11yN2hUcwRDe8zrtnK/Ok26m9nmrac3py0U0Uq3edRqXshhF96tlV9QYP1Eo1Dy27OvSKmqj8gPw5lGyAbossOEZ3GZ97teb+DoaSXt/AnR07lgFYW/mFcaadb6mszn118oTUydyov80HI7HnpOeQtAHraqacD/wBDM/BCI7gBsNSKywgs7sbysgP+MswBZtq83dltLj34ngOpQNHFszXFmYcbgi/4zoMK0MmlJZ5399BZ9fdtOAiiOI9ghoev8fht9Df8oJ2qsiHgQCZBye8WdhGkpzeV3ch6v4g54DODMzsj8evZ2sqZCFresYMvCGSAYaL0z4S8byqRH/0kPbJq2VmKlxmUj5RisRTHgZzkT3dPriGHLG2rSuErhqjeDLkvwMUcsPYfGHg+txpg3XhYMlnKTkn49KtoeglJcTxsK+vGyjsyipXJ5pIJkF6bhsdHG1e4ZBG9tnFCfLM5Iuo6/vmwczygLG+eN4R0afNf1phS3In7m86muZNKHNH09LuTWwmIgJ/MTCrl9JAc8Fz3Y9UJy97efagfG0hREnNGBDMTjBZx1JwU5jSHKce3gNd9ReqzY7XJ9DOATPK8h6D+EiyU5V371pvQ6a/u1yUYSV7UXDV9PfRKi2j9cdkSBaa/VIsaNW45sT1mFUhepXAwxb5by7vZkvMdUotkkZUIp5w6c6iy0EDWOttlaRb8GYULemVPGAE="
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":4,\"reason\":\"The no_issue classification for PRV_D fits the data, and the summary quotes the tool figures exactly (10.26%, 8 of 78, 6.69% 7-day baseline, z 1.26), but it cites none of the evidence IDs (q-f495ea89, c-60aff516) and mentions a '3-sigma threshold' the tools never returned.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 2311,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 320,
+   "output_tokens_details": {
+    "thinking_tokens": 174
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

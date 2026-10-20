@@ -1,0 +1,47 @@
+{
+ "key": "b42db43f9707c19c748943ca34e4dc4e4a5eb0e6dde57cd2342876ec0bca7fc8",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-20T01:07:32.268883+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCbPvf3REgEYi5JRsihA\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"CAQSkQgKEAgTGAI4AUIIdGhpbmtpbmcSDOWZ5CSQdB+41CfLoRoM9hzKmGMrkcSbhlrXIjD4XTLFC5RxJYntcs1c+m6wiBSxf4Iz/KsP6AJUMI2GZyj4XAvMkmhaItd12z8+KQMqrge2VMZzss/fqhpRoB1lZuZZpo/pDKVluy2hxSF1aZM7/cOCjzTqZCQnMF0cgs+8zj6HF6mqLPpkBCMiVeEl8T0hf0pFNn1XsnmW4lZWpYbANmQp2QP05CgjzsIvVBSomPCDpcPSlfErc2903fLSdCiBPv9g3v0rIEaNG9pglRwdg2+2zwAxiVTb93ny9Fn+IgKb0d9fA2ExmaWO/Lmpqucpg2m8i8hJbZZnM9Eo3kJRpHyxPo6TKZ2ff9QC/LVGP+plp9ZDHMu0Gjm8Y4uQaeH0AcUJ+uKjlZGU62Yg6gptX2Ns3qgIvbrsG40hXw04nXr0c0ChUgiT05nwfXz5H6SdQsQ3j6ds1Md7A/zVqStYQsGk2+BXcH4/Y0+Z7wfB08GgFplsOZ+qIH/cs8vrvFgsm+6UK228Qb2UvgDfyrmJUlohJrjmu1yZqq7MWqkgSCGXo5n0Hv4IQdjKtQXvAR2wtfEG+CS/C95c26YQ6kxuRpbkwaM8rgGWFBbM7mZ5RwozcXAD4NxBIVm2JlAbVdjPV+QSbPwgXisGgZSltoHInOVAwwq/Aq/7qVgXr/PD1r6NaLxUiOpRphxNIskyTWRODaN55FH5W3tBnLi/1SXdGkS9jHZBJqO9YIA4O8GNVDiEYvQaqjtKyZSXp0YF/yCO1gs0/XyMry8dOK19Vuk6Xb35pJC+fEbLKFtF/+gIXjPykH8/4Et+g+vjT3JpiwSLdvjg5c5UG6vy7DDnJRA4wPjn/NwRiTfZ/xG4FokTsA4jfcHy0ujWzv+kM5pvWoKk405xXqunNBIjCHJHlGlcYT2SZHuPOzpBVTtIu49ngETu57HidXTCUsOX8I5n/SHEG/XjHiIaDQxjKB1MI3nYku6aJgSqjQujkLkHuz7hVt52DgucThbYYFB8+GyAttPKY2ITISd0rnSGaXOppwQT9oTQ600BVAm/hhE4WnyPa3ZZbbzglIkzrC6kUIvXPGZHNo+yqHV6VNJO5u5EF/EF9hE+I1REn4NS+DcHUyUlvkeVKD0ngeoHSYj3wVk/fjDXbO3c25B+BuqDpz8mguo2HDVIEx6IaPO+zqtwyCAn+UL4yDKm83d5FiON26lNtOOnARBHUmSFS5KmMERySdIE9VXXhrtQAimm+iGrtvIESHsc+vUWszoywKXGgd3jQG75/CWILB3j9Yspg5z915K+qvdb4URyMK9AG6xUN/VA4zYERE/kvNmdiJIAvHuXgxoEekuJDPHPXpqj61pBFqgYAQ==\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":5,\\\"reason\\\":\\\"The reply directly answers whether PRV_C is healthy, names the provider, and quotes the tool numbers exactly (2 of 56 declined, 3.57% against a 5.88% 7-day baseline, z = -0.73, not significant, status operational with no incidents); it adds useful caveats about the stale as_of timestamp and small sample, and it points to `/triage` rather than claiming to start an investigation.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":1871,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":357,\"output_tokens_details\":{\"thinking_tokens\":194},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCbPvf3REgEYi5JRsihA",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSkQgKEAgTGAI4AUIIdGhpbmtpbmcSDOWZ5CSQdB+41CfLoRoM9hzKmGMrkcSbhlrXIjD4XTLFC5RxJYntcs1c+m6wiBSxf4Iz/KsP6AJUMI2GZyj4XAvMkmhaItd12z8+KQMqrge2VMZzss/fqhpRoB1lZuZZpo/pDKVluy2hxSF1aZM7/cOCjzTqZCQnMF0cgs+8zj6HF6mqLPpkBCMiVeEl8T0hf0pFNn1XsnmW4lZWpYbANmQp2QP05CgjzsIvVBSomPCDpcPSlfErc2903fLSdCiBPv9g3v0rIEaNG9pglRwdg2+2zwAxiVTb93ny9Fn+IgKb0d9fA2ExmaWO/Lmpqucpg2m8i8hJbZZnM9Eo3kJRpHyxPo6TKZ2ff9QC/LVGP+plp9ZDHMu0Gjm8Y4uQaeH0AcUJ+uKjlZGU62Yg6gptX2Ns3qgIvbrsG40hXw04nXr0c0ChUgiT05nwfXz5H6SdQsQ3j6ds1Md7A/zVqStYQsGk2+BXcH4/Y0+Z7wfB08GgFplsOZ+qIH/cs8vrvFgsm+6UK228Qb2UvgDfyrmJUlohJrjmu1yZqq7MWqkgSCGXo5n0Hv4IQdjKtQXvAR2wtfEG+CS/C95c26YQ6kxuRpbkwaM8rgGWFBbM7mZ5RwozcXAD4NxBIVm2JlAbVdjPV+QSbPwgXisGgZSltoHInOVAwwq/Aq/7qVgXr/PD1r6NaLxUiOpRphxNIskyTWRODaN55FH5W3tBnLi/1SXdGkS9jHZBJqO9YIA4O8GNVDiEYvQaqjtKyZSXp0YF/yCO1gs0/XyMry8dOK19Vuk6Xb35pJC+fEbLKFtF/+gIXjPykH8/4Et+g+vjT3JpiwSLdvjg5c5UG6vy7DDnJRA4wPjn/NwRiTfZ/xG4FokTsA4jfcHy0ujWzv+kM5pvWoKk405xXqunNBIjCHJHlGlcYT2SZHuPOzpBVTtIu49ngETu57HidXTCUsOX8I5n/SHEG/XjHiIaDQxjKB1MI3nYku6aJgSqjQujkLkHuz7hVt52DgucThbYYFB8+GyAttPKY2ITISd0rnSGaXOppwQT9oTQ600BVAm/hhE4WnyPa3ZZbbzglIkzrC6kUIvXPGZHNo+yqHV6VNJO5u5EF/EF9hE+I1REn4NS+DcHUyUlvkeVKD0ngeoHSYj3wVk/fjDXbO3c25B+BuqDpz8mguo2HDVIEx6IaPO+zqtwyCAn+UL4yDKm83d5FiON26lNtOOnARBHUmSFS5KmMERySdIE9VXXhrtQAimm+iGrtvIESHsc+vUWszoywKXGgd3jQG75/CWILB3j9Yspg5z915K+qvdb4URyMK9AG6xUN/VA4zYERE/kvNmdiJIAvHuXgxoEekuJDPHPXpqj61pBFqgYAQ=="
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":5,\"reason\":\"The reply directly answers whether PRV_C is healthy, names the provider, and quotes the tool numbers exactly (2 of 56 declined, 3.57% against a 5.88% 7-day baseline, z = -0.73, not significant, status operational with no incidents); it adds useful caveats about the stale as_of timestamp and small sample, and it points to `/triage` rather than claiming to start an investigation.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 1871,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 357,
+   "output_tokens_details": {
+    "thinking_tokens": 194
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

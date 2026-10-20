@@ -1,0 +1,47 @@
+{
+ "key": "e548e52dad1cdd1f6d1b9228ad6140659c4b08f6492015cbec880cbfbf46bc27",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-20T00:30:39.765848+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCYaouwssfWToBJEc7JT\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"CAQS4wgKEAgTGAI4AUIIdGhpbmtpbmcSDBllw8ZSf7kPWzvDzRoMzrb0gkEKW/W+7MGdIjBT7ahWAStDTrwV6f3UIyzPj+C9wErrKgQDU5IU/ZWpasqBTeABszlgLYBBEXDIPrcqgAhr2uP3f42uOIzgtmrhQaS5//az/UZOIt/RNCmbttUnvs/s4Ht/yga3zn5xBdZ4dZM2QvSXtS8dbp3J+pqpquxdz2EGysgi1sSCVaNfXVIkad6nfDgAuTzBfLMP/ZdSHChy/fDmycxS8GnwQyhdJ7tcQqN7VN1x5yhAW12ORihqEHySeFmYDfTHF0UL08l40jJKEKSpbHWSaLA2n3cVwTgQ7gUBeWpukykT2+r0O2gCKUk93TjV29iHbOH//wNRZKpVy6bSMjUPOj90sZh2wk11Hj7NYDKln9DXpJ88lBt4uNZWmenmxUeJk+NBcuCK4n2kICRVo9ePbVhn3d4K/FcP6cEA3deHXVUuRJHtU8J8lApGLuci6Jh09wbCxtEIOKHDbTaq1JCghtmllu0dHQCIa9IvRlNB2wXqnsXm51Mq+Tcn/NMx2gtWzx6/H1+/KVE8LuOSyp00+Bsnq6uOTq8M+cg78h4Hf0FYfu/UMAkk6ywA0Yuzw9hOeZnt+yvz8+uaT+tDopAEACjH2z9/+20LGUDO3ubwYxi6xS7ClgI4W7Ybtvuu6bIrM2h8+Nl81Qn6ck/cG5wIrncV2/FgM2Rqo35xrTygr6d+IXu4+cM98kcKHlwed5RdWLmV2VhcsvuOwOJZYLKwwU7nLWWDBf1r2dxVfClFHApFmZsJHWoVePmiAzSUxwcL6HCAWk6zthabxwiASzeFNBawRts6+e8/TAF78L8Z9CmWc/tlJms1zTV9XoAYhLbumJWrJoaySAh2xgVErLg4wX4omY+rNsOqi/8HNLrFIJwpif0hBEb4oTI+byTHIvE+AqvHdJF7bE+YUSQQGr191qqazlHuaADUFIe4nYKpQoS1ZcZZcM4/zVXvBiwGRIKySC+1PKb8KluA861bivfcyEiUoQNC1fMl7nJQhL5V1QM0MLjwCRZ1JAOjaWowQHKxLtNvP6Pavn4ysUT3IuJ0adZB2R4YDm+zyM1xnBkvexenPnc/T2IuekLVOVmP2+q+2/aV2IvMSKMAiYmhNjduCoZN4V7HVejHWwjxY0F8tgGJvG4z9PbqGEe3DPFb6jd9aQK3D3UFus0P3KwYMfkQh8iwNtA71RgQz/NA9Hk0FIGiMY88M5FRM/5n/6M+SfDZ4We7YEojcTq2a0OAV8nRQtVGbD1wKvYyywiGsYzeqpAC1HPOymCaftNiAz/LS0HjXUeMMDK9l+/ij4h6AgYeB+f/htJ5K20g5SWWB1JbXtjkmQUmkNu0hw+ksw4lDqnA5/s8qQpM57QgRhpxlYT+6hkx00ochCQ2IHoWIRN06rNbHjSsThLFNi7w1kOMC/r9QKO46VRKY7/XispFlcrVDGPQQ/6dpGnTGAE=\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":3,\\\"reason\\\":\\\"The merchant_issue classification, PRV_B and M-11, z=6.22 and the 12-of-16 (75%) share all match the tool results, but the summary omits both the 0.2105 decline rate against its 0.052 baseline and every evidence ID; that is more than the single gap a 4 allows, so the lower score applies.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":4138,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":372,\"output_tokens_details\":{\"thinking_tokens\":236},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCYaouwssfWToBJEc7JT",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQS4wgKEAgTGAI4AUIIdGhpbmtpbmcSDBllw8ZSf7kPWzvDzRoMzrb0gkEKW/W+7MGdIjBT7ahWAStDTrwV6f3UIyzPj+C9wErrKgQDU5IU/ZWpasqBTeABszlgLYBBEXDIPrcqgAhr2uP3f42uOIzgtmrhQaS5//az/UZOIt/RNCmbttUnvs/s4Ht/yga3zn5xBdZ4dZM2QvSXtS8dbp3J+pqpquxdz2EGysgi1sSCVaNfXVIkad6nfDgAuTzBfLMP/ZdSHChy/fDmycxS8GnwQyhdJ7tcQqN7VN1x5yhAW12ORihqEHySeFmYDfTHF0UL08l40jJKEKSpbHWSaLA2n3cVwTgQ7gUBeWpukykT2+r0O2gCKUk93TjV29iHbOH//wNRZKpVy6bSMjUPOj90sZh2wk11Hj7NYDKln9DXpJ88lBt4uNZWmenmxUeJk+NBcuCK4n2kICRVo9ePbVhn3d4K/FcP6cEA3deHXVUuRJHtU8J8lApGLuci6Jh09wbCxtEIOKHDbTaq1JCghtmllu0dHQCIa9IvRlNB2wXqnsXm51Mq+Tcn/NMx2gtWzx6/H1+/KVE8LuOSyp00+Bsnq6uOTq8M+cg78h4Hf0FYfu/UMAkk6ywA0Yuzw9hOeZnt+yvz8+uaT+tDopAEACjH2z9/+20LGUDO3ubwYxi6xS7ClgI4W7Ybtvuu6bIrM2h8+Nl81Qn6ck/cG5wIrncV2/FgM2Rqo35xrTygr6d+IXu4+cM98kcKHlwed5RdWLmV2VhcsvuOwOJZYLKwwU7nLWWDBf1r2dxVfClFHApFmZsJHWoVePmiAzSUxwcL6HCAWk6zthabxwiASzeFNBawRts6+e8/TAF78L8Z9CmWc/tlJms1zTV9XoAYhLbumJWrJoaySAh2xgVErLg4wX4omY+rNsOqi/8HNLrFIJwpif0hBEb4oTI+byTHIvE+AqvHdJF7bE+YUSQQGr191qqazlHuaADUFIe4nYKpQoS1ZcZZcM4/zVXvBiwGRIKySC+1PKb8KluA861bivfcyEiUoQNC1fMl7nJQhL5V1QM0MLjwCRZ1JAOjaWowQHKxLtNvP6Pavn4ysUT3IuJ0adZB2R4YDm+zyM1xnBkvexenPnc/T2IuekLVOVmP2+q+2/aV2IvMSKMAiYmhNjduCoZN4V7HVejHWwjxY0F8tgGJvG4z9PbqGEe3DPFb6jd9aQK3D3UFus0P3KwYMfkQh8iwNtA71RgQz/NA9Hk0FIGiMY88M5FRM/5n/6M+SfDZ4We7YEojcTq2a0OAV8nRQtVGbD1wKvYyywiGsYzeqpAC1HPOymCaftNiAz/LS0HjXUeMMDK9l+/ij4h6AgYeB+f/htJ5K20g5SWWB1JbXtjkmQUmkNu0hw+ksw4lDqnA5/s8qQpM57QgRhpxlYT+6hkx00ochCQ2IHoWIRN06rNbHjSsThLFNi7w1kOMC/r9QKO46VRKY7/XispFlcrVDGPQQ/6dpGnTGAE="
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":3,\"reason\":\"The merchant_issue classification, PRV_B and M-11, z=6.22 and the 12-of-16 (75%) share all match the tool results, but the summary omits both the 0.2105 decline rate against its 0.052 baseline and every evidence ID; that is more than the single gap a 4 allows, so the lower score applies.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 4138,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 372,
+   "output_tokens_details": {
+    "thinking_tokens": 236
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

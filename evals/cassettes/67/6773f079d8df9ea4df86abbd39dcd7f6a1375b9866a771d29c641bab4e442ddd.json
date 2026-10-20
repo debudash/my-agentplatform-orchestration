@@ -1,0 +1,47 @@
+{
+ "key": "6773f079d8df9ea4df86abbd39dcd7f6a1375b9866a771d29c641bab4e442ddd",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-20T01:23:30.628047+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCcc4dDsQnaRHMck2YzT\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"CAQSuw8KEAgTGAI4AUIIdGhpbmtpbmcSDFhmsmBBeVnleqOuvxoMuyIf1hfRS/GQQOaAIjANhutqp6v+6KIeZmfHo5mew9TCROo6BOFWfaLZRCHA5NAMYlzP/MZIDE6s9vZv9Dkq2A6s91x5EMzUo7A9tVVdG3EZ0IN9UcvoWkExaTU5Eb7XlUkwpX+q9DE7we7D2l2A3d4yW9pT+lDMpB7nQmscf98Zz7JtVJey9yPWqcSSpfvTotDk56lYszpKSc35sv7KsdLPjfHxPXIRBUKYgqPckssclH4X2RBjmICCt+qD1Qb9NcMD/BvOdQkN9qPJFnGF4cHuRf1SWN5mnaHd/4Y6wX00aue70PdWigQiV9f8enNhfSW8d9yK3qmnLtJVKlDLVrIxgTMaumVttxBJ9dSuJzP+y8oPd32KaXxw5gVaq7ZE9PoAgQmDfi0Q7SEFVvayAGHf/MMn3guYKi371wjIpwCqDyVt1lNuyH4qYumHoKj6z0p2pYcnIyG2Y+4Mkd1eIk5szmEhBJi6S6QzQUzborWQGJgwgE9AFxGah+C6gufpN2Qi9dEh68b9hrvKtDnaZk5YBWoEit13nMOKti5nHoqcvrZ/fggoL4rA4OYB60Lqepp0GjBBR61gNmzW4B5z8ujZ5b4jTn8a1EvQmBgZI7/U4Fso7z1hE+AUpXg7hpm7QT1pAC8IHtBcpi5BzEoDaD6a+WLmWg/PQNrNEDhUPNq4HLO5TQTM1Szx1juhRyXtzXunkgHqu8fZDUUtD2wNFa1H50UbA2hk+uH6Z0iOAJebMhN0WMbxn41O9fnKdwCefkhT+sv8Vdl0rCq4Mau8xFQ8BLt6vqj9/V/gs5EsVF3z+DxFZ8ZsfAEdGb+418rWrFX5OC1mrD+DYpuM6bOr+m+juXkFYvKSoWO4cxFECKSX4ALdyAr5SjBi0VJHsRPKq6Tb0LEm4K3HiqOf4pdvT8tGIkpzQgzecphAp+ZEy3X6792cbj1DnnktC0LV68p0ugYmUpCNpm9E+hW7A3hBYUdyDqu+bH2j/bZzfDdQ0xtTHPQQua+tAH1YjdDiuMfUfhz37FLZXhoQdN3hgLw2+jY8B3Kg6DTlkKSKc8cM5feS1tjU/2LOGYJeAs12IjkBoMsy+3RS/5Ml1l6M6EhjslkSgzXUFTghcEZ+yEO/ZiZrYWngORm/DBi6QUfGDXU+0I/NxeZGwq9CoVxV7kdEcQoe99KSFsPIo6JD7qiObpdkAuKwc3Imfn6cHgSrYfTf0A+SeYlAN6Eo+ucJfLx6VULb4XBrOv+/1D6alTTzPEk4arubsvV8sZkVNhGrsb9wdhp9BaymqEvsLMRjSWvToSbl61aSyrYdeSNg/cTI61M3xqW1yT5VKAxqRVZi002K5HkfNVheCmAd3pOzsDmMs/o5KqZnL4lE8nsFlYuj7RvSV6T8buW17rkFG2gjOR049AJ8WvENcrXilV+X9vZzWCFBlxbDnXczYTMV9jsfXuwZWAZbnYMgw65Qr9Og6dHy7Rv1gU5mQ9yVQ0I/ZRj3HS2/2KEFYWIN5Dmk/Fw7niQZU1NQh08kSmyFw61LCAKoyPxk4eEpkPkGVklLYgfPIVj6te0HJkQa2XMFcKDbzZ2A8VJxX6ePRD7tseeG+e0ldUyze8YWcazC82LQOgmpMkG2QWuPsBTckccr4RG34hGO/UxEf4UGkR6Is20t8hvwnmjr4UICZsU5mUbCJ9TLgp5+sy+hjSwRlWXmOA54k1Pqa4/xKsX0wB0+aGg7ALWpKL364oB9QhIljctPBUyTRCzN3zBKA/cgataMJt25Bw5t5rUNeF7a+hw7yPEsQW8mYpybFvdNqWM1CScbRZY3ZwoZmObjqfIcb5Acrw1ChlUYysL5iX8sZcB3qTomJpF2r2bGxrFJ3rhL+wFWp19dpkkayizuMO1eiF8ngo0HvNhueRGIA1FiAthFnl7OXD9bcZOqVlSnWgOHdWTJk1UhOmgcP95D8jhkLjr7x3UgBom1If35UQhNTwWLOtX+QjI6wgQtrvR9S9l/5nde+zK+/PEgyYWbgRRnZmcY//f58XKXK+uWe8lLQMfDTnAWFTLksUa8yV4g1yIatnXUTaJwNCUmIcKNSlsjdZGvIh+YtNUALxw5Zme715Yj7OAlylREI+FH8zJtvajS+ACQobQsER/pA6Ri4Zn6rflz3i+JB+71tqXJGRsN4NGZ2OWOI/D1CD2F0MMRIPRJMmIlfW8K2IUmkpuovo/ofEV4ME04C0EXWbe8p1Ac0p/Dkh6bijLzUKuSY5382ff3nJ5cG5tvBQsUjpSM8bWrR6lYbXbbA6X/fLUBFprVlnUUP5OLvFmOzKCb8t3ml2DD99heYD7Gr3L5PL/OV5lv/iKPFBo9Zyb3dr9eR8LvKtX0Y7x7mfC+YmgtH4Pl/MApYoRXt4yC/LpLa4126FTK0s6Ob0iNo2OOlAZP6o9BOSDDSFhq/Y10jS9OMnA/OU4iYF6v8DeZ5SqxQpKI3mGpTyHsNb8mp4ThjvL5CFXa+1mUBAiW4KKnRx43GMyFkcLadLgucAvt+Pcj46mNUhuX6aMiqVed41cbM0/6MuC1+om9IGBR3ECpIMsDtJ3Lu5ncMDB1sTo6EV7eQSUJ8XJODRgB\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":3,\\\"reason\\\":\\\"The summary is right to call this a provider_issue on PRV_D and quotes the rates and baseline exactly (22.58% vs 6.94%, z=4.85), but it has more than one 4-level gap: it cites no evidence IDs (q-8853f23a, c-7cca195f, q-db6e0319), names no merchants, and says 'spread across merchants' where the data gave '10 of 11, max 2 of 14', so the lower score applies.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":4138,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":715,\"output_tokens_details\":{\"thinking_tokens\":539},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCcc4dDsQnaRHMck2YzT",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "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"
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":3,\"reason\":\"The summary is right to call this a provider_issue on PRV_D and quotes the rates and baseline exactly (22.58% vs 6.94%, z=4.85), but it has more than one 4-level gap: it cites no evidence IDs (q-8853f23a, c-7cca195f, q-db6e0319), names no merchants, and says 'spread across merchants' where the data gave '10 of 11, max 2 of 14', so the lower score applies.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 4138,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 715,
+   "output_tokens_details": {
+    "thinking_tokens": 539
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

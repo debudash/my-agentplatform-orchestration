@@ -1,0 +1,47 @@
+{
+ "key": "f2c9344f518ce31a8bff11ef6cfc9826dd81d3e70abf734038fd17768f43adee",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-20T01:11:28.619041+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCbhNivfyC1s9DyaAQMy\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"CAQShwgKEAgTGAI4AUIIdGhpbmtpbmcSDDO/JBnkOZZLoJG0jhoMO+wvDmwfTxgNvPMMIjCHlhgNE4GmXAsXmpwBRb65mWkXdDGve55qzA4JQluaKuj7mdLNjhTW3rqftkHlpdYqpAd04BIYQSPFmoX9Z4WrUkDgdpx14flLuQ0zAZ05S2C27B+Hk4NiFDG1NzUSdjCCQEaSYMJJIJv8uD68lYe7S4pcHcsPdS+H+YiLe1BqpWaYekS7Fed5EqJhaABZZeHYTDML8g1tcscfLwHH1XM4u5s5KylMYjXWdwsyKcbB3YmgE8Xig4NQTb2ao90SS5BZ3SeOmfILZxp57WYkkizZFaVAqWP4lsOVT5RJwQAScxRlVFCnUMCbXV6MWn3jQQQFdgsmiBs1JSYvlXD6uArtey96wzvFvbTOBHS6pYPd9A06g6G2I1xb7Qm/71jwQ14SqhRGn/4TdlQaYYCW6u5T0hb68NKxDwS4qNcvy0eh13ytlyZgo4dFVB0VJZHfcfxVPsCQqVYabAtfvwqL589e83oSc2uu1RFptOwlETd3OjtKCEVNSvG0O/GWmB4Wd2fJq4IvnbDCENB/qnwh8Wvdrt9WrMw8Gl2PxIEJragn6fp/gOgsRt4wwAtwpV8vlyvioVj4joCyqsSoMXjICmTDVyPIpj/VW2fWDpvwBmK63S8/wIVJVFybAGyvdO/tyKtwpsvEg2wBFVtNKSxKv2dvR6l4VAZ8NGQBQRKy+KSC40MwEPtsvi+KKLEBJXFo16aiqSTHRmLWn5mbgfffrzQSgDX8Ipzgmz5WHBm0UiA0UmKjnukW2AMJdAhCusuoRDz3ki5EZKWmJSL83IhOEngs3nAJVCYBTHyK3LxeyEsbMnYs0y5yUW8yEFDwmvDdE93cwyBjp680PuFpZEWwa2RH80YZFwO+c2xcf3AHLPrv1o1N8tQ/wIbAjh9I7yNsRqKuWrXjugBs6oiDAcXMSbcdaHUdAzjJQP81OueZ2bOBg7kx3RMD9GjFR34KBXodVtEb7DxJ688Zji/0szzszcdlOyOVUaZ8B7CZPHKrk1vqDzO3C3GvaaSbUBJIOEQu8/ZSOWKs0gybdkG92OaVZob5lEsvCs2X3CjhIx7Vzzsob7tKzhLU+vp3cX4Br9WndLap+51lo5BwznMzAZmJk3r1YP2BNaTc4a1AqZ7y6Hv3ckf6fUXH5dDJVW3d3hz6JjqpZ316d1bBJfmTQyS4oG2XeUUx6ijtR5gBMV6vjr2m0YICBzazx1RNJWO6XvrRh3+FxPOqrU3+8IWlwzXO3AUoOI7UqkRtSiG6C45V5xx3o3e0JnXoKFmmzsmYdZ6JbBPQGVQE6xOthG/WirqXq3yDXbnEeAIPeBgB\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":2,\\\"reason\\\":\\\"The no_issue classification is defensible, but the summary wrongly claims all four providers are at or below baseline when q-07592bfd shows PRV_C at 7.25% against a 6.3% baseline, and it gives no rates or evidence IDs.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":1948,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":280,\"output_tokens_details\":{\"thinking_tokens\":170},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCbhNivfyC1s9DyaAQMy",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQShwgKEAgTGAI4AUIIdGhpbmtpbmcSDDO/JBnkOZZLoJG0jhoMO+wvDmwfTxgNvPMMIjCHlhgNE4GmXAsXmpwBRb65mWkXdDGve55qzA4JQluaKuj7mdLNjhTW3rqftkHlpdYqpAd04BIYQSPFmoX9Z4WrUkDgdpx14flLuQ0zAZ05S2C27B+Hk4NiFDG1NzUSdjCCQEaSYMJJIJv8uD68lYe7S4pcHcsPdS+H+YiLe1BqpWaYekS7Fed5EqJhaABZZeHYTDML8g1tcscfLwHH1XM4u5s5KylMYjXWdwsyKcbB3YmgE8Xig4NQTb2ao90SS5BZ3SeOmfILZxp57WYkkizZFaVAqWP4lsOVT5RJwQAScxRlVFCnUMCbXV6MWn3jQQQFdgsmiBs1JSYvlXD6uArtey96wzvFvbTOBHS6pYPd9A06g6G2I1xb7Qm/71jwQ14SqhRGn/4TdlQaYYCW6u5T0hb68NKxDwS4qNcvy0eh13ytlyZgo4dFVB0VJZHfcfxVPsCQqVYabAtfvwqL589e83oSc2uu1RFptOwlETd3OjtKCEVNSvG0O/GWmB4Wd2fJq4IvnbDCENB/qnwh8Wvdrt9WrMw8Gl2PxIEJragn6fp/gOgsRt4wwAtwpV8vlyvioVj4joCyqsSoMXjICmTDVyPIpj/VW2fWDpvwBmK63S8/wIVJVFybAGyvdO/tyKtwpsvEg2wBFVtNKSxKv2dvR6l4VAZ8NGQBQRKy+KSC40MwEPtsvi+KKLEBJXFo16aiqSTHRmLWn5mbgfffrzQSgDX8Ipzgmz5WHBm0UiA0UmKjnukW2AMJdAhCusuoRDz3ki5EZKWmJSL83IhOEngs3nAJVCYBTHyK3LxeyEsbMnYs0y5yUW8yEFDwmvDdE93cwyBjp680PuFpZEWwa2RH80YZFwO+c2xcf3AHLPrv1o1N8tQ/wIbAjh9I7yNsRqKuWrXjugBs6oiDAcXMSbcdaHUdAzjJQP81OueZ2bOBg7kx3RMD9GjFR34KBXodVtEb7DxJ688Zji/0szzszcdlOyOVUaZ8B7CZPHKrk1vqDzO3C3GvaaSbUBJIOEQu8/ZSOWKs0gybdkG92OaVZob5lEsvCs2X3CjhIx7Vzzsob7tKzhLU+vp3cX4Br9WndLap+51lo5BwznMzAZmJk3r1YP2BNaTc4a1AqZ7y6Hv3ckf6fUXH5dDJVW3d3hz6JjqpZ316d1bBJfmTQyS4oG2XeUUx6ijtR5gBMV6vjr2m0YICBzazx1RNJWO6XvrRh3+FxPOqrU3+8IWlwzXO3AUoOI7UqkRtSiG6C45V5xx3o3e0JnXoKFmmzsmYdZ6JbBPQGVQE6xOthG/WirqXq3yDXbnEeAIPeBgB"
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":2,\"reason\":\"The no_issue classification is defensible, but the summary wrongly claims all four providers are at or below baseline when q-07592bfd shows PRV_C at 7.25% against a 6.3% baseline, and it gives no rates or evidence IDs.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 1948,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 280,
+   "output_tokens_details": {
+    "thinking_tokens": 170
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

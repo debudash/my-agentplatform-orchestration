@@ -1,0 +1,47 @@
+{
+ "key": "cc5a5296e620b6d4e130b8095c63eb69bd855f2dd77f265ff432c1777ab7aac5",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-20T00:13:36.263850+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCXGz6G4QoS6hWGX2c11\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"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\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":3,\\\"reason\\\":\\\"The provider_issue classification, PRV_A, M-04 and the quoted figures (0.2097 vs baseline 0.0354, 13/62, z=7.43, 9/13 about 69.2%) match the tools, but the summary cites no evidence IDs and wrongly says PRV_B is not elevated when q-8906e10d shows 0.1077 against a 0.0469 baseline, so it drops below 4.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":4001,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":574,\"output_tokens_details\":{\"thinking_tokens\":408},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCXGz6G4QoS6hWGX2c11",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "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"
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":3,\"reason\":\"The provider_issue classification, PRV_A, M-04 and the quoted figures (0.2097 vs baseline 0.0354, 13/62, z=7.43, 9/13 about 69.2%) match the tools, but the summary cites no evidence IDs and wrongly says PRV_B is not elevated when q-8906e10d shows 0.1077 against a 0.0469 baseline, so it drops below 4.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 4001,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 574,
+   "output_tokens_details": {
+    "thinking_tokens": 408
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

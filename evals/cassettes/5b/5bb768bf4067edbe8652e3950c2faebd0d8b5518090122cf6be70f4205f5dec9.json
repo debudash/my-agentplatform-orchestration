@@ -1,0 +1,47 @@
+{
+ "key": "5bb768bf4067edbe8652e3950c2faebd0d8b5518090122cf6be70f4205f5dec9",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-20T00:14:02.019846+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCXJxpuQ2yCTSvZJoWWa\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"CAQS5QoKEAgTGAI4AUIIdGhpbmtpbmcSDIuuPkBVd3vdjcyx4xoM5Y31GCbzmtvMca95IjDntPBoTTfLDLnvtqXNHQmihUZjEM8Q+HN6qQ/ENnnKTkQhzApcVmP/ZDFmNTMKrfQqggpvWlGWPM26E0pK4e46jirrd6Bd9erB/rRQoon3ywDFfNhwTTKCjecgInqzlRTKIivj1DgC6WbGODk2GrAlEz41Xa5D6LMgorUWL54lzAUUSa10ag0FbJCCvmkX5CXkAkojS+CnPzRGuSvfYDmHWtKGG2pG1yvtDIKmV1Y92YsNig0AbUpWK5w1g0prEKHTdmZ9lg7eLm5FeuWvEAgcnRx3hGgAHJ7v7El6XVx915eM+8uU3Dwiaps1zidz2b5PID8Vnpst71WBnyXwsn5w6+7ti3CSEjsWITsJhEtwo78qYtqtJ41WnxF6MORAE+4f+t0yKSC28FcUR3yi+Ap9bd52alhdstR6TIXYliiho2/nl/XT/TtFxvDmBoJMJ7byPykVrkAMKsVlAIUADPoirgYPH5+MO1bZoSZMYIdrOzsRcNBBmb3EXRuRdZe7bsTL3UPUL0fJQGbqvF5vMHeVY/uFq5EYaY5FN7wD9PvTowF/l6p1rUVkgW1Tgk6tDyu/h5JHmkqsa39oyZAvMIfLxGYcBP/kVogEk3T8FEzMq2LahjbLFT7qDtpz7DEIJNGACbe+HMH9vkyxgs+bYyeQppk9dDq8Juz867zA05MXAAMbh6T+Lq23P08cxWeh2H60SJL1ffGVGMxRVbWINc2NYQxSl2qcl7dVWLarb1fgIbMuCFaOz9yZh0x8GNhLnIRrQxzRwOkg4M6WMnJ+lGGB37MCJBr//aJd6nCvItYY23qFN5DWhV79Luwzn5Yzk+OBbomSzaDsP7rOy4k2woU9m51S28sjL7bn8x0z41YTNiDzHkedmVuBJwJVeR67qvge2f7rdhwqLR/4d1497Ir/Kov66jQwin26IseSmJXW9m5L8VyFpvkqVuQVUC+nIARQENxxk8QdGLGjpXDTbOF/Rx5nGv+Wy8tgLSZdvj0bHYhI//U15p67gKYVfqpdRh3tYjlmXxKUmuxasntcrEcjPe9JR7cqWfqpjwaeyYlb+YHF8Z6+ayb0OENugMn7IgqYK4z9BBxdUb987+IfE5Xl1+K9+tVxDcevMvyR4qmOLaAe1urS3Z1ikEViowZwUqTxxsFFJviDxu9K0rerRGhy0fU90sJkXxSOWualSYcvuAsy3NOZYUW1KlogMHGlKfFji+GrTS59NcLrbWti1nmIpglt7UNoaRNrILUBpRrRTEFGyStrckat/AKN3jm93WkL+Uw1IW2dVyczyD5VNdVPPblwR3GT5cYyvVj4S8YGqdO6lH8+0vRUOBAAZGdphNHeHfGkA92UZHynPulw6kBfjFqWDKjDWWRdrMpReVv5VMixeaVU+1S+CNSpFMEgPw5Ul9SRxNOFTJhE9BwbyclCnhu122topR/LeWNExic8W5xySQSFMP6X8rpoKf2eqLnryVljXD29RKacsD6lYRJPK3WEH8kRJIcowCYZ3xqXTKHBgylxPqWlWjAQpycfh6t6OlgFsMDppHR1luhvv3x065rkzq9el4AyYQ7zvy+sIX82F3o9W/HpYBg2pQpI0jSWWlBsAMYjellVNr5YOaQlLAtq0izQ+NWGXogZoGbBwUgpB9KJ2TDj+3+gzj0mwwbNsn6DLqz2in9Sn9lAVdvd9/Zb6geG1EJUR3yd1z95pfirb3Kc8RxP8Awp/0awDzNCTWeR8WN2Lf4G9Xhij/aJF4sNGzdnC0nIqzE31c41hkEWvF85GAE=\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":4,\\\"reason\\\":\\\"The no_issue classification fits the data, and every quoted figure matches q-2f460df9, c-5d972591 and c-041dcebb (PRV_C 5/64, 0.0781 vs 0.059, z=0.65; PRV_D 0.0758 vs 0.0719, z=0.12), but the summary cites no evidence IDs, calls PRV_A/PRV_B 'below baseline' without their available rates, and rules out a merchant spike although no merchant breakdown was run.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":2507,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":530,\"output_tokens_details\":{\"thinking_tokens\":339},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCXJxpuQ2yCTSvZJoWWa",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQS5QoKEAgTGAI4AUIIdGhpbmtpbmcSDIuuPkBVd3vdjcyx4xoM5Y31GCbzmtvMca95IjDntPBoTTfLDLnvtqXNHQmihUZjEM8Q+HN6qQ/ENnnKTkQhzApcVmP/ZDFmNTMKrfQqggpvWlGWPM26E0pK4e46jirrd6Bd9erB/rRQoon3ywDFfNhwTTKCjecgInqzlRTKIivj1DgC6WbGODk2GrAlEz41Xa5D6LMgorUWL54lzAUUSa10ag0FbJCCvmkX5CXkAkojS+CnPzRGuSvfYDmHWtKGG2pG1yvtDIKmV1Y92YsNig0AbUpWK5w1g0prEKHTdmZ9lg7eLm5FeuWvEAgcnRx3hGgAHJ7v7El6XVx915eM+8uU3Dwiaps1zidz2b5PID8Vnpst71WBnyXwsn5w6+7ti3CSEjsWITsJhEtwo78qYtqtJ41WnxF6MORAE+4f+t0yKSC28FcUR3yi+Ap9bd52alhdstR6TIXYliiho2/nl/XT/TtFxvDmBoJMJ7byPykVrkAMKsVlAIUADPoirgYPH5+MO1bZoSZMYIdrOzsRcNBBmb3EXRuRdZe7bsTL3UPUL0fJQGbqvF5vMHeVY/uFq5EYaY5FN7wD9PvTowF/l6p1rUVkgW1Tgk6tDyu/h5JHmkqsa39oyZAvMIfLxGYcBP/kVogEk3T8FEzMq2LahjbLFT7qDtpz7DEIJNGACbe+HMH9vkyxgs+bYyeQppk9dDq8Juz867zA05MXAAMbh6T+Lq23P08cxWeh2H60SJL1ffGVGMxRVbWINc2NYQxSl2qcl7dVWLarb1fgIbMuCFaOz9yZh0x8GNhLnIRrQxzRwOkg4M6WMnJ+lGGB37MCJBr//aJd6nCvItYY23qFN5DWhV79Luwzn5Yzk+OBbomSzaDsP7rOy4k2woU9m51S28sjL7bn8x0z41YTNiDzHkedmVuBJwJVeR67qvge2f7rdhwqLR/4d1497Ir/Kov66jQwin26IseSmJXW9m5L8VyFpvkqVuQVUC+nIARQENxxk8QdGLGjpXDTbOF/Rx5nGv+Wy8tgLSZdvj0bHYhI//U15p67gKYVfqpdRh3tYjlmXxKUmuxasntcrEcjPe9JR7cqWfqpjwaeyYlb+YHF8Z6+ayb0OENugMn7IgqYK4z9BBxdUb987+IfE5Xl1+K9+tVxDcevMvyR4qmOLaAe1urS3Z1ikEViowZwUqTxxsFFJviDxu9K0rerRGhy0fU90sJkXxSOWualSYcvuAsy3NOZYUW1KlogMHGlKfFji+GrTS59NcLrbWti1nmIpglt7UNoaRNrILUBpRrRTEFGyStrckat/AKN3jm93WkL+Uw1IW2dVyczyD5VNdVPPblwR3GT5cYyvVj4S8YGqdO6lH8+0vRUOBAAZGdphNHeHfGkA92UZHynPulw6kBfjFqWDKjDWWRdrMpReVv5VMixeaVU+1S+CNSpFMEgPw5Ul9SRxNOFTJhE9BwbyclCnhu122topR/LeWNExic8W5xySQSFMP6X8rpoKf2eqLnryVljXD29RKacsD6lYRJPK3WEH8kRJIcowCYZ3xqXTKHBgylxPqWlWjAQpycfh6t6OlgFsMDppHR1luhvv3x065rkzq9el4AyYQ7zvy+sIX82F3o9W/HpYBg2pQpI0jSWWlBsAMYjellVNr5YOaQlLAtq0izQ+NWGXogZoGbBwUgpB9KJ2TDj+3+gzj0mwwbNsn6DLqz2in9Sn9lAVdvd9/Zb6geG1EJUR3yd1z95pfirb3Kc8RxP8Awp/0awDzNCTWeR8WN2Lf4G9Xhij/aJF4sNGzdnC0nIqzE31c41hkEWvF85GAE="
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":4,\"reason\":\"The no_issue classification fits the data, and every quoted figure matches q-2f460df9, c-5d972591 and c-041dcebb (PRV_C 5/64, 0.0781 vs 0.059, z=0.65; PRV_D 0.0758 vs 0.0719, z=0.12), but the summary cites no evidence IDs, calls PRV_A/PRV_B 'below baseline' without their available rates, and rules out a merchant spike although no merchant breakdown was run.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 2507,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 530,
+   "output_tokens_details": {
+    "thinking_tokens": 339
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

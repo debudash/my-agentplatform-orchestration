@@ -1,0 +1,47 @@
+{
+ "key": "c370f18ab114b5363c9f8820d9f229fb2f386a9acab92921121d100c411cabf3",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-20T00:18:01.300763+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCXcXqkkHbs1XBqJK3o8\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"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\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":3,\\\"reason\\\":\\\"The provider_issue classification for PRV_C and the figures (20/58, 0.3448 vs 0.06 baseline, z = 9.13) match q-4de46b6d and c-4c0d6536, but the summary cites no evidence IDs, names no affected merchants, and asserts the other providers are 'not above 3 sigma' without any stats run on them.\\\"},{\\\"item\\\":\\\"reviewer_feedback\\\",\\\"score\\\":4,\\\"reason\\\":\\\"Approving is defensible because the re-query q-d8854df3 reproduces 0.3448 vs 0.06 and the merchant spread supports provider_issue, and the feedback specifically flags the five-day as_of staleness, but the feedback text does not cite its own query ID or numbers, and approving on stale data is somewhat debatable.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":6188,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":855,\"output_tokens_details\":{\"thinking_tokens\":576},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCXcXqkkHbs1XBqJK3o8",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQS/RAKEAgTGAI4AUIIdGhpbmtpbmcSDII4MiI8TDqLCI1UjRoMncUM6fdpyoO0dnetIjAifeF+zu+9p9P/1aDMwGW1Y6wMrViP7CUs8g7wboeSM9q688R9jJiOq4bUAyaYWQcqmhAR1uX5cjXfEHVWj+zpDp37spcbKsSSWnr4lKK/M46JY/UQGsFIkqNh4nLWGoZGsVDU0J963RkD4WElPB1ST3XV70O8ebLOU87my0mznMntvOC4fgWYxbSTs5mqeQ22ABhcEuEkimK6MZ2tckUCRtH1Zz2Y/Y+NnIdk5pBmuWmNy5TbvedgBTzM4aVH7gwJxiHfEOo2i/ctWCxw4bYDeN7wI+9/h3lDAL4tVBu3Ogi4WuE1BHnqGWAoS13t/K3St1wUQdErs4WnbHkCULyag8wXiAm4tejH8U5j+RR5RfOacDqcjP5lrlREdOImsgmPvFpeoEjaZK0n2XOyCHnC+xuCSXytOlj0hXmtnADAhYguKOZRGq9GmKIXrpn/JUS+Zv9/i3iunHLjdK/V4IGqPtRSUSQRCRw5ZKmL9g088NUuMQXf5XeHVoOJr2UPIIouu4O3pbA7CY7utSOdENg9iBHOhfCE/7ueqYa+zOO9X8/buDzJTzXTs5iaPVgG4w0ibFehkqslXRC4HHs59wPsKXsqaHqgqdrbYQ8Yp730hVEEk0VI5KphK8g936eeVRfy7V8BBgzfBUAe+mLPQCBurKpHsiFxN5bebvXZvp+kupSG8g/ZKMgln5Nwe74qln/4eXP05Wo+x5jrvKdhxSp3hfYdq+U9jK/jzLcemNeCcDYdrp3+FAyHsOukH2nw3Q8NLA1DU4i4AcHz4cepwBRcN7+gibh3Oter/vGlihFv40Z9qCn2E6qU7fMVF4XcSkSrE8+86ZlcPkP8t+7+Rasm59VvuD+rQTwKtZVJXhXcsIrAUsdIakS0TNXj3EUH54+0jDZ5vQ0qsvfJKuS8Z3u6XSHD/uckBOECJi1YD+yiqdTkQRxbMRpnQ19Cp7MP38g8q1KN98gsVpGPdlSlF5q+x+8e2EnhaG+OReMjGW3WcdTMHsehFUwBnCH8cCm6qva2+qSr1KjOYCdY2xdxZwrCqbMtgSTgdepPH7Ww34aPGWsLWUNLZy4agY0Cvf2GIFi34HoyMJ2Y9Tw7vnGldlJyompELKNN4O9aM5VIc16U9qGdXnxdmpKhzG17kT+xugfYKq4AD1kRllRpZUZfT43MuEh6NwZKtv5/u7D95Gt6qLO7cVtIdiiSOJBAiCfYBZdLz6OIjRBS6nH+SVwKsiL9nVrefm8REYU+YBskDCoX3w809TEZqD8dXZzqnb6GClPXBfCTJAkQxuv8HzwQVd70sq53mIx7QdHvqXo7wfu3hg5EfzTQMT+rLTE3JDNCq8bt8B3zmnwEqVUsM/PLQkxL9x4SbwNk/mNm4GO567my6iTYOE8Hqm8vK6u+PDLvvAdnXCCgTwhDiVpn6JMeNqb8MRkJrw+LSVBSFz3f90gJPCfrY4V5FK9VuIc0165baA19Ue8MoPHW4xpEQi8Wp3apP6DX5qFSGmmSxbFho16Zh5FUDlPk40A4LCJW6NcQ3IhQMf+5hau2afNKGI4d3BO3dsI7wQwSwjnAhVsLNM5rY9HQS/eiwkpsp4NPzX5brM8fpTFsv6qSbn0jH8ph+nIQXGoXNTZlIWzehaZRFz3sqg30X+qL1WHEECC9VaSmVE5Wd0VDmaqUSd8Vm5fQPwCPDNUE/IGW+6ZvAydi3Qwn691PnklKSr/2i/f+hwyWg/J4S1Dyn4Da0ahi4ZxgOsaQbk+TR+32LxgNZU7/vKDc/uW70FIBuXWrZee7ZmhXHhn+2moWVkLe8ZUlaNQkr6KdxyO3Ght1F1FlfbL4WASmU+dyJHSrNI6AEfKSViknNiMfCvsH+a0Ex0MmI6kCAOaF0gKCeIJD5uqzqLu393xiMcTRbMv7FJnKbwA0eTnPdLCR7P9lvZQrNBPwTSFw/LMmbKM861RA4lJIvgB5H3rZpRTmc8GS5ilPl1m1Q4nQSBDZJZ89608QhgjJ1MWxnD1Q8rpaDaDU2WgVq8kCgSgDO1yfaGRsLVpunClUNAUiEeiydLJCNGErfURTuS0xj7PDTANZ7/NDz+/yaN50CCbVOvrkEW16L0KTwXIHiTaKVwpuYE7+L6QzNpmCtZ42TPbpp9/KB3EX/KuIjuogEd7bz5iucg/JGM7MoWfWwoaKFpyL5oHLXWoljSW5xOO7gAl9bQi2RiF7IUglnhzdEd5rpic3F/2g5PwvbbL2cxw5IuRrtRw5nS+CSN+iJTRXo0a304xum3EN6MWFhaMm91HYxkmXOeGzFBmGeDiY/RDf3NxyyRxZaNyr99YfWsIdFJGH58lZK6teOX/SM7+WPl73VUKi+CATL9xDfxcQvfQUm4ZXEU1DDpSPszG2eUIK23ORXWCDAw2ZYCfyJzDg6lN94cT7lVB3NM8Ztfj5jL7qx1IyVrmE2TLjWtBjmuQLymGiNkjz8gsrW0HGh7IOzDlWJ5lc0VyPRFghJ22M7HhVt1kEk6w9ScWXvYPCpb/lPkAfZQ26QkFRtcQe+XhMH0e5pzHFH/UwL+DiU29shQyTjqVnG9+NrjEkin+rn0NmENT47sN9ENWItTjveXg/MK2yUB33FhYJcOgvIzwr1jLrKFLUGAzxFCPCx2tRWflZ/r/MDfB6sMDkChRyWtr2JXxUTvu2ygvr29ARHw6gz4t1YEg3pzEc4OiTFLBCRLUROmSZO+HH4c3Omlz15eojKVqf4fA1O87V6L4sJR6xromAO6SG2w9Ylj0hb6XPQdc0GvL9G+J/uHzL6J8sRSunC/3gwtMcLrmH68MP+7Jj0G8wW0+tghMSY8oJ4pf1QiViGAE="
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":3,\"reason\":\"The provider_issue classification for PRV_C and the figures (20/58, 0.3448 vs 0.06 baseline, z = 9.13) match q-4de46b6d and c-4c0d6536, but the summary cites no evidence IDs, names no affected merchants, and asserts the other providers are 'not above 3 sigma' without any stats run on them.\"},{\"item\":\"reviewer_feedback\",\"score\":4,\"reason\":\"Approving is defensible because the re-query q-d8854df3 reproduces 0.3448 vs 0.06 and the merchant spread supports provider_issue, and the feedback specifically flags the five-day as_of staleness, but the feedback text does not cite its own query ID or numbers, and approving on stale data is somewhat debatable.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 6188,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 855,
+   "output_tokens_details": {
+    "thinking_tokens": 576
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

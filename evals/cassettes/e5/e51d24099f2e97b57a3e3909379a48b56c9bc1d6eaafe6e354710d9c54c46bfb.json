@@ -1,0 +1,47 @@
+{
+ "key": "e51d24099f2e97b57a3e3909379a48b56c9bc1d6eaafe6e354710d9c54c46bfb",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-20T00:35:06.248685+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCYv9QzTXQyVdqKpNMKM\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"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\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":4,\\\"reason\\\":\\\"The summary is correct and exact: provider_issue for PRV_A, the 8 declining merchants, 19/59, rate 0.322 vs baseline 0.0405, z 10.97, M-13 at 4/19 and issuer_unavailable at 17/19 all match the tool results, but the summary text cites no evidence IDs (they appear only in the payload field).\\\"},{\\\"item\\\":\\\"reviewer_feedback\\\",\\\"score\\\":5,\\\"reason\\\":\\\"Approving is right because the revised Findings match q-6664f59d and q-796ae85d, and the reviewer shows its own re-check of the merchant breakdown (declines sum to 19, baseline totals sum to 9,743, M-13 at 21%) citing that evidence, with a useful staleness note.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":9698,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":724,\"output_tokens_details\":{\"thinking_tokens\":453},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCYv9QzTXQyVdqKpNMKM",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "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"
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":4,\"reason\":\"The summary is correct and exact: provider_issue for PRV_A, the 8 declining merchants, 19/59, rate 0.322 vs baseline 0.0405, z 10.97, M-13 at 4/19 and issuer_unavailable at 17/19 all match the tool results, but the summary text cites no evidence IDs (they appear only in the payload field).\"},{\"item\":\"reviewer_feedback\",\"score\":5,\"reason\":\"Approving is right because the revised Findings match q-6664f59d and q-796ae85d, and the reviewer shows its own re-check of the merchant breakdown (declines sum to 19, baseline totals sum to 9,743, M-13 at 21%) citing that evidence, with a useful staleness note.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 9698,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 724,
+   "output_tokens_details": {
+    "thinking_tokens": 453
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

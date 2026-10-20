@@ -1,0 +1,47 @@
+{
+ "key": "13d3e843d18fb60f81661859da3f02482f06ed715b6321267f6bd386858f9719",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-20T00:31:56.372421+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCYgSzGVGsxGqjV17eKL\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"CAQS7wkKEAgTGAI4AUIIdGhpbmtpbmcSDNEo919fN9gVIkjPIRoM2u01tYxw+g+8xOXkIjDGdCDi9VBnhnn/SaCpi1roUwhY2BQryTOWeX7ccbWApeDhi+uPjbK07c7BN1PUFmYqjAk5B5rUhGxedjzczPC3+XpOSY6ZM8OTtMMZtAiqQMfdnQyYoBNqfSDePn0Fchf+EAU+W/wimRYOZ/J2ppbLZJZ+83+/nV2J/gq1LL7LVjRZt1ZYR4ZeC0ZSBMH1S/1yNDxPpns12RDSdE+lwoTvCpP9+oIpzKYGG76zbsLqGtilFYwvXz6seVw2UlDOXV3G5UAK5gv7Wkglb8YMr35PwdHGL8VrOanJCzb87T1x53KRDiojXP8YiQa6ixsLJhlcQCiQJgKj/7utlnS2jNzvr/VT1DHHHuDIgytsdkhqiZ9BOF9NqABG+wNxAIHq+5Z3LhFuUGWD8KE2COohpblh6jHhoFuUvZ0Mvd2na+nhoP7H+Nyq2hhjYPX7tkN+V+eaSGaaJ52bOwbT+II6BUBX57hwfFoRuWiJga2RnxtQujpwvUKrixMYYq2r1DmR5nJRz6wKh5mL+PObHDccaDs3oFjsdR3BYOcq3nHEDiji70mBRASiVa/ryr8wwSByXq0JMtHGzOGose+GotqDctFyJaapG1LWaYLDQZGKrV9HKnnhnZh7izeMM6stznJO4ehB4RT5JKYqSeiXBA9JR8yDZHGusfMuIDUec/a/RL7S/Bz/mWylPYSet+xmRRjpHu5U0audR5vCb4D1bhllLhyTYf9ZoTObDyA2NfVCqNqUZ4LvEjKPyuDGGY++0JGFc2p6PViJrLzsxjHrSUDdAmGy/abq7akwB28UJr87mMUVMKmg7gJ4qjhPm141smtrtLAW7xh1rIkE89O02W3Cildh3v9OMsQmUmqyQq4IH5x49ZLpgz3BLzHGanJW+TdXuc0GpRDEcEuCXjnw3T2TQdLOmD7DvGYA+8C2vFMnA0ovmWDeqmC6J8AAX781BhBy1TBJvBhAhbW3KDYFt8sJg2coF8KKqQU5w9b057pPq4EPL2TXdnOuva7FW0YgwGt2nJGYMNb3OXjQxSTeH7uCEiArLiAsJS6zihMGOzJiuddIVHEQQPjD9692qWlBIjSybMLGl+xbBYAXObVOLVbenHf+MGwwLUs5lqSRa9QTzsaunQE+vV0Y+baNsLTcLeD0SwzH829iKfKzaEvDzLTfnQvbgbXG6qL8gM1bQnGbRD9Xuypo4gFJFHwJEvDWtxuHUIBsORmciGSjbOuWGYxAlQMAyRz1DWwVGVfJJ54PWGxup9aH16gTzkunWrMF5KedIJUZzCyFBlZ7UcJ40yUFY9cLwKmcj1XEJTAQOkf8YjctoO+t16KEkeo9rp4w91F9TqrFMbWjxj0wge6+QIEu4cWgzlskCP+KnCvZLp1rspslZHBT48yEEYLxuzeJnEpGKcURGkRlMG7q3N7Fl+KZc76XNN/dF0Xg/IgqRbWa/+5ObYUWWd9aVzqJb0UOjFIx5IVBdEBnW1WRz0hFjTYlcnq8M71ksMVvV0EoDLa89+90LlQ3Bz+OU6Y+VycQwzFA4YQxynJySoCU2wL6FVkgrfl4+gY6nJAgejQ8Kc/CzqaXz6GEBzNzNsk11RG5kDPvQE+Bv1IsmYXSkAP6660q/rAYAQ==\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":4,\\\"reason\\\":\\\"The no_issue classification is supported (PRV_A z=2.72, significant=false, below the 3-sigma threshold), and all rates and baselines match q-7b8d83b9, c-323ef686 and c-1d07b389 exactly, but the summary cites none of those evidence IDs and presents the data as the 'last 60 minutes' without noting that the as_of timestamp is five days old.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":2555,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":414,\"output_tokens_details\":{\"thinking_tokens\":257},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCYgSzGVGsxGqjV17eKL",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQS7wkKEAgTGAI4AUIIdGhpbmtpbmcSDNEo919fN9gVIkjPIRoM2u01tYxw+g+8xOXkIjDGdCDi9VBnhnn/SaCpi1roUwhY2BQryTOWeX7ccbWApeDhi+uPjbK07c7BN1PUFmYqjAk5B5rUhGxedjzczPC3+XpOSY6ZM8OTtMMZtAiqQMfdnQyYoBNqfSDePn0Fchf+EAU+W/wimRYOZ/J2ppbLZJZ+83+/nV2J/gq1LL7LVjRZt1ZYR4ZeC0ZSBMH1S/1yNDxPpns12RDSdE+lwoTvCpP9+oIpzKYGG76zbsLqGtilFYwvXz6seVw2UlDOXV3G5UAK5gv7Wkglb8YMr35PwdHGL8VrOanJCzb87T1x53KRDiojXP8YiQa6ixsLJhlcQCiQJgKj/7utlnS2jNzvr/VT1DHHHuDIgytsdkhqiZ9BOF9NqABG+wNxAIHq+5Z3LhFuUGWD8KE2COohpblh6jHhoFuUvZ0Mvd2na+nhoP7H+Nyq2hhjYPX7tkN+V+eaSGaaJ52bOwbT+II6BUBX57hwfFoRuWiJga2RnxtQujpwvUKrixMYYq2r1DmR5nJRz6wKh5mL+PObHDccaDs3oFjsdR3BYOcq3nHEDiji70mBRASiVa/ryr8wwSByXq0JMtHGzOGose+GotqDctFyJaapG1LWaYLDQZGKrV9HKnnhnZh7izeMM6stznJO4ehB4RT5JKYqSeiXBA9JR8yDZHGusfMuIDUec/a/RL7S/Bz/mWylPYSet+xmRRjpHu5U0audR5vCb4D1bhllLhyTYf9ZoTObDyA2NfVCqNqUZ4LvEjKPyuDGGY++0JGFc2p6PViJrLzsxjHrSUDdAmGy/abq7akwB28UJr87mMUVMKmg7gJ4qjhPm141smtrtLAW7xh1rIkE89O02W3Cildh3v9OMsQmUmqyQq4IH5x49ZLpgz3BLzHGanJW+TdXuc0GpRDEcEuCXjnw3T2TQdLOmD7DvGYA+8C2vFMnA0ovmWDeqmC6J8AAX781BhBy1TBJvBhAhbW3KDYFt8sJg2coF8KKqQU5w9b057pPq4EPL2TXdnOuva7FW0YgwGt2nJGYMNb3OXjQxSTeH7uCEiArLiAsJS6zihMGOzJiuddIVHEQQPjD9692qWlBIjSybMLGl+xbBYAXObVOLVbenHf+MGwwLUs5lqSRa9QTzsaunQE+vV0Y+baNsLTcLeD0SwzH829iKfKzaEvDzLTfnQvbgbXG6qL8gM1bQnGbRD9Xuypo4gFJFHwJEvDWtxuHUIBsORmciGSjbOuWGYxAlQMAyRz1DWwVGVfJJ54PWGxup9aH16gTzkunWrMF5KedIJUZzCyFBlZ7UcJ40yUFY9cLwKmcj1XEJTAQOkf8YjctoO+t16KEkeo9rp4w91F9TqrFMbWjxj0wge6+QIEu4cWgzlskCP+KnCvZLp1rspslZHBT48yEEYLxuzeJnEpGKcURGkRlMG7q3N7Fl+KZc76XNN/dF0Xg/IgqRbWa/+5ObYUWWd9aVzqJb0UOjFIx5IVBdEBnW1WRz0hFjTYlcnq8M71ksMVvV0EoDLa89+90LlQ3Bz+OU6Y+VycQwzFA4YQxynJySoCU2wL6FVkgrfl4+gY6nJAgejQ8Kc/CzqaXz6GEBzNzNsk11RG5kDPvQE+Bv1IsmYXSkAP6660q/rAYAQ=="
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":4,\"reason\":\"The no_issue classification is supported (PRV_A z=2.72, significant=false, below the 3-sigma threshold), and all rates and baselines match q-7b8d83b9, c-323ef686 and c-1d07b389 exactly, but the summary cites none of those evidence IDs and presents the data as the 'last 60 minutes' without noting that the as_of timestamp is five days old.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 2555,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 414,
+   "output_tokens_details": {
+    "thinking_tokens": 257
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

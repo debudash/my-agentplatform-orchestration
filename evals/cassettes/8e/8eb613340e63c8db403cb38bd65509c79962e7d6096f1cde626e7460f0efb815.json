@@ -1,0 +1,85 @@
+{
+ "key": "8eb613340e63c8db403cb38bd65509c79962e7d6096f1cde626e7460f0efb815",
+ "model": "claude-haiku-5-5",
+ "requested_model": "claude-haiku-5-5",
+ "streamed": true,
+ "fell_back": false,
+ "recorded_at": "2026-10-20T00:21:52.664035+00:00",
+ "response": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"model\":\"claude-haiku-5-5\",\"id\":\"msg_011CgCXvBSRHiNXY657yRzP8\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"container\":null,\"stop_reason\":null,\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":2,\"cache_creation_input_tokens\":1209,\"cache_read_input_tokens\":3207,\"cache_creation\":{\"ephemeral_5m_input_tokens\":1209,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":7,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"input_transformations\":[],\"diagnostics\":null}        }\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}       }\n\nevent: ping\ndata: {\"type\": \"ping\"}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"\"}               }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"CAQSxQUKEAgTGAI4AUIIdGhpbmtpbmcSDHD6pSdHHBCD6ZZ34hoMOKIUqS3Er7C+SP6ZIjB0Czr6u7gFLAQxuDpq3Ypz9krwxkf5NvamFwi6KaiVXuDyz74WkA6/342E62a7oksq4gSWgwBhnXjaYzUUjrhWkErVhoZ33d+0XE4DIZrkNCgZ/SFVWzA3BaRcRy3700bfcI+bNBt7nVjXLtH8yb2H1bFR+pya7hEbA4e1xnRNGYaNzxtgm7hok4fiOsCB5vEOHogRao2hlgEEy35hxDbEEJ1W8ljXrlXjc+e+iejucSiUczpGMjPAQIOXYd3uuNcW9J76hxcoxmFJJrERp6fEOev6QjJqHXXSRu278HzPjbj1/LkUOq7qGvEKAxZbadIfrlS2GwQSWzyZlFkooA6jbttq40JVn2u5Sw3QO6nb+rrlDUkzFcmE614PhBOW0XdzkcmM6pWZlaEbi8c2M01KJSpgV8BfbKI5rC7BVAxikXXKuuW2Zx5eLaAF9UkIRYQAO0wc7SFpIkD3uG+l9psM+uaq2pkGKH4k8oqmr0UonrZuIULRd4iS18sqYR2okGy7gZS44sXs2wQfJHqbsyySQFp2DOk3WS9fT6eGzUBbDFdR/fxcqGrSWNKvYoGdJmWUxvOR0OgDuALMS6yHdGihKPbvkPfO9BydClsXpuTargHX83/dXkO9gU07ZXdM/yA/yp5JpVlNQk7lxB+dVTKNrVDY1DCa1Td8kcp74uv6D9dsNhFxPB384S2vdL95XBzLXe7eJvMUmll12Uhke4S22JEH9kG9CvnrK20VpANHq0UssVpzUJ0sq+x6JXiXTcgcLRhFljPHpu92bbbEK9zj1SoAy3xV6dfrCcl9tzHYA5eSnGRGi6PPzmg+sa6RABWvPgH/kdymu0zF7fBdZDtCIXNOkQDPWdNBQwHnIX4TUjmBBpoNGAE=\"}            }\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0           }\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01CExd9EF4m6kra1uKmpWMTG\",\"name\":\"yuno_compute_stats\",\"input\":{},\"caller\":{\"type\":\"direct\"}}    }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"\"}             }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"observed_declined\\\": 18\"}        }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\", \\\"observed_total\\\": 56\"} }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\", \\\"baseline_rate\\\": 0.0499\"}               }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"}\"}           }\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":2,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01VGHsZrpWvcpFVBw8eAYg6V\",\"name\":\"yuno_query_declines\",\"input\":{},\"caller\":{\"type\":\"direct\"}}    }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":2,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"\"}         }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":2,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"group_by\\\": \\\"merchant\"}             }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":2,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"\\\", \\\"provider\\\": \\\"PRV_B\"}       }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":2,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"\\\", \\\"window_minutes\\\": 60\"}       }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":2,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\", \\\"baseline_days\\\": 7\"}         }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":2,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"}\"}     }\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":2  }\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":3,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01HFcbVqw8kgfvuyyTye4jXN\",\"name\":\"yuno_query_declines\",\"input\":{},\"caller\":{\"type\":\"direct\"}}    }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":3,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"\"}               }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":3,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"group_by\\\": \\\"decline_code\"}     }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":3,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"\\\", \\\"provider\\\": \\\"PRV_B\"}        }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":3,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"\\\", \\\"window_minutes\\\": 60\"}               }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":3,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\", \\\"baseline_days\\\": 7\"}              }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":3,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"}\"}             }\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":3            }\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"container\":null},\"usage\":{\"input_tokens\":2,\"cache_creation_input_tokens\":1209,\"cache_read_input_tokens\":3207,\"output_tokens\":422,\"output_tokens_details\":{\"thinking_tokens\":52}} }\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"             }\n\n",
+ "message": {
+  "model": "claude-haiku-5-5",
+  "id": "msg_011CgCXvBSRHiNXY657yRzP8",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSxQUKEAgTGAI4AUIIdGhpbmtpbmcSDHD6pSdHHBCD6ZZ34hoMOKIUqS3Er7C+SP6ZIjB0Czr6u7gFLAQxuDpq3Ypz9krwxkf5NvamFwi6KaiVXuDyz74WkA6/342E62a7oksq4gSWgwBhnXjaYzUUjrhWkErVhoZ33d+0XE4DIZrkNCgZ/SFVWzA3BaRcRy3700bfcI+bNBt7nVjXLtH8yb2H1bFR+pya7hEbA4e1xnRNGYaNzxtgm7hok4fiOsCB5vEOHogRao2hlgEEy35hxDbEEJ1W8ljXrlXjc+e+iejucSiUczpGMjPAQIOXYd3uuNcW9J76hxcoxmFJJrERp6fEOev6QjJqHXXSRu278HzPjbj1/LkUOq7qGvEKAxZbadIfrlS2GwQSWzyZlFkooA6jbttq40JVn2u5Sw3QO6nb+rrlDUkzFcmE614PhBOW0XdzkcmM6pWZlaEbi8c2M01KJSpgV8BfbKI5rC7BVAxikXXKuuW2Zx5eLaAF9UkIRYQAO0wc7SFpIkD3uG+l9psM+uaq2pkGKH4k8oqmr0UonrZuIULRd4iS18sqYR2okGy7gZS44sXs2wQfJHqbsyySQFp2DOk3WS9fT6eGzUBbDFdR/fxcqGrSWNKvYoGdJmWUxvOR0OgDuALMS6yHdGihKPbvkPfO9BydClsXpuTargHX83/dXkO9gU07ZXdM/yA/yp5JpVlNQk7lxB+dVTKNrVDY1DCa1Td8kcp74uv6D9dsNhFxPB384S2vdL95XBzLXe7eJvMUmll12Uhke4S22JEH9kG9CvnrK20VpANHq0UssVpzUJ0sq+x6JXiXTcgcLRhFljPHpu92bbbEK9zj1SoAy3xV6dfrCcl9tzHYA5eSnGRGi6PPzmg+sa6RABWvPgH/kdymu0zF7fBdZDtCIXNOkQDPWdNBQwHnIX4TUjmBBpoNGAE="
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_01CExd9EF4m6kra1uKmpWMTG",
+    "name": "yuno_compute_stats",
+    "input": {
+     "observed_declined": 18,
+     "observed_total": 56,
+     "baseline_rate": 0.0499
+    },
+    "caller": {
+     "type": "direct"
+    }
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_01VGHsZrpWvcpFVBw8eAYg6V",
+    "name": "yuno_query_declines",
+    "input": {
+     "group_by": "merchant",
+     "provider": "PRV_B",
+     "window_minutes": 60,
+     "baseline_days": 7
+    },
+    "caller": {
+     "type": "direct"
+    }
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_01HFcbVqw8kgfvuyyTye4jXN",
+    "name": "yuno_query_declines",
+    "input": {
+     "group_by": "decline_code",
+     "provider": "PRV_B",
+     "window_minutes": 60,
+     "baseline_days": 7
+    },
+    "caller": {
+     "type": "direct"
+    }
+   }
+  ],
+  "container": null,
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 2,
+   "cache_creation_input_tokens": 1209,
+   "cache_read_input_tokens": 3207,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 1209,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 422,
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard",
+   "output_tokens_details": {
+    "thinking_tokens": 52
+   }
+  },
+  "input_transformations": [],
+  "diagnostics": null
+ }
+}

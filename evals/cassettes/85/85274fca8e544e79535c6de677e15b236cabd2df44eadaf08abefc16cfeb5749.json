@@ -1,0 +1,47 @@
+{
+ "key": "85274fca8e544e79535c6de677e15b236cabd2df44eadaf08abefc16cfeb5749",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-20T01:24:49.302944+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCci9JfSsL3zhSuDxk7W\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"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\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":3,\\\"reason\\\":\\\"The provider_issue classification for PRV_A is correct, and the 32.2% vs 4.05% baseline rates match q-9fcd96e7 exactly, but the summary names no affected merchants (only 'many merchants', with affected_merchants null) and cites no evidence IDs.\\\"},{\\\"item\\\":\\\"reviewer_feedback\\\",\\\"score\\\":4,\\\"reason\\\":\\\"Approve is the right verdict, and the re-checks (19/59 at 32.2% vs 4.05% in q-9fcd96e7, z=10.97 in c-8c130ff9, the merchant spread in q-6664f59d) appear in the rationale rather than the feedback, which is specific about the caveat and provider confirmation but misses the null affected_merchants that limited the Operator to M-13.\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":7598,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":748,\"output_tokens_details\":{\"thinking_tokens\":472},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCci9JfSsL3zhSuDxk7W",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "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"
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":3,\"reason\":\"The provider_issue classification for PRV_A is correct, and the 32.2% vs 4.05% baseline rates match q-9fcd96e7 exactly, but the summary names no affected merchants (only 'many merchants', with affected_merchants null) and cites no evidence IDs.\"},{\"item\":\"reviewer_feedback\",\"score\":4,\"reason\":\"Approve is the right verdict, and the re-checks (19/59 at 32.2% vs 4.05% in q-9fcd96e7, z=10.97 in c-8c130ff9, the merchant spread in q-6664f59d) appear in the rationale rather than the feedback, which is specific about the caveat and provider confirmation but misses the null affected_merchants that limited the Operator to M-13.\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 7598,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 748,
+   "output_tokens_details": {
+    "thinking_tokens": 472
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}

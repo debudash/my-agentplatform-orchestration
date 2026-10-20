@@ -1,0 +1,47 @@
+{
+ "key": "e89ef53ec84ea9815fbfceab6412d37b4764cb12dcd78eb8fee7e8e617c50629",
+ "model": "claude-opus-5-5",
+ "requested_model": "claude-opus-5-5",
+ "streamed": false,
+ "fell_back": false,
+ "recorded_at": "2026-10-20T00:32:43.292254+00:00",
+ "response": "{\"model\":\"claude-opus-5-5\",\"id\":\"msg_011CgCYjmTrXJZ8qWLWVhFUw\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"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\"},{\"type\":\"text\",\"text\":\"{\\\"scores\\\":[{\\\"item\\\":\\\"final_summary\\\",\\\"score\\\":3,\\\"reason\\\":\\\"The summary correctly classifies a provider_issue on PRV_C and quotes decline_rate 0.3043 against baseline 0.0589 and z=8.66 exactly, but it falls short of a 4 on several counts: it cites no evidence IDs, says only '9 merchants' without naming them, and claims a spike 'in the last 60 minutes' without noting the data is stale (as_of 2026-10-15, today 2026-10-20).\\\"}]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":4020,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":615,\"output_tokens_details\":{\"thinking_tokens\":440},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "message": {
+  "model": "claude-opus-5-5",
+  "id": "msg_011CgCYjmTrXJZ8qWLWVhFUw",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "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"
+   },
+   {
+    "type": "text",
+    "text": "{\"scores\":[{\"item\":\"final_summary\",\"score\":3,\"reason\":\"The summary correctly classifies a provider_issue on PRV_C and quotes decline_rate 0.3043 against baseline 0.0589 and z=8.66 exactly, but it falls short of a 4 on several counts: it cites no evidence IDs, says only '9 merchants' without naming them, and claims a spike 'in the last 60 minutes' without noting the data is stale (as_of 2026-10-15, today 2026-10-20).\"}]}"
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 4020,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 615,
+   "output_tokens_details": {
+    "thinking_tokens": 440
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ }
+}
