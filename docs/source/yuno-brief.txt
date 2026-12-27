@@ -48,10 +48,6 @@ Time Constraints
 
 2 weeks
 
-Technical Contact
-
-ben.lee@y.uno
-
 Technology
 
 Required Languages
